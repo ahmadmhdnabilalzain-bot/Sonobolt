@@ -91,8 +91,9 @@ def _finish(x: np.ndarray, rate: int, seconds: float = 0.01) -> np.ndarray:
 
 
 def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray | None) -> np.ndarray:
-    """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1).
-    ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
+    """One kick, mono. ``tune`` (Hz of the body), ``length`` (seconds), ``punch``, ``click``, ``drive`` (0 to 1);
+    ``harmonics`` (0 to 1) adds the note's second and third; ``sustain`` (0 to 1) holds the body level before it falls; ``late_ms`` and ``flip`` move and turn the whole hit, to
+    line it up with a bass. ``recorded``: a recorded kick or bass drum, of which what lies over 110 Hz is laid in step with the body."""
     tune, length, punch, click = values["tune"], values["length"], values["punch"], values["click"]
     t = np.arange(int(max(length * 2.2, 0.05) * rate)) / rate            # to 45 dB under: nothing audible is cut
     attack = np.minimum(1.0, t / 0.0008)
@@ -100,19 +101,47 @@ def kick(values: dict, rate: int, rng: np.random.Generator, recorded: np.ndarray
     # two falls, as in a measured remix kick: a quick one of some 10 dB, then the ring, 20 dB down near half the length
     env = attack * (0.7 * np.exp(-t / 0.015) + 0.3 * np.exp(-t / (0.48 * length)))
     env *= np.exp(-np.maximum(t - 0.5 * length, 0) / (0.12 * length))           # and shut, so the next beat is clear
+    if sustain := values.get("sustain", 0.0):                                  # towards a body held level, then let go
+        held = attack * np.exp(-np.maximum(t - 0.45 * length, 0) / (0.09 * length))
+        env = (1 - sustain) * env + sustain * held
     d = 5.0 * values["drive"]
     dense = (lambda wave: np.tanh(d * wave) / np.tanh(d)) if d > 0 else (lambda wave: wave)    # before the envelope: the fall stays
     body = dense(np.sin(2 * np.pi * np.cumsum(hz) / rate)) * env
     thud = 100 + 130 * np.exp(-t / 0.007)
     body = body + 0.7 * punch * dense(np.sin(2 * np.pi * np.cumsum(thud) / rate)) * attack * np.exp(-t / 0.022)
-    top = _band(rng.standard_normal(len(t)), rate, 2800, 12000) * np.exp(-t / 0.0028) * np.minimum(1.0, t / 0.0003)
-    x = body + 0.45 * click * top
+    if harmonics := values.get("harmonics", 0.0):          # the note's second and third, where a released kick has its body
+        phase = 2 * np.pi * np.cumsum(hz) / rate
+        body = body + harmonics * (0.4 * np.sin(2 * phase) + 0.25 * np.sin(3 * phase)) * env
+    x = body
     if recorded is not None:
         layer = _band(onto_beat(_mono(recorded), rate, 0.002), rate, low=110)
+        if below := values.get("knock_below", 0.0):
+            layer = _band(layer, rate, high=below, order=4)
         layer = align(layer, body, rate, low=60, high=400)[: len(x)]
         layer *= 0.3 * np.abs(body).max() / max(float(np.abs(layer).max()), 1e-9)
+        x = x.copy()
         x[: len(layer)] += layer * np.exp(-t[: len(layer)] / (0.48 * length))
-    return _finish(saturate(x, 0.2 * values["drive"]), rate)
+    x = saturate(x, 0.2 * values["drive"])
+    if click > 0:
+        x = x + _click(x, t, click, rate, rng)
+    x = _finish(x, rate)
+    if late := values.get("late_ms", 0.0):
+        x = np.concatenate((np.zeros(int(round(late * rate / 1000))), x))
+    return -x if values.get("flip", 0.0) >= 0.5 else x
+
+
+def _click(x: np.ndarray, t: np.ndarray, amount: float, rate: int, rng: np.random.Generator) -> np.ndarray:
+    """The beater: noise at 2 to 7 kHz and a knock under it. Its share of the whole hit between 2 and 6 kHz is set, not
+    its level: -38 dB at ``amount`` 0, -16 dB at 1, whatever the body does."""
+    # spread over some 12 ms: the same energy in 3 ms stood as a spike far over what a released kick has
+    top = _band(rng.standard_normal(len(t)), rate, 2000, 7000) * np.exp(-t / 0.012) * np.minimum(1.0, t / 0.0015)
+    knock = _band(rng.standard_normal(len(t)), rate, 600, 1800) * np.exp(-t / 0.016) * np.minimum(1.0, t / 0.0015)
+    click = top + 2.4 * knock
+    hz = np.fft.rfftfreq(len(t), 1 / rate)
+    band = (hz >= 2000) & (hz < 6000)
+    held = float(np.sum(np.abs(np.fft.rfft(click))[band] ** 2))
+    whole = float(np.sum(np.abs(np.fft.rfft(x)) ** 2))
+    return click * np.sqrt(whole * 10 ** ((-38 + 22 * amount) / 10) / max(held, 1e-12))
 
 
 def _room(x: np.ndarray, rate: int, level: float, rng: np.random.Generator) -> np.ndarray:
@@ -160,7 +189,7 @@ def clap(values: dict, rate: int, rng: np.random.Generator, recorded: Sequence[n
     x = _room(saturate(x, values["drive"]), rate, values["room"], rng)
     if air := values.get("air", 0.0):            # up with the top, down with the hard upper middle
         x = (x + _band(x, rate, low=7000, order=1) * (10 ** (7 * air / 20) - 1)
-             - _band(x, rate, 1900, 4200, order=1) * (1 - 10 ** (-7 * air / 20)))
+             - _band(x, rate, 2300, 5600, order=2) * (1 - 10 ** (-10 * air / 20)))
     return _finish(x, rate)
 
 
@@ -173,6 +202,8 @@ def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator
     x = soxr.resample(np.asarray(recorded, np.float64), rate * ratio, rate)
     top = _band(x, rate, low=7000, order=1)
     x = (x + top * (10 ** (rng.uniform(-1.5, 1.5) / 20) - 1)) * 10 ** (rng.uniform(-0.7, 0.7) / 20)
+    if air := values.get("air", 0.0):
+        x = x + _band(x, rate, low=6000, order=2) * (10 ** (7 * air / 20) - 1)
     decay = values.get("decay", 1.0)
     if decay < 1:
         keep = max(int(len(x) * decay), min(len(x), rate // 50))

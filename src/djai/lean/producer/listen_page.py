@@ -27,8 +27,8 @@ import tempfile
 from pathlib import Path
 
 from .. import audio_io
-from ..booth import song as deck_song
 from ..intro_review_page import STYLE, clock_js
+from . import material
 
 VOICE_PARTS = ("voice", "lead", "backing")
 KINDS = {"pre": "Pre-chorus"}
@@ -88,7 +88,7 @@ def page_data(run: str | Path, song_folder: str | Path) -> dict:
     """What the page shows, without the audio."""
     run = Path(run)
     score = _json(run / "best_score.json")
-    song = deck_song.load(song_folder)
+    song = material.song_of(song_folder)[0]             # the grid everything else counts on
     lines = _best_turn(run, score).get("lines") or []
     return {"song": str(song.no) if str(song.no).isdigit() else "",          # a number or nothing: never a title
             "style": str(score.get("style", "")).replace("_", " ").capitalize(), "bpm": score["bpm"], "bars": score["bars"], "bar_s": 240.0 / score["bpm"],
@@ -133,7 +133,7 @@ def make(run: str | Path, song_folder: str | Path, out: str | Path | None = None
     if not remix.is_file():
         raise FileNotFoundError(f"no remix.flac in {run}: the run has no finished remix")
     data = page_data(run, song_folder)
-    song = deck_song.load(song_folder)
+    song = material.song_of(song_folder)[0]             # the grid everything else counts on
     audio, loud = {}, {}
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)

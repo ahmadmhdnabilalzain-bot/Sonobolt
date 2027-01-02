@@ -1,64 +1,51 @@
 # Trial: the club style on a real song, by hand (store 99, 1 January 2027)
 
-No model was asked and nothing was paid for. The score was written by hand (a throwaway script laid the song's chords under the
-sung bars), rendered by `producer.render` and measured by `producer.checks`. **Measured, not heard.** Audio stays outside Git.
-`score.json` beside this page is the final score (numbers and chord names only), `checks.json` its check lines.
+No model was asked and nothing was paid for. The score was written by hand under the club rules (`[rules]` in `club.toml`,
+`producer/style_rules.py`), rendered by `producer.render` and measured by `producer.checks`. **Measured, not heard**: neither
+the owner nor a listening model has judged it. Audio stays outside Git.
+
+- `make_score.py` writes the score from the song folder: `PYTHONPATH=src python make_score.py SONG_FOLDER out.json`.
+- `score.json` is that score with the bass notes left out (the repository holds no notes of a song's lines); `checks.json`
+  is the check lines of the render of the full one. Numbers and chord names only.
 
 ## The song and the form
-Store 99, built with `booth.deck.make(..., mend=False)`: 124 BPM, 155 bars, D minor, +2 cents. Remix: 125 BPM, 128 bars (4:06),
-after the map of the second human remix of it (the singer whole, drops without the singer, the short opening line in the breaks).
+Store 99 (`booth.deck.make(..., mend=False)`): 124 BPM, 155 bars, D minor, +4 cents. Remix: 126 BPM (+1.6 %), 124 bars, 3:56.
+The singer in the song's order, in four long passes: 91 % of the 22 distinct lines by words (52 % of the distinct sung bars
+by sound: the song repeats itself).
 
-| Remix bars | What | Voice (song bars) | LUFS |
-| --- | --- | --- | --- |
-| 1-17 | intro: beat and one-note bass, the song's hook on an oud from bar 9 | enters at 16.4 | -8.6, -8.3 |
-| 17-33 | verse, no low end | 11.4-44.5, one pass | -11.9 |
-| 33-49 | the beat back under the running singer | (the same pass) | -8.3 |
-| 49-65 | break on the short line, then build | 3.5-11.25 | -13.1, -11.3 |
-| 65-81 | drop 1, a new two-bar tune | none | -8.1 |
-| 81-105 | second pass | 90-111.5, one pass | -8.3, -8.4 |
-| 105-113 | break on the short line again | 3.5-11.25 | -11.4 |
-| 113-121 | drop 2, the song's hook on the lead | none | -8.1 |
-| 121-129 | outro: beat, no bass, the hook | none | -8.3 |
-
-## Rounds
-| Round | What changed | Faults |
-| --- | --- | --- |
-| 1 | first score | 6: loudness, drops weaker than a sung section, fewer onsets, weak outro, no tension into half of drop 1 |
-| 2 | clips on drum and voice buses; one 16-bar drop with more layers; shaker; no bass in the outro | 2: loudness, onsets |
-| 3-4 | clips on bass and music buses too; shaker in the quiet parts; build starts with the snare | 0 |
-| 5 | the song's tunes are read now: hook in intro, outro and drop 2 | 0 |
-| 6-9 | oud for the riff (5 dB down), wider pad, clean start of the first take, quieter pads in the breaks | 0 at the end (37 ok, 3 unsure) |
+| Remix bars | What | Voice (song bars) | Under it / leading | LUFS |
+| --- | --- | --- | --- | --- |
+| 1-9 | intro: beat, the song's recorded hook | none | recording (melody, song bars 77-81) | -8.2 |
+| 9-25 | verse, no kick and no bass | 12.25-28.4 | the song's melody part, 9 dB under | -11.8 |
+| 25-43 | the beat back, with the song's own bass line | 38.5-54.5 | the same | -8.5 |
+| 43-47 | the one build: the chorus line, then cut to 2, 1 and 0.5 beats, one silent beat | from 46.625 | | -9.2 |
+| 47-63 | drop 1 | none | the recorded hook, its bass line, stabs on the read chords | -7.9 |
+| 63-78 | sung break, no kick | 62.16-76.5 | the song's melody part | -10.3 |
+| 78-101 | the beat back | 90-111.5 | the same, with the bass line | -8.2 |
+| 101-117 | drop 2: the singer's loop three times over the recording | the loop | the recorded hook | -8.0 |
+| 117-125 | outro: beat, no bass | none | | -7.9 |
 
 ## The final render
-- 37 lines ok, 3 unsure, 0 faults. Render about 70 s, checks about 90 s (2 threads).
-- Unsure: **loudness** -9.1 LUFS where -7.4 was asked (the limiter is at its 8 dB); **tone** 120 to 500 Hz narrower than the human
-  remixes; **balance** the pad 6 dB under the style's place (it is dipped in the breaks on purpose).
-- Hook heard 6 times from 42 s; 96 % of the tune's notes in contour; voice within 4 ms of its place; no old drums found; voice
-  covered in 0 of 71 sung bars; new instruments +1 cent from the singer; loudness contrast 4.9 LU (the original 4.7, every human
-  remix measured was wider than its original).
+0 rule faults. 40 check lines ok, 2 unsure, 2 not measured, 0 faults. Render about 70 s cold, checks about 70 s (2 threads).
 
-## Later the same day (the newest join)
-The reader now reads the song's instrumental riff as its "hook" and the sung one as "sung"; the riff is what the intro, the outro
-and drop 2 play. The production builder's balance for club was tried (chords at -8) with deeper pad dips in the breaks: **36 ok,
-3 unsure (tune, loudness, balance), 1 not measured (the drum-trace way is blind on this song), 0 faults**; tone now within the
-human remixes, loudness contrast 4.5 LU, loudness still -9.1 of -7.4. `score.json` and `checks.json` here are this version; the
-table above and the attached audio of the session are the one before. `checks.py` calls `render_mix.Room(setting)` while the
-renderer's `Room` takes `(key, setting)`: patched in the measuring script only.
+- Loudness -8.7 LUFS of -8.5 asked; true peak -1.1 dBTP; the verse 3.9 dB under drop 1 with its own peaks (crest 14 dB).
+- Unsure: **contrast** 3.7 LU against the original's 4.9 (every human remix measured was wider than its original);
+  **voice time**: the build's loop starts off the bar line on purpose (the voice is within 4 ms of its place).
+- Not measured: the drum-trace way is blind on this song; "tune" (no new instrument plays a tune, see below).
+- No old drums heard in the voice takes; lead and chords stand over the voice in 0 of 77 sung bars.
 
-## Hard, wrong or missing (and who was told)
-- Master cannot reach a real remix's loudness: drops sit at -8 LUFS with every bus clipped (renderer).
-- `mix_ends` faults any radio-form remix, as the score carries no form; the balance check ignores `variant`; plucked attacks of
-  `string.oud` and `string.qanun` read as clicks (checks; synth).
-- `voice.take` says "ends inside a word" where the voice part is silent: word timings reach over gaps and 0.3 to 0.45 s are cut
-  (voice).
-- `clap.club` and `clap.house` land late; `clap.tight` is 15 ms late, still "ok" or "unsure" (drums, already told).
-- The song's hook reads with several notes between semitones while its mode reads "major or minor"; no "riff" tune was read
-  (material).
-- The build: the DJ's map repair took over 20 minutes (`mend=False`: 373 s with the transcription); the speech model downloads
-  only with `HF_HUB_DISABLE_XET=1` on this network; "lyrics reader failed (ModuleNotFoundError)".
-- For a producer working from `Material.text()` alone: laying chords and pads under a take needs the take's offset applied to
-  every chord bar by hand. A helper that gives the chords in remix bars for a score's takes would save the most work.
+## What is not right yet
+- **No real instrument lies under the recorded hook.** The one instrumental figure the reader found ("riff", which is the
+  "hook" too) was read on the **bass** part, F1 to A2, while the recording of the hook is on the melody part at the same bars.
+  No tune of that melody is read, and notes of it may not be written into the repository. A real instrument playing it needs
+  the material reader to read the figure on the melody part.
+- The master's limiter works at its 8 dB ceiling in nearly every loud passage; it says attacks are not clean past 3 dB. More
+  bus clipping and quieter claps did not cure it.
+- The sung choruses measure within 0.6 dB of the drops: the master takes back level moves of 2 dB.
+- Song bars 54.5-62 and 111.5-155 are left out, among them two lines.
+- The chorus loop takes end inside words, as a cut build does; `voice.take` says so for each.
 
-## What the render showed wrong in the club style (put into `club.toml`)
-`clap.tight` until the others are on time; bus clips; which layers belong only to drops; a percussion shaker; no bass in the
-outro; riffs on plucked strings 5 dB down. `club.json` carries the bus clips.
+## The trial before this one
+The first trial of the day (the same song, 125 BPM, 128 bars, 36 ok, 0 faults) had a new two-bar tune on a saw lead in the
+first drop and new pads under the singer. Both break the owner's rules of later that day (DJAI-701, 702), so this one
+replaces it; it is in this branch's history.

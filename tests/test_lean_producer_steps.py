@@ -17,7 +17,7 @@ PERSON, STATES = "a person's step", ("works", "partly", "built, not wired", "mis
 # step: the cells nobody has filled yet. Take a pair away when it is filled; never add one.
 GAPS = {"knowledge": {4, 5, 7, 14, 32, 33, 41},
         "tool": {49},
-        "check": {4, 5, 15, 16, 18, 31, 32, 33, 43, 44, 49}}
+        "check": set()}
 
 
 def _rows() -> list[dict]:
@@ -56,7 +56,7 @@ def test_the_checks_and_their_proofs_exist():
     """The check cells hold line names only (the producer reads them every time he plans); the proofs are one table below."""
     page = (ROOT / "docs" / "PRODUCER-FIFTY-STEPS.md").read_text(encoding="utf-8")
     proofs = dict(re.findall(r"^\| `(\w+)` \| (test_\w+) \|$", page, re.MULTILINE))
-    tests = (ROOT / "tests" / "test_lean_producer_checks.py").read_text(encoding="utf-8")
+    tests = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "tests").glob("test_lean_producer_checks*.py")))
     for line, test in proofs.items():
         assert line in checks.NAMES, line
         assert f"\ndef {test}(" in tests, test

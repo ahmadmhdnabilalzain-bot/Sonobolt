@@ -152,9 +152,6 @@ class Stubs:
 
     voice_left = residue_db
 
-    def pitch_movement_cents(self, x, rate):
-        return 100.0  # every vocal here moves: none is a held chord (``test_lean_held_chord``)
-
     def measure(self, audio, *, bpm, beat1_s, intro_bars, rate, drums=None):
         self.measured.append(audio if isinstance(audio, str) else "array")
         if drums is not None:
@@ -191,7 +188,7 @@ def stubs(monkeypatch):
         "groove_finish": ("finish",),
         "file_check": ("check",),
         "grid_view": ("measure", "verdict", "picture"),
-        "stem_clean": ("clean_instrumental", "residue_db", "stem_gain", "pitch_movement_cents"),
+        "stem_clean": ("clean_instrumental", "residue_db", "stem_gain"),
         "song_map": ("song_map",),
         "lyrics": ("transcribe",),
         "ear_audit": ("verify",),
@@ -202,8 +199,6 @@ def stubs(monkeypatch):
             setattr(stub, f, getattr(s, f))
         monkeypatch.setitem(sys.modules, f"djai.lean.{module}", stub)
         monkeypatch.setattr(djai.lean, module, stub, raising=False)          # ``from . import x`` reads this
-    for name in ("VOICE_LEFT_S", "VOICE_LEFT_STEP_S", "SPLIT_STEM_DB"):
-        setattr(sys.modules["djai.lean.groove_loop"], name, getattr(groove_loop, name))
     sys.modules["djai.lean.ear_audit"].is_fault = is_fault
     # the sheet's reading of bars off on the finished file: it pulls the bar readers, which the stubbed stages cannot serve
     sheet = types.ModuleType("djai.lean.song_check.sheet")

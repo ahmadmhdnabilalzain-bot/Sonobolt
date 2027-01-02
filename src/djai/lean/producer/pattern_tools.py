@@ -675,16 +675,71 @@ def clashes(play: dict, chords: list, held: float = 2) -> list[tuple[float, str]
     return sorted(out)
 
 
-def worked_buildup(style: str) -> dict:
-    """A worked 8-bar build-up and the 8 bars of its drop, for "club" or "afro_house": a whole score to read, each part saying in
-    "why" which tool made it. Read it for the form of a build; its chords and bars are not your song's."""
+def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", kind: str | None = None,
+             voice_bar: float | None = None, tune: str | None = None, chords: list | None = None, not_like: list | None = None,
+             seed: int = 0, voice_line: list | None = None) -> dict:
+    """A whole build-up of 4, 8 or 16 bars into a drop at from_bar + bars, to add to your score (its tracks, fx and chops).
+    End your own kick, clap, hats and bass at from_bar: the build plays them, their lows leaving step by step, then a hole.
+    kind: snare, hand_drums, toms, chord_pulse, swell, riff (needs tune "hook" or "riff"), tease, and loop or held_word,
+    which need the singer's line: voice_line [from, to] in song bars (take one the loops tool offers), or voice_bar. The line
+    comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)
+    has no beat: the music widens, then closes for a last bar where the line stands alone; chosen for a second build when
+    not_like is a driving one. Left out, a kind is chosen. For the second build of a remix give not_like, the
+    first one's "ingredients". Start your drop at "drop_at", louder than the build."""
     from . import buildups      # deferred: it is written with the tools here
 
-    return buildups.example(style)
+    return buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line)
+
+
+def section_turns(sections: list, sung: list | None = None, style: str = "club", seed: int = 0,
+                  voice_tracks: list | None = None) -> dict:
+    """A small turn for every border between two of your sections (the build into a drop keeps its build): a fill, a falling
+    sweep, a reverse hit, an echo on the last word or one beat left empty, never the same twice in a row and never over a sung
+    word. sections: your score's list. sung: where the voice is heard, in remix bars (the sung tool's answer). Add its tracks
+    and fx to your score, and its voice_fx to the "fx" of your voice track; voice_tracks: the names an empty beat leaves on."""
+    from . import turns
+
+    return turns.turns(sections, sung, style, seed, voice_tracks)
+
+
+def drum_groove(style: str, from_bar: float, to_bar: float, bars: int = 2, busy: float = 0.5, different: float = 0.3,
+                melody: list | dict | None = None, voice: list | dict | None = None, seed: int = 0) -> list:
+    """Hats, open hat and percussion as a real drummer played them, as score tracks ready for "tracks". busy 0 to 1 (how many
+    hits), different 0 to 1 (how unlike the style's usual). Give melody and voice ([[bar, step], ...] or the notes clip of a
+    tune) and it takes the groove that hits with the tune and leaves the singer room. Another seed, another of the family.
+    Kick and clap are yours, from the style."""
+    from . import groove_maker      # deferred: it builds on the tools here
+
+    return groove_maker.groove(style, from_bar, to_bar, bars, busy, different, melody, voice, seed)
+
+
+def drum_feel(clip: str | dict, role: str, style: str, bpm: float, amount: float = 1.0, seed: int = 0) -> dict:
+    """Your own pattern or clip of hits with a real drummer's timing and accents, as a clip of hits. role: kick, snare, clap,
+    hats, shaker, open or perc (the kick and clap move little). amount 0 to 1. Not for a figure already timed by hand."""
+    from . import groove_maker
+
+    return groove_maker.played(clip, role, style, bpm, amount, seed)
+
+
+def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed: int = 0) -> list:
+    """The end of a fill a drummer played, as score tracks for the one bar ``bar``: its last ``beats`` beats, growing into the
+    next downbeat, to lead into a new section. energy 0 to 1: sparse to dense."""
+    from . import groove_maker
+
+    return groove_maker.drum_fill(style, bar, beats, energy, seed)
+
+
+def cross_rhythm(pulses: int, beats: float = 4, bars: int = 1) -> dict:
+    """A cross-rhythm as a clip of hits: pulses evenly over beats beats, round and round: (3) is three against four, (5) five
+    against four, (1, beats=0.75, bars=3) a hit every three sixteenths walking across the beat. For hats and percussion."""
+    from . import groove_maker
+
+    return groove_maker.poly(pulses, beats, bars)
 
 
 TOOLS = {f.__name__: f for f in (voice_chord, chords_clip, bass_follow, arpeggio, strum, humanise, fill, drop_hits, ghost_notes,
-                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, worked_buildup)}
+                                 ratchet, roll, flam, open_hats, hat_tracks, euclid, half_time, double_time, transpose, snap, sung, gaps, answer, clashes, build_up, section_turns, drum_groove, drum_feel,
+                                 drum_fill, cross_rhythm)}
 
 
 def manual() -> str:

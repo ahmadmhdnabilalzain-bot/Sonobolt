@@ -50,7 +50,8 @@ are mine. The device check proves that names and ranges exist, not that a settin
 ## The mix and master engineer (asked by the lead)
 
 - `producer/mix_steps.toml`, `producer/mix.py` (`order()`, `stage(id)`, `trouble(word)`), `producer/reference.py`
-  (`compare(score, rendered)`, `report(score, rendered)`); `tests/test_lean_producer_mix.py`.
+  (`compare(score, rendered)`, `report(score, rendered)`); `tests/test_lean_producer_mix.py`,
+  `tests/test_lean_producer_standards.py`.
 - `docs/PRODUCER-FIFTY-STEPS.md` is filled by the checks part; rows 42, 47 and 48 can now name `reference.py`.
 - **Not wired into the agent** (`agent.py` is another part): he needs `mix.trouble`, `mix.stage` and `reference.report` after a
   render. Until then nothing he does calls them.
@@ -59,6 +60,21 @@ are mine. The device check proves that names and ranges exist, not that a settin
 - After joining the voice part (`producer/voice_chain.py`, `claude/producer-voice-20270101` at `39a54f4d`, not merged here): the
   voice entries that set an eq or compressor (`voice-highpass`, `voice-bright-over-a-drop`, `voice-even-level`,
   `voice-sibilance`) should change that chain's values, not add a second one, and name it as their tool.
+
+## The standards desk and the loop (the owner, DJAI-712: standards first, not one remix)
+
+- `producer/standards.toml` (targets with source, how measured, recordings, what is ours, what is not known),
+  `producer/standards.py` (`measure`, `judge`, `report`, `standard`, `third_range`), `producer/passage.py` (the figures, the
+  same code for releases and renders), `producer/engineer.py` (`improve(score, material)`, also
+  `python -m djai.lean.producer.engineer SONGFOLDER SCORE.json OUT`).
+- `docs/research/producer/releases-measured.json`, made by `tools/analysis/producer_releases.py FOLDER OUT.json` from the 243
+  mp3s of the private draft release `djai-private-intro-test-inputs` (fetched over the REST API; `gh release download` is
+  refused in a cloud session). Numbers only.
+- `producer/reference.py` is now "examples, no pass mark".
+- The loop moves only what a score can say: track strips (bells, shelf, highpass, width, clip), track levels (all over or by
+  section), `master.lufs` and `master.clip_db`. It does not move reverb returns, bus settings or the limiter.
+- Attack loss is measured against the sum of the tracks: a clip on a track is invisible to it.
+- The agent does not call the loop yet (the agent part wires it).
 
 ## Missing
 

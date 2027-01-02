@@ -15,12 +15,21 @@ after P. R. Cook, "Physically informed sonic modeling (PhISM): synthesis of perc
 **Talking drum** (``perc.talk_open``, ``_up``, ``_down``): the modes of a struck round skin (Rayleigh, The Theory of Sound)
 whose pitch is squeezed and lands on the written note, so it plays in the song's key. **Organ and stab**: harmonics added one
 by one, so nothing folds back.
+
+**Djembe** (``djembe.bass``, ``djembe.tone``, ``djembe.slap``): the CC0 recordings of one drum (Karoryfer Swirly Drums), which
+are sorted there by loudness and not by stroke. Which takes are which stroke was read off their spectrum (bass: the 71 Hz of
+the skin; tone: 190 and 350 Hz with little above 2 kHz; slap: a third or more above 2 kHz), not heard. Two takes whose
+steepest rise comes 20 ms or more late are left out. The hits builder's
+player plays them.
 """
 from __future__ import annotations
+
+from functools import partial
 
 import numpy as np
 from scipy.signal import butter, lfilter, sosfilt
 
+from . import sounds_hits
 from .bass_dsp import drive, high_pass, hz, sine
 from .sound_registry import Sound, register
 from .sounds_bass import _add, _freq, _p
@@ -241,3 +250,34 @@ _hand("keys.organ_deep", "notes", _organ, "Deep house organ, round and held, a k
 _hand("stab.deep", "notes", _stab, "Deep house chord stab, detuned saws that open and close in a moment; write the chord's notes.",
       {"brightness": _p(0, 1, 0.5, "how far it opens"), "decay": _p(0.08, 1.2, 0.3, "seconds to fall 20 dB"),
        "width": _p(0, 1, 0.6, "stereo spread above the lowest harmonic")}, 41, 76, "chords")
+
+
+# ---- djembe strokes -----------------------------------------------------------------------------------------------------
+
+_TAKES = {"bass": ("vl12_rr2", "vl12_rr3", "vl12_rr4", "vl10_rr4", "vl8_rr3"),
+          "tone": ("vl6_rr2", "vl6_rr4", "vl8_rr4", "vl4_rr3", "vl10_rr1"),
+          "slap": ("vl2_rr2", "vl2_rr1", "vl4_rr1", "vl4_rr4")}
+_DJEMBE = {f"djembe.{stroke}": {"role": "percussion", "layers": [[["hits-swirly", f"Samples/djembe/djembe_{take}.wav"] for take in takes]]}
+           for stroke, takes in _TAKES.items()}
+
+
+def files_of(name: str) -> list[tuple[str, str]] | None:
+    """``(pack, file)`` of a recorded sound of this module, for the credits; None when it is none."""
+    return sounds_hits.files_of(_DJEMBE[name]) if name in _DJEMBE else None
+
+
+def _play(events, rate: int, values: dict, *, entry: dict) -> np.ndarray:
+    """The hits builder's player, from here: the credits ask the module of a sound's player for its files."""
+    return sounds_hits.make(events, rate, values, entry=entry)
+
+
+def _djembe(name: str, words: str) -> None:
+    entry = _DJEMBE[name]
+    register(Sound(name, "drum", "percussion", words, partial(_play, entry=entry), "CC0-1.0 (hits-swirly)",
+                   params={"tune": _p(-7, 7, 0, "semitones"), "decay": _p(0.1, 1, 1, "share of the ring that is kept")},
+                   ready=partial(sounds_hits._here, entry)))
+
+
+_djembe("djembe.bass", "Djembe bass stroke, the flat hand in the middle: a deep 71 Hz boom; the one of a hand-drum figure (recorded).")
+_djembe("djembe.tone", "Djembe tone, the fingers at the edge: a round middle note; the body of a hand-drum figure (recorded).")
+_djembe("djembe.slap", "Djembe slap: a sharp crack for accents and answers (recorded).")

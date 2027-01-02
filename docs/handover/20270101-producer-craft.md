@@ -69,3 +69,14 @@ new hats and bass follow the song's drummer (`groove` 1). By the lyric map (told
 Each: 30 checks ok, 2 fault. Both faults are known: `voice_time` reads the asked 19 ms correction as late, `hook` does not count the
 recorded figure. `voice_masked` does not run on this join (`Room.__init__` TypeError). Nobody has heard any of them.
 
+## Version 12: 128 bars in the song's order (the lead's full-length trial)
+`docs/research/producer/first-remix-66-v12A.json`, `B`, `C` and `-v12-checks.json`. The singer is cut only at breaths, the song's own
+melody lies under the voice, new chords only in the chorus drop, the recorded hook has a high-pass, 2:1 and 2 dB of duck only. The
+bass is root, fifth, root and a step, on the root of each half bar of the song's bass (a chord chart, not its line), resting in the
+second half of song bar 45. 29 of 41 lyric lines. Checks 35 ok and 2 fault in each (`voice_time` for the asked 19 ms, `hook`).
+Drops 2.7 to 2.9 dB over the verse without a beat, level with the verse on the beat. Nobody has heard them.
+
+Later the same day: the synthetic oud is out (recorded qanun), the hook is teased on the qanun at bar 5, the 19 ms shift is out of
+the takes (drift belongs in the placing), and `score.check` now refuses a take that loses the song's place in the bar. All three:
+0 fault, 0 not measured. Version 12 is a form study only; the next version is made from the builders' tools (DJAI-711 to 713).
+

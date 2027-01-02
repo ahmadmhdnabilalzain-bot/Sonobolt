@@ -144,8 +144,13 @@ def score_for(material, style: str = "club") -> dict:
         fx += [{"kind": "riser", "from": a, "to": b}, {"kind": "silence", "from": b - 0.25, "to": b, "but": ["voice"]},
                {"kind": "impact", "at": at[drop][0]}, {"kind": "crash", "at": at[drop][0]}]
     fx += [{"kind": "downlifter", "from": at["break"][0], "to": at["break"][0] + 2}]
+    # the peaks come off each group before the master, or the loudness is out of the limiter's reach (store song 66)
+    clip = [{"kind": "clip", "relative": True, "ceiling_db": -8, "knee_db": 4}]
+    groups = {"drums": ["kick", "clap", "open hat", "closed hat", "roll"], "low": ["bass"], "music": ["pad", "stabs", "lead"],
+              "singer": ["voice"]}
+    buses = {name: {"tracks": members, "strip": clip} for name, members in groups.items()}
     return {"style": style, "bpm": bpm, "bars": total, "key": material.key, "cents": material.cents, "sections": sections,
-            "tracks": tracks, "fx": fx}
+            "tracks": tracks, "fx": fx, "buses": buses}
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
+from djai.lean.booth.song import DeckSong
 from djai.lean.producer import material, score
 
 RATE, BPM, BARS, BEAT0 = 44100, 120.0, 8, 2205
@@ -121,17 +123,19 @@ def test_text_tells_him_the_song_without_a_title(loaded, song_folder):
         assert part in said, part
 
 
-def test_long_singing_is_cut_at_its_widest_breaths_and_unpitched_voice_is_said(tmp_path):
-    # ten bars' worth of syllables with short breaths, a wider one every two bars, in an 8 bar song: then a shout without pitch
-    line = [(k, 0.8 if k % 8 == 7 else 0.95, 62 + k % 5) for k in range(0, 24)]
-    voice = track(line)
-    noise = np.random.default_rng(3).standard_normal(4 * BEAT).astype(np.float32) * 0.1
-    voice[BEAT0 + 28 * BEAT:BEAT0 + 32 * BEAT] += noise
-    folder = write_folder(tmp_path / "9", voice, track([(0, 32, 60, 0.05)]), track([(0, 32, 36, 0.2)]), clicks(), no="9")
-    song = material.load(folder)
-    assert all(b - a <= 4.05 for a, b in song.phrases) and len(song.phrases) >= 3
+def test_long_singing_is_cut_at_its_widest_breaths(loaded):
+    # ten bars' worth of syllables with short breaths, a wider one every two bars, in an 8 bar song
+    voice = track([(k, 0.8 if k % 8 == 7 else 0.95, 62 + k % 5) for k in range(24)])
+    song = DeckSong("9", BPM, BEAT0, BARS, {"vocals": np.stack([voice, voice], 1)})
+    phrases = material._phrases(song)
+    assert all(b - a <= 4.05 for a, b in phrases) and len(phrases) == 2                       # cut at the wider breath, bar 5
+    assert phrases[1][0] == pytest.approx(5.0, abs=0.05)
+
+
+def test_a_phrase_without_pitch_is_said(loaded):
+    song = replace(loaded, phrases=[[1.0, 3.0], [5.0, 7.0]], pitched="x" * 32 + "." * 96, words=[])
     rows = [r for r in song.text().splitlines() if r.startswith("  bars ")]
-    assert "no pitch" in rows[-1] and not any("no pitch" in r for r in rows[:-1])
+    assert "no pitch" in rows[-1] and "no pitch" not in rows[0]
 
 
 def test_a_maqam_is_named_and_new_parts_get_a_key_on_its_tonic():
@@ -154,7 +158,9 @@ def test_the_instruments_sure_figure_is_the_hook_and_the_sung_line_keeps_its_own
     assert out["hook"].part == out["riff"].part == "melody" and out["hook"].from_ == 11 and out["hook"].sure == 0.72
     assert out["sung"].part == "voice" and out["sung_raw"] == "raw" and out["hook_raw"].notes[0][3] == "G4+12"
     unsure = material._with_figure(sung, {**figure, "state": "unsure"})
-    assert unsure["hook"].part == "voice" and unsure["riff"].part == "melody" and "sung" not in unsure
+    assert unsure["hook"].part == "voice" and unsure["riff"].part == "melody" and unsure["sung"] == unsure["hook"]
+    alone = material._with_figure(sung, None)                   # a score that asks for the singer's line finds it on every song
+    assert alone["sung"] == alone["hook"] and alone["sung_raw"] == "raw" and "riff" not in alone
 
 
 def test_the_text_holds_the_instrument_hook_the_loops_and_the_lyric_map(loaded):
@@ -162,3 +168,25 @@ def test_the_text_holds_the_instrument_hook_the_loops_and_the_lyric_map(loaded):
     for part in ("THE SONG'S HOOK", "LOOPS OF THE SINGER", "LYRIC MAP", "1 bar:", "told apart by words"):
         assert part in said, part
     assert loaded.kept([(1, 9)])["lines"] == 1.0 and loaded.kept([])["lines"] == 0.0
+
+
+def test_the_facts_of_the_song_reach_the_producer(loaded):
+    facts = loaded.facts()
+    assert {"peak", "dips"} <= set(facts) and facts["peak"]["from"] >= 1
+    assert loaded.choice["first"] and loaded.choice["second"] and loaded.choice["why"]
+    assert len(loaded.bass["bars"]) == BARS and loaded.bass["bars"][0]["cells"][0] == "C2"
+    said = loaded.text()
+    for part in ("FACTS OF THE SONG", "grid:", "beat line:", "emotional peak:", "bass line: read at", "build on, in this order"):
+        assert part in said, part
+
+
+def test_material_stands_on_the_corrected_grid(tmp_path):
+    t = np.arange(int(0.18 * RATE)) / RATE
+    kick = (0.7 * np.exp(-22 * t) * np.sin(2 * np.pi * (45 * t + 1.6 * (1 - np.exp(-40 * t))))).astype(np.float32)
+    drums = np.zeros(BEAT0 + BARS * 4 * BEAT + RATE // 2, np.float32)
+    for k in range(BARS * 4):
+        a = BEAT0 + k * BEAT + int(0.009 * RATE)
+        drums[a:a + len(kick)] += kick
+    folder = write_folder(tmp_path / "6", np.zeros_like(drums), np.zeros_like(drums), np.zeros_like(drums), drums, no="6")
+    song, grid = material.song_of(folder)
+    assert grid["applied"] and (song.beat0 - BEAT0) / RATE * 1000 == pytest.approx(9, abs=2.5)

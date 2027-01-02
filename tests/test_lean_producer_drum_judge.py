@@ -51,3 +51,34 @@ def test_out_writes_the_beat_it_measured(tmp_path, monkeypatch):
     assert J.main([str(tmp_path), "--style", "house", "--out", str(tmp_path / "out")]) == 0
     wav, rate = sf.read(tmp_path / "out" / "beat_house.wav")
     assert rate == RATE and wav.shape == (RATE, 2)
+
+
+def beat_of(kick=0.8, clap=0.08, mid=0.0, bpm=128, bars=2):
+    """A low thump on every beat, a burst at 2 kHz on two and four, and a held tone at 200 Hz."""
+    beat = int(60 / bpm * RATE)
+    x = np.zeros(beat * 4 * bars)
+    t_ = np.arange(int(0.08 * RATE)) / RATE
+    soft = np.minimum(1.0, np.minimum(t_, t_[::-1]) / 0.012)          # faded in and out: no click of its own above 1 kHz
+    for i in range(4 * bars):
+        x[i * beat: i * beat + len(t_)] += kick * soft * np.sin(2 * np.pi * 60 * t_)
+        if i % 2:
+            x[i * beat: i * beat + len(t_)] += clap * soft * np.sin(2 * np.pi * 2000 * t_)
+    x += mid * np.sin(2 * np.pi * 200 * np.arange(len(x)) / RATE)
+    return np.stack((x, x), 1)
+
+
+def test_the_backbeat_is_weighed_against_the_kicks_low_peak():
+    assert J.backbeat(beat_of(kick=0.8, clap=0.08), RATE, 128) == pytest.approx(-20, abs=1.5)
+    assert J.backbeat(beat_of(kick=0.4, clap=0.4), RATE, 128) == pytest.approx(0, abs=1.5)
+
+
+def test_body_is_the_share_between_125_and_315_hz():
+    assert J.body_db(beat_of(mid=0.0), RATE) < -20
+    assert J.body_db(beat_of(kick=0.0, clap=0.0, mid=0.3), RATE) == pytest.approx(0, abs=0.5)
+
+
+def test_the_printed_numbers_name_all_three():
+    ref = J.reference("drop")
+    said = J.numbers(beat_of(), RATE, 128)
+    assert "peak over average" in said and "125 to 315 Hz" in said and "backbeat against kick" in said and ref["level_db"] == -4.0
+    assert "315 to 630 Hz" in said and "6.3 to 8 kHz" in said

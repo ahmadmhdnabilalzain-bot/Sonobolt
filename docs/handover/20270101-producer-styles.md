@@ -49,6 +49,48 @@
   as a pickup (two new bass patterns in `club.toml`), no bass part in intro or outro, the song's riff at its own pitch, and a new
   tune in the drops. The second and third examples' bass has not been measured; their arrangements are unchanged.
 
+## The club rules (added later on 1 January; DJAI-701, 702, 706)
+- `[rules]` in a style's table is what a score of it must keep; only `club.toml` has one. `producer/style_rules.py`:
+  `faults(score, material)` says in words what breaks it, `bass_line(material)` reads the song's bass a sixteenth at a time,
+  `bass_clip(line, a, b)` writes song bars of it as a clip. Club arrangements, the club example and the master (-8.5 LUFS, the
+  loudest 8 bars) follow the rules; `styles.problems` checks the arrangements against them.
+- The agent builder's branch already reports `faults` as lines named "style_rules" (`agent.py`).
+- Limits: levels are read from the score and the style's balance, not measured; the bass reading is one pitch a sixteenth from
+  the separated bass, so half agreement passes a clip (a threshold by judgement, tried on one song); "a real instrument" is a
+  recorded sound of a named family, not a judgement of whether it fits the song.
+- Applied by hand to store 99: `20270101-producer-trial-99/`. Measured, not heard.
+
+## Forms (DJAI-683, 712; row 5 of the producer's board)
+- `producer/forms.toml`: five whole-song forms, read from measured or released remixes (the released remix of store song 66 first).
+  Each section: job, bars, energy, what plays and leaves, which singing, how a build works, and what a repeated job brings.
+- `producer/forms.py`: `names`, `form`, `problems`, `adapt` (radio, full, extended), `plan(name, material, length, bpm)` (the
+  singer's takes in the song's order, instrumentals and lines sung again left out, verses made longer until 70 % stay, the hook
+  from its recording when played and from the singer when sung), `tool` for the agent, `faults(score)`.
+- `faults`: a section doing an earlier one's job with nothing new; said by `style_rules.faults` for any style.
+- A style names the forms it likes (`forms = [...]`); only `club.toml` does so far.
+- Club builds changed after the owner's verdict on the full-length remix (DJAI-711, board row 4): 4, 8 or 16 bars, each ending
+  in a hole of a beat to a bar, the singer cut to halves only where the build loops them (was: one build of 4 bars).
+- Tried on store 99 only (all five forms, three lengths): 68 % to 100 % of lines depending on form and cut; "verses held back" in
+  full is 124 bars. A plan is not a score: nothing of it was rendered or heard.
+
+## Which styles suit a song (DJAI-683)
+- `styles.suits(material, mood, hand_drums, plucked)`: three styles in order with variant, remix tempo, stretch and reason,
+  and one that does not suit; `styles.tool` says it to the producer; `styles.propose_variant(name, material)` reads what a
+  variant says it wants (`[variants.<name>.when]`). **Our judgement** (`producer/suits.toml`), not measured, not heard.
+- A score in a style outside the three needs a top-level `"why"` (said by `style_rules.faults`).
+- Read from the song: tempo, sung share, maqam, how busy the drums are, words a second. Hand drums are read only with the
+  rhythm chooser in the join, and then only as "yes"; mood and a plucked lead are told, not read.
+- On the built songs, no mood given (none of the four read as a maqam):
+
+| Song | Read | 1 | 2 | 3 | Named as not suiting |
+| --- | --- | --- | --- | --- | --- |
+| 33 | 110 BPM, sung 63 %, drums 0.41 | amapiano (soulful) 111 | reggaeton (moombahton) 108 | house (deep) 118 | club: +10.9 % |
+| 66 | 125 BPM, sung 76 %, drums 0.87 | club 126.5 | house (piano) 124 | afro house (club) 123 | reggaeton: -10.4 % |
+| 99 | 124 BPM, sung 81 %, drums 0.38 | house (piano) 124 | club 125.5 | afro house (club) 123 | reggaeton |
+| 100 | 118 BPM, sung 78 %, drums 0.23 | amapiano (pop) 115 | house (deep) 122 | afro house (arabic) 118 | reggaeton |
+
+  Songs 99 and 66 tie near the top (the mood "party" puts club first on 99): the order between close styles is weak.
+
 ## For the join
 - `pyproject.toml` package data needs `lean/producer/styles/*.toml` and `lean/producer/examples/*.json`.
 - `fits` reads `bpm`, `mode` (the booth's mode record) or `key`, `swing`, and `words` with `bars`. `Material` in the contract has

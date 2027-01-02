@@ -14,6 +14,8 @@ from . import packs, sound_registry, sounds_hits, sounds_instruments, sounds_key
 
 LICENCE_PAGE = {"CC-BY-3.0": "https://creativecommons.org/licenses/by/3.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/"}
 CHANGED = "chosen from the set, tuned and pitch-shifted, trimmed, levelled, looped, filtered and mixed"
+FEEL = ("Drum timing, accents and lines: the Groove MIDI Dataset by Google Magenta. Source: https://magenta.tensorflow.org/datasets/groove. "
+        f"Licence: {LICENCE_PAGE['CC-BY-4.0']}. Changed: cut into bars, reduced to numbers, laid onto new patterns.")
 
 
 def sources(name: str) -> list[tuple[packs.Pack, packs.File]] | None:
@@ -72,6 +74,12 @@ def used(score: dict) -> list[str]:
     return sorted({t["sound"] for t in score.get("tracks") or [] if t.get("sound") and t.get("play")})
 
 
+def _played_feel(score: dict) -> bool:
+    """Whether a track carries the groove maker's mark: its lines or its timing come from the Groove MIDI Dataset."""
+    return any("Groove MIDI Dataset" in str([t.get("why"), *(p.get("why") for p in t.get("play") or [])])
+               for t in score.get("tracks") or [])
+
+
 def credits(score: dict) -> list[str]:
     """One line for each maker the score owes; [] when it owes nobody."""
     owed: dict[tuple[str, str, str], set[str]] = {}
@@ -82,8 +90,9 @@ def credits(score: dict) -> list[str]:
         for pack, file in found:
             if file.license in LICENCE_PAGE:
                 owed.setdefault((file.credit, file.license, pack.page), set()).add(name)
-    return [f"{credit}. Source: {page}. Licence: {LICENCE_PAGE[licence]}. Changed: {CHANGED}. Used for: {', '.join(sorted(names))}."
-            for (credit, licence, page), names in sorted(owed.items())]
+    lines = [f"{credit}. Source: {page}. Licence: {LICENCE_PAGE[licence]}. Changed: {CHANGED}. Used for: {', '.join(sorted(names))}."
+             for (credit, licence, page), names in sorted(owed.items())]
+    return lines + ([FEEL] if _played_feel(score) else [])
 
 
 def text(lines: list[str]) -> str:

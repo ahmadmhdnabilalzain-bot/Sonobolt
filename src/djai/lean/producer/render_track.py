@@ -46,6 +46,8 @@ class Job:
     cents: float = 0.0                             # the score's tuning, for a drum that has a pitch of its own
     nudge: int = 0                                 # frames the takes are laid late (notes carry it already)
     moving: dict = field(default_factory=dict)     # {value of the sound: its points}, at most one
+    keys: dict = field(default_factory=dict)       # {track the strip listens to: (it as made, its level move or None)}
+    under: str = ""                                # the part of the song this track doubles (``doubling``)
 
 
 @dataclass
@@ -250,11 +252,37 @@ def _booth_fx(job: Job) -> list:
     return [fx_registry.make(item, job.clock.frame, lane_of) for item in job.fx]
 
 
-def _strip(job: Job, x: np.ndarray) -> np.ndarray:
-    if not job.strip:
+def _heard(job: Job, lo: int, hi: int, where: np.ndarray) -> dict:
+    """The signals the strip listens to, frame for frame with what it is given: each key track as made, under its level move."""
+    out = {}
+    for name, (built, level) in job.keys.items():
+        full = np.zeros((hi - lo, 2), np.float32)
+        a, b = max(built.start, lo), min(built.end, hi)
+        if b > a:
+            full[a - lo:b - lo] = built.audio[a - built.start:b - built.start]
+        if level:
+            db = envelope(level, lo, hi, job.clock)
+            full *= np.where(db <= -60.0, 0.0, 10 ** (db / 20)).astype(np.float32)[:, None]
+        out[name] = full[where]
+    return out
+
+
+def _deaf(steps: list) -> list:
+    """The strip without the devices that listen to another track."""
+    out = []
+    for kind, settings in steps:
+        if not isinstance(settings.get("key"), str):
+            if "steps" in settings:
+                settings = {**settings, "steps": [d for d in settings["steps"] if not isinstance(d.get("key"), str)]}
+            out.append((kind, settings))
+    return out
+
+
+def _strip(job: Job, steps: list, x: np.ndarray, keys: dict) -> np.ndarray:
+    if not steps:
         return x
     try:
-        chain = devices.chain(*job.strip)
+        chain = devices.chain(*devices.keyed(steps, keys))
         return np.asarray(chain.process(x, 0), np.float64)
     except (ValueError, TypeError) as exc:
         raise RenderError(f"track {job.name!r}: strip: {exc}") from exc
@@ -276,9 +304,16 @@ def build(job: Job, material) -> Built:
     ring = TAIL_S if any(kind in ("reverb", "echo", "chain", "parallel") for kind, _ in job.strip) else MARGIN_S
     hi = total if job.fx else min(int(sounding[-1]) + int(ring * rate), total)
     where = islands(buf[lo:hi], rate, ring)
-    packed = _strip(job, np.array(buf[lo:hi][where], np.float64))
+    dry = np.array(buf[lo:hi][where], np.float64)
     del buf
-    loud = loudness(packed, rate)
+    if job.keys:
+        # the balance is read with nothing to listen to: else a track that gives way would be lifted to make up for it
+        loud = loudness(_strip(job, _deaf(job.strip), dry.copy(), {}), rate)
+        packed = _strip(job, job.strip, dry, _heard(job, lo, hi, where))
+    else:
+        packed = _strip(job, job.strip, dry, {})
+        loud = loudness(packed, rate)
+    del dry
     if loud is not None:
         loud += gained          # the level is read before the takes' own gains, which are then heard as written
     x = np.zeros((hi - lo, 2))

@@ -1,44 +1,234 @@
-"""The two worked build-ups: they can be played, their build is 8 bars, and the producer can ask for them."""
+"""Build-ups: nine kinds that can be played, whose beat runs on while its lows leave, that end in a hole, and that a second
+build of the same remix does not repeat."""
+import json
+
 import pytest
 
-from djai.lean.producer import agent, buildups, examples, score
+from djai.lean.producer import agent, buildups as bu, pattern_tools, score
 
-STYLES = ("afro_house", "club")
+SONG = {"bars": 80, "parts": ["voice", "music", "melody"], "tunes": ["hook", "riff"]}
+MATERIAL = {"voice_bar": 17, "tune": "hook"}
+STYLES = ("club", "afro_house", "amapiano")
 
 
-def test_there_are_two():
-    assert tuple(sorted(buildups.BUILDUPS)) == STYLES
-    with pytest.raises(ValueError, match="club"):
-        buildups.example("techno")
+def made(kind, bars=8, style="club", **more):
+    return bu.build(kind, 9, bars, style=style, key="F# minor", **{**MATERIAL, **more})
+
+
+def as_score(*builds, style="club"):
+    end = max(b["to"] for b in builds) + 4
+    out = {"style": style, "bpm": 124, "bars": max(end - 1, 16), "key": "F# minor", "sections": [
+        {"name": "all", "kind": "build", "from": 1, "to": max(end - 1, 16) + 1, "energy": 0.7}],
+        "tracks": [t for b in builds for t in b["tracks"]], "fx": [f for b in builds for f in b["fx"]]}
+    chops = {name: chop for b in builds for name, chop in b["chops"].items()}
+    return {**out, "chops": chops} if chops else out
+
+
+def beat_of(build):
+    return {t["name"].split()[-1]: t for t in build["tracks"] if " beat " in t["name"]}
+
+
+def test_there_are_at_least_eight_kinds_and_an_unknown_one_is_refused_with_the_names():
+    assert len(bu.KINDS) >= 8
+    with pytest.raises(ValueError, match="toms"):
+        made("techno")
+    with pytest.raises(ValueError, match="4, 8 or 16"):
+        made("toms", bars=6)
 
 
 @pytest.mark.parametrize("style", STYLES)
-def test_it_can_be_played(style):
-    made = buildups.example(style)
-    assert score.check(made, examples.SONG) == []
-    assert made["style"] == style and made["bars"] == 16
-    assert [(s["kind"], s["from"], s["to"]) for s in made["sections"]] == [("build", 1, 9), ("drop", 9, 17)]
-    assert made == buildups.example(style) and made is not buildups.example(style)
+@pytest.mark.parametrize("bars", (4, 8, 16))
+@pytest.mark.parametrize("kind", sorted(bu.KINDS))
+def test_every_kind_can_be_played(kind, bars, style):
+    built = made(kind, bars, style)
+    assert (built["kind"], built["from"], built["to"]) == (kind, 9, 9 + bars)
+    assert score.check(as_score(built, style=style), SONG) == []
+    assert built == made(kind, bars, style) and built is not made(kind, bars, style)
 
 
-@pytest.mark.parametrize("style", STYLES)
-def test_it_shows_a_value_move_and_says_why(style):
-    made = buildups.example(style)
-    moved = [(t, k) for t in made["tracks"] for k in t.get("moves", {}) if k.startswith("values.")]
-    assert len(moved) == 1
-    track, _ = moved[0]
-    assert "level" in track["moves"]                       # an opening filter gets brighter, not louder
-    assert all(t.get("why") for t in made["tracks"])
-    assert not any(t["name"].startswith("bass") and p.get("from", 9) < 9 for t in made["tracks"] for p in t["play"])     # no bass in the build
+@pytest.mark.parametrize("bars,hole", ((4, 0.5), (8, 1), (16, 1)))
+def test_the_beat_runs_on_and_its_lows_leave_step_by_step_until_a_hole(bars, hole):
+    built = made("toms", bars)
+    beat, drop = beat_of(built), 9 + bars
+    kick = beat["kick"]
+    assert min(p["from"] for p in kick["play"]) == 9 and max(p["to"] for p in kick["play"]) == drop - hole
+    points = kick["moves"]["highpass"]
+    assert [p[2] for p in points[1:]] == ["hold"] * (len(points) - 1) and len(points) >= 4
+    assert [p[1] for p in points] == sorted({p[1] for p in points}) and points[0][1] <= 40 and points[-1][1] >= 250
+    assert all(max(p["to"] for p in t["play"]) <= drop - hole for t in beat.values())
 
 
-def test_the_afro_house_build_has_no_snare_roll():
-    made = buildups.example("afro_house")
-    assert not any(t.get("sound", "").startswith("snare.") and t.get("role") != "percussion" and "roll" in t["name"] for t in made["tracks"])
-    assert not any("hits" in p for t in made["tracks"] for p in t["play"])
+def test_a_roll_doubles_as_it_goes():
+    roll = next(t for t in made("snare", 8)["tracks"] if t["name"].endswith("roll"))
+    per_bar = {}
+    for play in roll["play"]:
+        if "pattern" in play:
+            hits = sum(c != "." for c in play["pattern"])
+        else:
+            hits = len(play["hits"]) / play["bars"]
+        per_bar[play["from"]] = hits
+    rates = [per_bar[k] for k in sorted(per_bar)]
+    assert rates == sorted(rates) and rates[-1] >= 4 * rates[0]
 
 
-def test_the_producer_can_ask_for_one_by_the_tool():
-    for style in STYLES:
-        said = agent.look(None, [{"tool": "worked_buildup", "args": {"style": style}}])
-        assert "values.bright" in said and '"why"' in said and "TOOL worked_buildup" in said and "cut off" not in said
+def test_the_second_build_does_not_repeat_the_first():
+    first = bu.build(None, 9, 8, key="A minor", **MATERIAL)
+    for seed in range(6):
+        second = bu.build(None, 25, 8, key="A minor", not_like=first["ingredients"], seed=seed, **MATERIAL)
+        assert second["kind"] != first["kind"]
+        assert bu.need_different(first, second) is None, (first["ingredients"], second["ingredients"])
+
+
+def test_need_different_says_in_words_what_two_builds_share():
+    one = {"kind": "toms", "from": 9, "ingredients": ["toms", "noise_riser", "crash", "impact"]}
+    same = {**one, "from": 41}
+    half = {"kind": "riff", "from": 41, "ingredients": ["riff", "noise_riser", "crash", "reverse_hit"]}
+    most = {"kind": "riff", "from": 41, "ingredients": ["riff", "noise_riser", "crash", "impact"]}
+    assert "toms" in bu.need_different(one, same)
+    assert bu.need_different(one, half) is None
+    said = bu.need_different(one, most)
+    assert "bar 9" in said and "bar 41" in said and "noise_riser" in said and "half" in said
+
+
+def test_the_builds_of_a_score_are_read_back_from_its_marks():
+    first, second = made("toms"), bu.build("riff", 25, 8, key="F# minor", not_like=made("toms")["ingredients"], **MATERIAL)
+    found = bu.builds_in(as_score(first, second))
+    assert [(b["kind"], b["from"], sorted(b["ingredients"])) for b in found] == [
+        ("toms", 9, sorted(first["ingredients"])), ("riff", 25, sorted(second["ingredients"]))]
+    assert bu.builds_in({"tracks": [{"name": "kick"}]}) == []
+
+
+@pytest.mark.parametrize("style", ("afro_house", "amapiano"))
+def test_the_gentle_styles_get_no_snare_roll_and_no_impact_by_default(style):
+    for seed in range(12):
+        built = bu.build(None, 9, 8, style=style, key="A minor", seed=seed, **MATERIAL)
+        assert built["kind"] != "snare" and "impact" not in built["ingredients"]
+    assert made("snare", style=style)["kind"] == "snare"          # asked for by name, it is made
+
+
+def test_a_kind_that_needs_the_song_says_what_it_needs():
+    with pytest.raises(ValueError, match="voice_bar"):
+        bu.build("loop", 9, 8)
+    with pytest.raises(ValueError, match="tune"):
+        bu.build("riff", 9, 8)
+    for seed in range(12):          # with nothing of the song at hand, only kinds that need none are chosen
+        built = bu.build(None, 9, 8, seed=seed)
+        assert built["kind"] not in ("loop", "riff", "held_word") and not built["chops"]
+        assert "reverse_voice" not in built["ingredients"]
+
+
+def test_the_producer_gets_a_whole_build_from_one_tool():
+    assert "worked_buildup" not in pattern_tools.TOOLS
+    for kind in bu.KINDS:
+        said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "bars": 16, "kind": kind, "voice_bar": 17, "tune": "hook"}}])
+        assert "TOOL build_up" in said and "cut off" not in said, (kind, len(said))
+        got = json.loads(said.split("\n", 1)[1])
+        assert got["kind"] == kind and got["tracks"] and got["fx"] is not None
+
+
+@pytest.mark.parametrize("kind", sorted(set(bu.KINDS) - set(bu.QUIET)))
+def test_a_bed_runs_into_the_drop_lower_in_the_hole_and_the_body_stops_there(kind):
+    built = made(kind, 8)
+    hole = 9 + 8 - 1
+    bed = next(t for t in built["tracks"] if t["name"].endswith(" bed"))
+    assert max(p["to"] for p in bed["play"]) == 17
+    (_, before), (at, after, how) = bed["moves"]["level"][0][:2], bed["moves"]["level"][-1]
+    assert (at, how) == (hole, "hold") and -12 <= after - before <= -4
+    for track in built["tracks"]:
+        if kind in track["why"].split("|")[1].split(":")[0].split():          # the body's tracks
+            assert track["moves"]["level"][-1] == [hole, -60, "hold"], track["name"]
+
+
+LINE = {"from": 17.0, "to": 19.0, "start": 17.25}
+
+
+def voice_of(build):
+    return next(t for t in build["tracks"] if t["sound"].startswith("chop.") and t["name"].split()[-1] in ("loop", "word", "line"))
+
+
+def periods(track):
+    """Sixteenths from one start of the loop to the next, stretch by stretch."""
+    out = []
+    for play in sorted(track["play"], key=lambda p: p["from"]):
+        starts = [(h[0] - 1) * 16 + h[1] - 1 for h in play["hits"]]
+        out.append(starts[1] - starts[0] if len(starts) > 1 else play["bars"] * 16)
+    return out
+
+
+@pytest.mark.parametrize("bars", (4, 8, 16))
+@pytest.mark.parametrize("kind", ("loop", "held_word", "tease"))
+def test_the_sung_line_is_the_heart_and_gets_shorter_toward_the_hole(kind, bars):
+    built = bu.build(kind, 9, bars, voice_line=LINE)
+    voice, hole = voice_of(built), 9 + bars - (0.5 if bars == 4 else 1)
+    assert periods(voice) == [32, 16, 8, 4]
+    assert max(p["to"] for p in voice["play"]) == hole and voice["moves"]["level"][-1] == [hole, -60, "hold"]
+    chop = built["chops"][voice["sound"][5:]]
+    assert chop["from"] >= 17 and chop["from"] + chop["beats"] / 4 <= 19
+    assert score.check(as_score(built), SONG) == []
+
+
+@pytest.mark.parametrize("kind", ("loop", "held_word", "tease"))
+def test_the_loop_opens_and_gets_wetter_toward_the_end_and_stops_feeding_the_echo_at_the_hole(kind):
+    voice = voice_of(bu.build(kind, 9, 8, voice_line=LINE))
+    for what in ("lowpass", "echo", "hall"):
+        first, last = voice["moves"][what][0], voice["moves"][what][-1]
+        assert first[0] == 9 and last[0] == 16 and last[1] > first[1], what
+    assert voice["role"] == "voice"
+
+
+def test_a_line_may_be_given_as_two_song_bars_and_a_voice_bar_still_does():
+    assert voice_of(bu.build("loop", 9, 8, voice_line=[17, 19]))
+    assert voice_of(bu.build("loop", 9, 8, voice_bar=17))
+    assert not any(t["sound"].startswith("chop.") for t in bu.build("tease", 9, 8)["tracks"])
+    with pytest.raises(ValueError, match="voice_line"):
+        bu.build("held_word", 9, 8)
+    with pytest.raises(ValueError, match="voice_line"):
+        bu.build("loop", 9, 8, voice_line=[19, 17])
+
+
+# ---- the quiet form: no beat, widening, the sung line alone in the last bar -------------------------------------------
+
+QUIET = "widen_then_alone"
+
+
+@pytest.mark.parametrize("bars", (4, 8, 16))
+def test_the_quiet_build_has_no_beat_and_leaves_the_sung_line_alone_in_the_last_bar(bars):
+    built = made(QUIET, bars)
+    last = 9 + bars - 1
+    assert bu.QUIET == (QUIET,)
+    assert not any(" beat " in t["name"] or "kit." in t["sound"] or t["sound"].startswith(("kick.", "snare.", "clap.", "hat."))
+                   for t in built["tracks"])
+    voice = [t for t in built["tracks"] if t["sound"].startswith("chop.")]
+    assert len(voice) == 1 and [(p["from"], p["to"]) for p in voice[0]["play"]] == [(last, last + 1)]
+    music = [t for t in built["tracks"] if t not in voice]
+    assert music and all(max(p["to"] for p in t["play"]) == last + 1 for t in music)       # the music goes on, thinned
+    assert score.check(as_score(built), SONG) == []
+
+
+def value(points, bar):
+    """What a move says at ``bar``."""
+    return [p[1] for p in points if p[0] <= bar + 1e-9][-1]
+
+
+def test_the_quiet_build_opens_wide_then_closes_narrow_and_loses_its_lows_in_the_last_bar():
+    built = made(QUIET, 8)
+    music = [t for t in built["tracks"] if not t["sound"].startswith("chop.")]
+    wide = [t for t in music if "width" in t.get("moves", {})]
+    assert wide
+    for track in wide:
+        points = track["moves"]["width"]
+        assert points[1][1] > points[0][1] >= 1 > value(points, 16)
+    cut = [t["moves"]["highpass"] for t in music if "highpass" in t.get("moves", {})]
+    assert cut and all(value(p, 16) >= 90 > value(p, 15.9) for p in cut)                  # the step into the last bar
+    assert any(f["kind"] == "riser" and f["to"] == 16 for f in built["fx"])                  # a soft layer rises, and stops
+
+
+def test_it_is_the_second_build_beside_a_driving_one():
+    first = bu.build("toms", 9, 8, key="A minor", **MATERIAL)
+    for seed in range(5):
+        second = bu.build(None, 41, 8, key="A minor", not_like=first["ingredients"], seed=seed, **MATERIAL)
+        assert second["kind"] == QUIET and bu.need_different(first, second) is None
+    assert bu.build(None, 9, 8, **MATERIAL)["kind"] not in bu.QUIET                          # a first build drives
+    with pytest.raises(ValueError, match="voice_line"):
+        bu.build(QUIET, 9, 8)
+    assert [b["kind"] for b in bu.builds_in(as_score(made(QUIET)))] == [QUIET]

@@ -12,17 +12,17 @@ SOFT = (_PI, "etc/samples/drum_bass_soft.flac")
 # style: (what it is, the values of the made part, the recording laid in)
 KICKS = {
     "club": ("club kick: tuned sub, punch, click and a recorded bass drum",
-             {"tune": 50, "length": 0.43, "punch": 0.45, "click": 0.55, "drive": 0.55}, DEEP),
+             {"tune": 50, "length": 0.43, "punch": 0.45, "click": 0.35, "drive": 0.55, "harmonics": 0.7}, DEEP),
     "house": ("round house kick with a recorded bass drum in it",
-              {"tune": 50, "length": 0.45, "punch": 0.35, "click": 0.35, "drive": 0.40}, HARD),
+              {"tune": 50, "length": 0.45, "punch": 0.35, "click": 0.35, "drive": 0.15, "harmonics": 0.65}, HARD),
     "afro": ("deep soft-edged Afro house kick",
-             {"tune": 47, "length": 0.50, "punch": 0.40, "click": 0.20, "drive": 0.25}, SOFT),
+             {"tune": 47, "length": 0.50, "punch": 0.40, "click": 0.20, "drive": 0.25, "harmonics": 0.8}, SOFT),
     "amapiano": ("soft short amapiano kick that stays under the log drum",
-                 {"tune": 45, "length": 0.34, "punch": 0.25, "click": 0.10, "drive": 0.15}, SOFT),
+                 {"tune": 45, "length": 0.34, "punch": 0.25, "click": 0.10, "drive": 0.15, "harmonics": 0.3}, SOFT),
     "reggaeton": ("short hard reggaeton kick with a knock",
-                  {"tune": 57, "length": 0.32, "punch": 0.55, "click": 0.45, "drive": 0.55}, DEEP),
+                  {"tune": 57, "length": 0.32, "punch": 0.55, "click": 0.35, "drive": 0.55, "harmonics": 0.6}, DEEP),
     "khaleeji": ("dry punchy kick for Gulf pop in a club",
-                 {"tune": 55, "length": 0.36, "punch": 0.5, "click": 0.35, "drive": 0.35}, HARD),
+                 {"tune": 55, "length": 0.36, "punch": 0.5, "click": 0.35, "drive": 0.35, "harmonics": 0.6}, HARD),
 }
 
 _CLAP = {"tune": 0.0, "length": 1.0, "snap": 0.5, "width": 0.5, "room": 0.3, "drive": 0.35, "body": 0.0, "air": 0.6}
@@ -53,5 +53,19 @@ TOPS = {
 }
 
 # the track "level" to write with each piece, on top of the automatic balance by role (which a sound cannot set itself):
-# with these the beat's upper bands came nearer a measured remix's drums (drum_judge); nobody has heard it
-LEVELS = {"kick": 0, "clap": -5, "hat": -3, "openhat": -3, "shaker": -7, "ride": -4, "perc": -4}
+# set until the beat's 2.5 to 5 kHz came to about 3 to 4 dB over a measured remix's drums, from 6 (drum_judge); nobody has heard it
+LEVELS = {"kick": 0, "clap": -15, "hat": -5, "openhat": -5, "shaker": -9, "ride": -6, "perc": -5}
+
+# ---- what differs from club (the second listening test: house was harsh and muddy, Afro house dry, clicky and the same
+# ---- hit again and again, both with hats without air; club passed and stays as it was)
+KNOCK_BELOW = {"house": 700, "afro": 700}       # Hz: the recorded bass drum's beater knock is kept under this
+VARIED = ("afro",)                              # the kick's length, click and level differ a little from hit to hit
+ROUNDS = ((1.0, 0.0, 0.0), (0.9, 0.05, -0.8), (1.06, -0.05, -0.4))    # three in turn: length, click added, dB
+HAT_AIR = {"house": 1.0, "afro": 1.0}           # lift of hats and shaker over 6 kHz (0 to 1), their tips rounded off
+LEVELS_BY = {"house": {"hat": 4, "openhat": 4, "shaker": 0}, "afro": {"hat": 3, "openhat": 3, "shaker": -1}}
+
+
+def levels(style: str) -> dict:
+    """The track levels to write with a style's kit (``LEVELS``, with what that style changes)."""
+    kit = {"afro_house": "afro"}.get(style, style)
+    return {**LEVELS, **LEVELS_BY.get(kit, {})}

@@ -13,9 +13,12 @@ to one K-weighted level, so that the instrument is even over its range.
 """
 from __future__ import annotations
 
+from functools import partial
+
 import numpy as np
 
 from ..loudness import k_weight
+from . import bass_gen
 from .bass_dsp import Line, drive, high_pass, hz, lines, osc, sine
 from .sound_registry import Param, Sound, register
 
@@ -27,6 +30,10 @@ _LEVELS: dict[tuple, float] = {}
 
 def _freq(line: Line, values: dict, offset=0.0) -> np.ndarray:
     return hz(line.pitch(values.get("glide", 0.0)) + offset)
+
+
+def _slide_of(values: dict) -> float:
+    return values.get("glide", values.get("slide", 0.0))
 
 
 def _tracked(cut_hz, freq: np.ndarray) -> np.ndarray:
@@ -157,7 +164,7 @@ def _log(line, v):
     since, knock = line.since_strike(), v["knock"]
     freq = _freq(line, v, 11 * knock * np.exp(-since / 0.014))
     phase = line.phase(freq)
-    index = 0.45 + 3.0 * knock * np.exp(-since / 0.022)       # the wooden "pock": much modulation, gone in a few cycles
+    index = 0.45 + 3.0 * knock * line.struck(lambda t: np.exp(-t / 0.022))   # the wooden "pock"; eased back in on a slid strike
     y = np.sin(2 * np.pi * (phase % 1.0) + index * sine(2 * phase))
     y = y * line.struck(lambda t: np.exp(-t * np.log(10) / v["decay"])) * line.gate(0.002, 0.09)
     return drive(y, 0.8 * v["drive"], line.rate, bias=0.25, push=5.0) * line.level(), None
@@ -190,7 +197,7 @@ def _level(name: str, voice, pitch: float, values: dict, rate: int) -> float:
     return _LEVELS[key]
 
 
-def _make(name: str, voice, tail: float, glides: bool):
+def _make(name: str, voice, tail: float, glides: bool, trim: float = 0.0):
     def make(events, rate: int, values: dict) -> np.ndarray:
         parts = lines(events, rate, tail, glides)
         out = np.zeros((max((p.at + p.n for p in parts), default=0), 2), np.float32)
@@ -199,7 +206,8 @@ def _make(name: str, voice, tail: float, glides: bool):
             key = (line.notes, line.n, line.close)
             if key not in done:
                 mid, side = voice(line, values)
-                gain = line.slide([_level(name, voice, n[2], values, rate) for n in line.notes], values.get("glide", 0.0))
+                gain = line.slide([_level(name, voice, n[2], values, rate) for n in line.notes], _slide_of(values))
+                gain *= 10 ** (trim / 20)                              # after levelling, which would undo it inside the voice
                 fade = min(int(line.close * rate), line.n)             # to exactly 0: a cut note, or what the filters hold
                 gain[line.n - fade:] *= 0.5 + 0.5 * np.cos(np.pi * np.arange(1, fade + 1) / fade)
                 side = 0.0 if side is None else side
@@ -218,8 +226,9 @@ def _p(low, high, default, words):
     return Param(low, high, default, words)
 
 
-def _add(name: str, voice, words: str, low: float, high: float, tail: float, params: dict) -> None:
-    register(Sound(f"bass.{name}", "notes", "bass", words, _make(name, voice, tail, "glide" in params), "own synth", low, high, params))
+def _add(name: str, voice, words: str, low: float, high: float, tail: float, params: dict, trim: float = 0.0) -> None:
+    make = _make(name, voice, tail, "glide" in params or "slide" in params, trim)
+    register(Sound(f"bass.{name}", "notes", "bass", words, make, "own synth", low, high, params))
 
 
 _add("sub", _sub, "Clean deep sub, a sine on the note (33 to 196 Hz): 90 to 93 % of the energy in the fundamental, 0 to 1 % above 200 Hz; steady while held; the floor under a busy drop or a second bass.",
@@ -254,3 +263,13 @@ _add("log", _log, "Amapiano log drum, a hollow wooden knock that falls onto a de
 _add("wobble", _wobble, "Wobble, a resonant filter opening and closing on a driven bass over a clean sub, begun afresh each note (41 to 196 Hz): 47 to 50 % of the energy in the fundamental, 12 to 33 % above 200 Hz; level while held; half-time drops.",
      28, 55, 0.03, {"speed": _p(0.5, 16, 4.2, "wobbles a second: eighth notes are bpm/30, quarters bpm/60"), "depth": _p(0, 1, 0.85, "how far it closes"),
                     "brightness": _p(0, 1, 0.55, BRIGHT), "drive": _p(0, 1, 0.45, DRIVE), "glide": _p(0, 0.3, 0.08, GLIDE)})
+
+
+# ---- the generator's families (``bass_gen``) --------------------------------------------------------------------------
+
+for _f in bass_gen.FAMILIES:
+    _add(_f.name, partial(bass_gen.voice, _f), _f.words, _f.low, _f.high, _f.release, {
+        "weight": _p(0, 1, _f.weight, "how much clean sub against the rest"), "grit": _p(0, 1, _f.grit, "drive and upper harmonics, heard on a phone"),
+        "punch": _p(0, 1, _f.punch, "pitch fall, snap and click at the start"), "length": _p(0.1, 8, _f.length, "seconds to fall 20 dB"),
+        "slide": _p(0, 0.5, _f.slide, "seconds into an overlapping note; one step at 128 bpm is 0.117"), "width": _p(0, 1, _f.width, "stereo above 200 Hz")},
+         trim=_f.trim)

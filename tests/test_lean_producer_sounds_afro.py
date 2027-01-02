@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from scipy.signal import butter, sosfilt
 
+from djai.lean.producer import credits
 from djai.lean.producer import sound_registry as registry
 from djai.lean.producer import yardstick
 from djai.lean.producer.sound_registry import Event
@@ -135,3 +136,38 @@ def test_the_shekere_is_not_spiky(name):
 def test_the_talking_drum_has_a_skin_above_its_note():
     x = part_of(one("perc.talk_open", 52), 0.0, 0.1)                 # E3, 165 Hz
     assert share_above(x, 300) > 0.2
+
+
+# ---- djembe strokes, recorded (CC0) ----------------------------------------------------------------------------------
+
+DJEMBE = ("djembe.bass", "djembe.tone", "djembe.slap")
+
+
+def here(name):
+    sound = registry.sounds().get(name)
+    return sound is not None and sound.ready()
+
+
+def test_the_djembe_has_three_strokes_whose_recordings_are_credited():
+    for name in DJEMBE:
+        sound = registry.sounds()[name]
+        assert (sound.role, sound.kind, sound.licence) == ("percussion", "drum", "CC0-1.0 (hits-swirly)")
+        found = credits.sources(name)
+        assert found and all(file.license.startswith("CC0") for _, file in found)
+    names = {stroke: {file.name for _, file in credits.sources(stroke)} for stroke in DJEMBE}
+    assert not names["djembe.bass"] & names["djembe.slap"]
+
+
+@pytest.mark.skipif(not here("djembe.bass"), reason="the recordings are not fetched")
+def test_each_stroke_is_what_its_name_says_and_passes_the_yardstick():
+    def share(name, low, high):
+        x = np.concatenate([hit(name, nth) for nth in range(4)])
+        power, f = np.abs(np.fft.rfft(x)) ** 2, np.fft.rfftfreq(len(x), 1 / RATE)
+        return float(power[(f >= low) & (f < high)].sum() / power.sum())
+
+    assert share("djembe.bass", 0, 130) > 2 * max(share("djembe.tone", 0, 130), share("djembe.slap", 0, 130))
+    assert share("djembe.slap", 2000, 20000) > share("djembe.tone", 2000, 20000)
+    assert share("djembe.tone", 130, 500) > max(share("djembe.bass", 130, 500), share("djembe.slap", 130, 500))
+    for name in DJEMBE:
+        sound = registry.sounds()[name]
+        assert yardstick.faults(sound, yardstick.measure(sound)) == {}

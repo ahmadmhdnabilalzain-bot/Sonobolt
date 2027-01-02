@@ -66,6 +66,9 @@ untested.
 - The basses module's `bass.log` (branch of the basses builder) plays MIDI 28 to 60 and slides into a note that starts while
   the one before is still held. So: roots from 28 to 39, `5` for `-5` under a root of 33, and notes that should not slide stop
   a quarter step short, because swing would otherwise push a note into the next.
+- Each kind has its own log drum, from the afro builder (`sounds_afro.py`): soulful `bass.log_deep`, club `bass.log_dirt`, pop
+  `bass.log_wood`; the base stays `bass.log`. All 12 phrases render with each of the three (A root), the first sound within
+  0.6 ms of the written start. The pairing is judgement from their written descriptions; nobody has heard them.
 
 ## Chords, keys, hook
 - Mostly minor, usually natural minor; producers often work by ear on white notes (S1). Wide, spacious chords on thick pads,

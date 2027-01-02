@@ -8,10 +8,16 @@ nothing has been accepted by ear: nobody has listened to any of it.**
 
 | Call | What comes back |
 | --- | --- |
-| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
+| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False, tune=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
 | `remarks(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto")` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
 | `chop(song, chop, name)` | a `Sound` (kind `notes`): an event with pitch 0 plays the cut as a drum, with a pitch it plays it moved from `root`; not registered |
-| `clean(x, words, width)` | the cleaning alone |
+| `clean(x, words)` | the cleaning alone: also tames pops and turns loud breaths down (never out) |
+| `cut_points(song)`, `snap(song, a, b)` | the song bars where the singer pauses; `snap` moves a take's ends there or raises `ValueError` |
+| `voice_tune.strays(song)`, `take(..., tune=True)` | notes clearly out, and the take with them corrected |
+| `voice_loops.ranked`, `shapes`, `lower`, `tool` | loops and chops for drops and builds; `tool` is the agent's `loops` |
+| `voice_loops.listening(material, bpm)`, `heard(song, scores)` | clips and questions for a listener; its order of the lines, kept in the song folder |
+| `voice_plan.share(song, ranges)` | **the** way the kept share of the singing is counted |
+| `voice_plan.plans`, `check`, `fragments`, `tool` | vocal plans for the whole song; `tool` is the agent's `vocal_plan` |
 | `stutter`, `throw`, `double`, `octave_layer`, `lead_in`, `pad` | audio from audio; `throw` is longer than its input by the echoes, `lead_in` ends where the word begins |
 
 Parts: `voice`, `music`, `melody`, `drums`, `bass`; `lead` and `backing` only if the song folder holds them (today's booth
@@ -136,6 +142,70 @@ The syllable levels are this page's own definition (150 ms from each onset, loud
 original's spread smaller than the lead's does (3.2 and 6.1 against 5.1 and 10.3; peak over average agrees), so compare the
 changes, not the values. The echo and room add side signal. The -20 dB of the remix includes beat that leaked through the
 splitter; ours is left drier, and `sends` is the knob. s sounds did not rise on any of the three.
+
+## Breaths, pops, de-esser, stray notes, cuts (board row 9)
+Songs 66 (at 128) and 99 (at 125); nothing heard.
+
+| 5 to 9 kHz in s sounds against the vowels, dB | song 66 | song 99 |
+| --- | --- | --- |
+| split voice, untouched | -12.5 | -12.3 |
+| cleaned take | -15.3 | -16.3 |
+| **rendered** by the renderer, singer's chain without its de-esser | -7.6 | -8.0 |
+| rendered, whole chain | -13.8 | -14.1 |
+
+32 bars each; 62 s frames on song 66, only 9 on song 99.
+- **Breaths:** 41 on song 66 (9.9 a minute), 31 on song 99 (6.2). Median from 9 to 16, and from 13 to 18 dB under the
+  loud level; none turned down 20 dB or more. **Pops:** 0 and 1 places touched. A test has one made pop and breath.
+- **Cut points** (a pause of an eighth at 24 dB under loud; a breath lies under that): 12.6 a minute on 66, 8.3 on 99. Of
+  the lead's seven good places on 66, ours has 19.0, 26.25 (26.1), 53.75 (53.9), 80.75 (80.65) and 118.0. At 42.2 and
+  96.85 the voice is 15 and 21 dB under loud, so no pause is found there.
+- **Stray notes:** none found on 66 (39 held notes) or 99 (93). The correction has run on made signals only.
+
+## A take never loses the singer
+An end of a take trims at most the one word or bit of a syllable it cuts (0.45 s at most); a span inside a long phrase
+plays and `remarks` says it starts or ends inside a phrase, with the nearest pause. If cleaning and cutting would still
+leave a span 20 dB or more under its stem (where the stem is audible), it plays as the splitter gave it, stretched whole.
+The test for this found a real hole: at a big tempo change, singing too quiet to count as a phrase was dropped. Song 33
+(the ears builder's report of a nearly silent take) was not reproduced on the current code: of all 2, 4 and 8 bar spans
+with word timings, only those from bar 31 lose more than 8 dB (15 to 16), being one cut word's tail before six silent
+bars. The report probably came from an older join.
+
+## Loops and chops (board row 10)
+`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), ranked by: comes back, on the hook or chorus, strong,
+clearly pitched, no music leaking round it, 1.5 to 2.5 bars, starts on or just before a beat. Shapes: whole then halved,
+call and answer (the song's own melody at its hook, else the hook on a recorded instrument; never a synth), chopped
+syllables, held word, and a build of 4, 8 or 16 bars in two variants. Names end in the drop's bar. The halved line and the chops cut inside a line, at a syllable. `lower` adds a copy 3 to 5 semitones under.
+
+On songs 66, 99 and 100: four candidates each (of 110, 46 and 19 lines), none cut in singing at either end, on the cleaned
+voice or the untouched split; every shape of the best line passes `score.check` and renders (the answer track was left
+out of the render). 15 to 19 s a song to rank. Which line is the better one is a reading, not a taste.
+
+**Heard order:** the ears builder makes the clips with `listening` and writes its verdicts with `heard`; `ranked` then
+offers the lines in that order, its own score breaking ties. No listening has happened yet, and no paid call was made.
+
+## Vocal plans (DJAI-716)
+`voice_plan` reads every line between two pauses (weak, buried under music, not clearly pitched, repeating an earlier
+one), then proposes plans: **A** every line once, **B** the weakest left out (about 78 %), **C** as few lines as allowed.
+Each names the lines of every verse, the lines left out with why, the drop's line, and another loop for the second build.
+Under 70 % a plan is refused. **The share** is sung time heard against sung time of the song, a line that comes back
+counted once (`share`; the checks should read this one, not a count of lyric lines).
+The reading (half, own, double) is the one nearest the singer's own speed, faster counting double, with what each does
+to the words said in numbers.
+
+| | song 66 to 128 | song 99 to 125 | song 100 to 122 |
+| --- | --- | --- | --- |
+| lines, repeats | 34, 1 | 36, 11 | 26, 5 |
+| plan A share, bars | 100 %, 184 | 100 %, 200 | 100 %, 176 |
+| plan B | 78 %, 152 | 79 %, 160 | 79 %, 144 |
+| plan C | 70 %, 144 | 71 %, 152 | 70 %, 136 |
+
+All nine pass `score.check` and render (voice only), 46 to 81 s each. Limits: a line is what lies between two pauses, not
+a line of the text (these folders have no words); a repeat is found by its pitches, so a rapped repeat can be missed and
+then counts twice; the verses are as long as their lines need, the form is a plain default (`plans(..., form=)` takes
+another); the tempo advice rests on the same three near-tempo songs plus made signals.
+
+**Lines outside this part's files:** `agent.TOOLS` has `"vocal_plan": voice_plan.tool` and `"loops": voice_loops.tool`; `render.py` passes the remix's
+tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
 
 ## What phrase fitting can and cannot do
 Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /

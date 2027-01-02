@@ -252,3 +252,11 @@ def test_a_loud_start_is_the_sound_and_stays(tmp_path):
     sf.write(tmp_path / "c.wav", np.concatenate((0.2 * first, 0.4 * burst)), RATE, subtype="PCM_24")
     out = H._load(str(tmp_path / "c.wav"), RATE, 0, False)
     assert len(out) >= int(0.23 * RATE)                                  # cut at the second burst it would be 0.21 s
+
+
+def test_a_take_that_opens_in_mid_air_starts_from_nothing(tmp_path):
+    """Two of the group-clap takes begin with a jump from silence to a fifth of full scale, which is a click."""
+    x = 0.6 * np.cos(2 * np.pi * 900 * np.arange(int(0.2 * RATE)) / RATE) * np.exp(-np.arange(int(0.2 * RATE)) / (0.05 * RATE))
+    sf.write(tmp_path / "j.wav", x, RATE, subtype="PCM_24")
+    out = H._load(str(tmp_path / "j.wav"), RATE, 0, False)
+    assert abs(out[0, 0]) < 0.02 and np.abs(out[: int(0.002 * RATE)]).max() > 0.7 * H.PEAK
