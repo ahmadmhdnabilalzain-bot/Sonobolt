@@ -93,12 +93,15 @@ def test_a_lead_with_notes_that_stays_short_takes_the_next_card_that_would_reach
 
     sounds = {name: ll.sound_registry.Sound(name, "notes", "lead", "a stand-in", tone(loud), "own synth")
               for name, loud in (("lead.now", 0.1), ("lead.dull", 0.12), ("synth.bright", 0.5))}
+    sounds["zither.qanun"] = ll.sound_registry.Sound("zither.qanun", "notes", "lead", "a recording", tone(0.7), "CC0")
     monkeypatch.setattr(ll.sound_registry, "sounds", lambda: sounds)
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
     score, parts = made(-5.0, drums=noise(8000, 14000))
     score |= {"bpm": 124, "style": "club"}
     score["tracks"][0] |= {"sound": "lead.now", "play": [{"notes": [[1, 1, 4, "C4", 0.8]], "bars": 1, "from": 5, "to": 9}]}
     got = ll.lead_level(score, parts, R, DROP, types.SimpleNamespace(figure=None, tunes={}))
-    assert got["cards"][0]["sound"] == "synth.bright" and got["cards"][0]["share_db"] > 3.5 and not got["fault"]
+    assert [c["sound"] for c in got["cards"]] == ["synth.bright", "zither.qanun"]      # a made lead: made first
+    assert got["cards"][0]["share_db"] > 3.5 and not got["fault"]
     assert "lead.dull" not in [c["sound"] for c in got["cards"]] and got["double"] is None
     hook = ll.apply(score, got)["tracks"][0]
     assert hook["sound"] == "synth.bright" and hook["play"] == score["tracks"][0]["play"]

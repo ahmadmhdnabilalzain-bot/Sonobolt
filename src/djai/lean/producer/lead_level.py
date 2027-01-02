@@ -130,8 +130,9 @@ def _notes(score: dict, lead: list[dict], plays: list[dict], material) -> list[t
 def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[dict]:
     """``[{"sound", "share_db"}]``: lead sounds that would reach the floor on the notes this track plays in the drop, where
     its own stands at ``share``. Each is played alone on those notes and its power over 500 Hz set against the track's own
-    sound at the same level: an estimate, which the render after is the proof of. Our own made leads, and for a recorded
-    lead the recorded instruments first; ordered by family, then by how far over they would stand."""
+    sound at the same level: an estimate, which the render after is the proof of. Looked at: our own made leads, and the
+    recorded instruments that suit the song (``instrument_fit``) or are the usual ones. Ordered: the lead's own family
+    (made or recorded) first, then what the chooser offers for this song, then by how far over they would stand."""
     from .drop_leads import RECORDED
     from .render_parts import Clock, notes_of
 
@@ -151,8 +152,9 @@ def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[
     low, high = min(n.pitch for n in notes), max(n.pitch for n in notes)
     own = _above(mine.make(events, RATE, mine.values(track.get("values"))), RATE)
     made = mine.licence == "own synth"
+    suiting = [c["sound"] for c in instrument_fit.best(material)] if material is not None else []
     names = [n for n, s in known.items() if s.licence == "own synth" and n.startswith(MADE_CARDS)]
-    names += [] if made else [n for n in RECORDED if n in known]
+    names += [n for n in (*suiting, *RECORDED) if n in known]
     floor = standards.standard("lead_over_drums")["low"]
     out = []
     for name in sorted(set(names) - {mine.name}):
@@ -163,7 +165,7 @@ def cards(score: dict, track: dict, drop: dict, material, share: float) -> list[
         would = share + _db(_above(sound.make(events, RATE, sound.values()), RATE), own)
         if would >= floor + CARD_ROOM_DB:
             out.append({"sound": name, "share_db": round(would, 1)})
-    return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, -c["share_db"]))
+    return sorted(out, key=lambda c: ((known[c["sound"]].licence == "own synth") != made, c["sound"] not in suiting, -c["share_db"]))
 
 
 def _stands_alone(score: dict) -> bool:
