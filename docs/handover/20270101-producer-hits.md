@@ -241,8 +241,8 @@ release range at 63 Hz is -12 to -3.9):
 | 100 | Bb, 58 Hz | -7.7 → -6.9 | -2.8 → -3.9 | -12.8 → -11.4 | -3.1 → -1.8 | 9.9 → 10.8 |
 | 41 | A, 55 Hz | -2.7 → -5.0 | -8.4 → -6.1 | -14.2 → -12.3 | -10.1 → -8.3 | 13.1 → 13.9 |
 
-- **The price:** 200 ms after its loudest the kick's body is 29 to 37 dB down (5 dB at 0.43 s, 15 to 17 at 0.34; the one
-  released kick about 1). A short body was one of the named causes of "a bit off", and the body wins.
+- **The price** was judged by a wrong reading (the body at 200 ms); see "The kick's body" below: the short kick is now
+  what club and house use on every note.
 - Turning the kick down does not do the same: -2 dB on the kick moves 63 Hz -3.2 → -3.7 on 66 and -2.8 → -3.1 on 100.
 - **Future rave's drop** (66, drums 500 Hz to 4 kHz against the whole; releases about -22): kick and one snare -24.5, with
   a clap and a snare at full -19.6, both at -2.5 dB -21.6, which is what is laid.
@@ -251,27 +251,43 @@ release range at 63 Hz is -12 to -3.9):
 ## Steadiness of the beat (2 January 2027)
 
 checks' `pulse` (onsets one beat later look alike) on the drums alone, 16 bars, the set the draft picks for songs 66 (at
-125), 41 (130) and 99 (124), before → after the groove change. Released remixes' drums read 0.67 to 0.95; under 0.50 is a
-fault, under 0.60 a remark (the lead's rule for club, house, Afro house, future rave).
+125), 41 (130) and 99 (124). Released remixes' drums read 0.67 to 0.95; under 0.50 is a fault, under 0.60 a remark (the
+lead's rule for club, house, Afro house, future rave). "And" is the lead's second reading: the onset strength on the
+"and" of each beat against the beat itself (released: club 0.80 to 0.90, Afro house 1.00).
 
-| style | 66 | 41 | 99 |
-| --- | --- | --- | --- |
-| club | 0.61 → 0.63 | 0.47 → 0.80 | 0.29 → 0.60 |
-| house | 0.54 → 0.78 | 0.63 → 0.81 | 0.34 → 0.74 |
-| Afro house | 0.18 → 0.79 | 0.42 → 0.83 | 0.42 → 0.85 |
-| future rave (no groove drums) | 0.87 | 0.87 | 0.86 |
+| style | 66 before → now | 41 | 99 | "and" now, 66 / 41 / 99 |
+| --- | --- | --- | --- | --- |
+| club | 0.61 → 0.73 | 0.47 → 0.72 | 0.29 → 0.67 | 1.26 / 1.08 / 0.69 |
+| house | 0.54 → 0.86 | 0.63 → 0.79 | 0.34 → 0.79 | 1.65 / 0.72 / 1.31 |
+| Afro house | 0.18 → 0.83 | 0.42 → 0.86 | 0.42 → 0.85 | 1.10 / 1.05 / 1.03 |
+| future rave (no groove drums) | 0.87 | 0.87 | 0.86 | |
 
 - **Cause** (club at 128, one change at a time): the drummer's hat line, different on every beat, and his timing, different
-  on every beat; then the clap on 2 and 4 (kick and clap alone read 0.47 to 0.69: the figure averages linear frequency
-  bins, so the kick counts little). Humanised strength and the rotation of takes were not the cause (0.03 at most).
-- **Change** (`groove_maker.groove`): the one beat his bars most often play, on every beat of a 4-bar phrase, his own last
-  beat at its end. Plainer than a drummer; nobody has heard it.
-- A clap 3 dB lower would add 0.02 to 0.07 in club. Not done: a balance change.
+  on every beat; then the clap on 2 and 4. Humanised strength and the rotation of takes were not the cause (0.03 at most).
+- **Change** (`groove_maker.groove`), after the lead read the released hats: club and house one beat of hats on every
+  beat; Afro house one bar (the places alike on every beat, the weaker "e" and "a" following the drummer through the bar: a
+  repeated bar of his own read only 0.53 to 0.71); an open hat on every "and", 3 dB under the kit's; 3.5 ms off the grid at
+  most; percussion and ghosts his own bars on top; his own last beat every fourth bar. Amapiano and reggaeton as drummed.
+- The clap is not turned down for this figure (the lead's ruling). How loud the "and" reads differs by hat sound.
 - Released figures are from split drum stems of finished masters, ours from rendered drum tracks: not the same thing.
+  Nobody has heard it.
 
-**The body check.** `kick_choice.body_at_200` / `judge_body`: 200 ms after the strike, fault under -10 dB, remark under
--7, for club, house and future rave (a released kick reads about -1, n=1). The chooser's house kick was a fault by it
-(-10.9 dB at A); it now rings a little longer.
+## The kick's body (2 January 2027)
+
+The lead read two clean released club kicks (finished files, bars with no bass under the kick), 30 to 150 Hz, dB under the
+loudest at 60 / 100 / 150 / 200 / 300 ms: -3 / -2 / -4 / -25 / -45 and -4 / -3 / -33 / -57 / -94. A 200 ms rule read
+before that was wrong and is withdrawn. Ours the same way, G, A and D minor:
+
+| kick | 60 | 100 | 150 | 200 | 300 |
+| --- | --- | --- | --- | --- | --- |
+| club before (0.42 s) | -2 to -3 | -3 to -4 | -3 to -4 | -5 to -6 | -28 |
+| club now (0.25 s) | -2 to -3 | -3 to -4 | -18 to -19 | -36 | -75 |
+| house before (0.43 s) | -3 to -4 | -4 to -5 | -4 to -5 | -6 to -7 | -26 to -30 |
+| house now (0.26 s) | -3 to -4 | -4 to -5 | -16 to -18 | -31 to -38 | -44 |
+
+Club and house kicks now ring 0.53 of a beat. `kick_choice.body_curve` / `judge_body`: a remark beyond -6 dB at 100 ms on
+club, house and future rave, never a fault. Afro, amapiano and reggaeton kicks are as they were (none read). The 63 Hz
+tail on song 66 goes with the shorter kick (the earlier four-song table). Nobody has heard it.
 
 ## Which drums a song gets (2 January 2027)
 
