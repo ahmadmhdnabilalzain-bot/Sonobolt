@@ -1051,3 +1051,46 @@ def test_softening_stops_at_6_db_and_then_asks_for_another_clap():
              "low": None, "high": 0.33, "sure": "medium", "unit": "of 1", "trouble": None}
     (hand,) = engineer.next_hand(SECTIONED, [fault])
     assert hand["hand"] == "drums" and "take another" in hand["why"]
+
+
+def _balanced():
+    return {"style": "club", "bpm": 128, "sections": [{"name": "verse 1", "kind": "verse", "from": 1, "to": 9},
+                                                     {"name": "drop 1", "kind": "drop", "from": 9, "to": 17}],
+            "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [1, 9], "at": 1}]},
+                       {"name": "song", "part": "music", "level": -9, "play": [{"take": [1, 9], "at": 1}]},
+                       {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "x...", "from": 1, "to": 17}]}]}
+
+
+class _Song:
+    parts = ("voice", "music", "drums")
+
+
+def test_the_pass_gives_back_what_it_took_from_the_songs_takes_under_the_singer():
+    """Craft's 66: after the pass the song's own takes lay 15 dB under the singer where the style asks 8 to 10."""
+    from djai.lean.producer import style_rules, styles
+
+    start = _balanced()
+    passed = copy.deepcopy(start)
+    engineer._section_level(passed, "voice", [(1, 9)], 4.0)                      # the pass raised the singer in the verse
+    held, told = engineer.keep_balance(start, passed, _Song())
+    balance = styles.style("club").balance
+    under = lambda s: (style_rules._level(s["tracks"][0], s, balance, 1, 9) - style_rules._level(s["tracks"][1], s, balance, 1, 9))
+    assert under(passed) == pytest.approx(under(start) + 4) and under(held) == pytest.approx(under(start))
+    assert told and "song" in told[0] and "verse 1" in told[0]
+    assert engineer.keep_balance(start, copy.deepcopy(start), _Song()) == (start, []), "nothing moved, nothing given back"
+
+
+def test_a_singer_raised_in_a_verse_takes_the_songs_takes_up_with_him():
+    score = _balanced()
+    roles = {"voice": "voice", "song": "song", "kick": "kick"}
+    passages = {"verse 1": {"tracks": {n: {} for n in roles}}}
+    moves = {}
+    engineer._verse_move(score, [{"id": "verse_under_drop", "where": "verse 1", "off": 2.0, "value": 6.0, "severity": 2.0}], passages,
+                         roles, lambda key, f, note, change: moves.update({key: change}))
+    moved = engineer.apply(score, [("verses", 1.0, "", moves["verses"])])
+    assert all(next(t for t in moved["tracks"] if t["name"] == n)["moves"]["level"][1][1] > 0 for n in ("voice", "song"))
+    moves.clear()
+    engineer._verse_move(score, [{"id": "verse_under_drop", "where": "verse 1", "off": -2.0, "value": 0.0, "severity": 2.0}], passages,
+                         roles, lambda key, f, note, change: moves.update({key: change}))
+    moved = engineer.apply(score, [("verses", 1.0, "", moves["verses"])])
+    assert "moves" not in moved["tracks"][1] and "moves" in moved["tracks"][2], "the bed goes down, the song's takes stay"

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices_master, devices_presets, passage, recorded, standards, styles
+from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
@@ -646,6 +646,51 @@ def _section_level(score: dict, name: str, spans: list, db: float) -> bool:
     return True
 
 
+def _under_singer(score: dict) -> tuple | None:
+    """``(low, high)`` dB the style asks the song's own instruments to lie under the singer; None where it asks nothing."""
+    style = score.get("style")
+    return styles.style(style, score.get("variant")).rules.get("under_singer_db") if style else None
+
+
+def _own_take(score: dict, name: str) -> bool:
+    track = next((t for t in score["tracks"] if t["name"] == name), {})
+    return style_rules._part(track, score) in style_rules.OWN
+
+
+def keep_balance(start: dict, score: dict, material) -> tuple[dict, list[str]]:
+    """The balance between parts belongs to the style: where the pass moved a take of the song against the singer and out of
+    the style's range, the take is put back where it stood, in those bars alone. ``(score, what was given back)``."""
+    asked = _under_singer(score)
+    if not asked or not hasattr(material, "parts"):
+        return score, []
+    low, high = asked[0] - style_rules.NEVER_DB, asked[1] + style_rules.NEVER_DB
+    balance = styles.style(score["style"], score.get("variant")).balance
+    stood = lambda s, voice, take, a, b: (style_rules._level(next(t for t in s["tracks"] if t["name"] == voice), s, balance, a, b)
+                                          - style_rules._level(next(t for t in s["tracks"] if t["name"] == take), s, balance, a, b))
+    names = {t["name"] for t in start["tracks"]}
+    out, told = copy.deepcopy(score), []
+    for section in score.get("sections") or []:
+        if section["kind"] in ("drop", "build"):
+            continue
+        done = set()
+        for a, b, voice in style_rules._sung(score, section):
+            for track in score["tracks"]:
+                name = track["name"]
+                if name in done or name not in names or voice["name"] not in names or not _own_take(score, name) \
+                        or not style_rules._plays(track, a, b):
+                    continue
+                now, was = stood(score, voice["name"], name, a, b), stood(start, voice["name"], name, a, b)
+                if abs(now - was) <= style_rules.NEVER_DB or low <= now <= high:
+                    continue
+                done.add(name)
+                up = round(now - was, 1)
+                if not _section_level(out, name, [(section["from"], section["to"])], up):
+                    _level(out, name, up)
+                told.append(f"{section.get('name') or section['kind']}: {name} {up:+g} dB: the pass had it {now:.0f} dB under the "
+                            f"singer, the style asks {asked[0]:g} to {asked[1]:g}")
+    return (out, told) if told else (score, [])
+
+
 def _verse_move(score: dict, faults: list, passages: dict, roles: dict, add) -> None:
     """One move for all the verses that stand wrong the same way: too far under the drop, the singer up; not under it, what
     plays round the singer down. As level moves over those sections; a track that already moves its level is left alone."""
@@ -656,7 +701,9 @@ def _verse_move(score: dict, faults: list, passages: dict, roles: dict, add) -> 
     up = faults[0]["off"] > 0
     db = round(min(max(abs(f["off"]) for f in faults) + 0.3, 2.0) * (1 if up else -1), 1)
     sounding = {n for f in faults for n in passages[f["where"]]["tracks"]}
-    names = [n for n in sounding if (roles[n] == "voice") is up
+    # the song's own takes stand where the style puts them under the singer: they go up with him, and are not part of the bed
+    own = {n for n in sounding if _own_take(score, n)} if _under_singer(score) else set()
+    names = [n for n in sounding if ((roles[n] == "voice" or n in own) if up else (roles[n] != "voice" and n not in own))
              and _sections_of((_track(score, n).get("moves") or {}).get("level") or [], 0.0) is not None]
     if not names:
         return
@@ -781,6 +828,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         cleaned = [*cleaned, f"master lufs {asked:g} -> {aim:g}: the loudness rule asks no more than this, whatever a score or a style says"]
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
+    start, first_faults, history = copy.deepcopy(score), faults, [score]      # to keep the style's balance at the end
     if held := _hold_the_ask(score, got):
         told.append(held)
     had = lead_shares(got)
@@ -804,6 +852,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         if not hurt and not _floors_broken(faults, new_faults) and standards.penalty(new_faults) <= weights[-1] - BETTER:
             score, got, faults, rendered = changed, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
+            history.append(score)
             told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in peaks]
     if used < trials and under(faults):
         from . import lead_level                      # read here: ``lead_level`` itself reads this module
@@ -830,6 +879,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             if not broken and new != score:
                 score, got, faults, rendered = new, new_got, new_faults, again
                 weights.append(standards.penalty(faults))
+                history.append(score)
                 told += [f"round {len(weights) - 1}: {line}" for line in said]
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
@@ -864,6 +914,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             if weight <= weights[-1] - BETTER:
                 score, got, faults, rendered = changed, new_got, new_faults, new_rendered
                 weights.append(weight)
+                history.append(score)
                 told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in trial]
                 break
         else:
@@ -878,6 +929,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         score.setdefault("master", {})["lufs"] = new = round(max(now - over / LIMITER_PER_DB - 0.2, -14.0), 1)
         got, faults, rendered = look(score)
         weights.append(standards.penalty(faults))
+        history.append(score)
         told.append(f"last: master lufs {now:g} -> {new:g}: the limiter was still {over:g} dB over its cap of {cap:g}; the mix has "
                     "to be denser before it can be louder")
     lowered, said = build_step(score, got)
@@ -886,6 +938,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         score = lowered
         got, faults, rendered = look(score)
         weights.append(standards.penalty(faults))
+        history.append(score)
         told += [f"last: {line}" for line in said]
     # a hair under the floor of peak over average: a tenth or two less asked of the master gives it back
     hair = [f for f in faults if f["id"] == "peak_over_average" and -HAIR_DB <= f.get("off", 0.0) < 0]
@@ -898,6 +951,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                         "under its floor, given back at the master")
             score, got, faults, rendered = quieter, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
+            history.append(score)
     again, said = _give_back(score, had, got)
     if said:                                             # a correction: rendered once more, whatever the rounds
         new_got, new_faults, new_rendered = look(again)
@@ -906,7 +960,22 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         else:
             score, got, faults, rendered = again, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
+            history.append(score)
             told += [f"last: {line}" for line in said]
+    # the style's balance, last: what the pass moved out of it is given back; if a cure and the balance exclude each other
+    # (a floor breaks), the balance stays and the cure is taken back step by step
+    for step, state in enumerate(reversed(history)):
+        held, said = keep_balance(start, state, material)
+        if step == 0 and not said:
+            break
+        new_got, new_faults, new_rendered = look(held)
+        if not _floors_broken(first_faults, new_faults):
+            score, got, faults, rendered = held, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            told += [f"last: {line}" for line in said]
+            if step:
+                told.append(f"last: {step} kept round(s) taken back: with the style's balance a floor broke")
+            break
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:
