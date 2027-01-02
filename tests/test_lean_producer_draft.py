@@ -4,6 +4,7 @@ import json
 from dataclasses import replace
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import agent, draft, engineer, material as material_module, forms, gate, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
@@ -466,12 +467,19 @@ def test_the_first_mix_takes_the_level_each_balance_line_names(monkeypatch):
 
 
 def _settled(monkeypatch, moves):
-    answer = {"fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 59, "to": 67}
-    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    """The renderer and the level tool stubbed out; the level tool answers for the first drop only, in the bars of the short
+    score it is given. Returns the scores that were rendered."""
     made = []
-    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(1) or SimpleNamespace(tracks={}))
-    monkeypatch.setattr(draft.lead_level, "for_render", lambda score, rendered, material=None, **more: [answer])
+    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
+    monkeypatch.setattr(draft.bass_line, "levelled", lambda score, material, **more: (score, []))
+    monkeypatch.setattr(draft.render, "render", lambda score, material: made.append(score) or SimpleNamespace(tracks={}))
+    monkeypatch.setattr(draft.lead_level, "for_render", lambda score, rendered, material=None, **more: [
+        {"fault": False, "say": "the drums were down 2 dB", "moves": moves, "from": 1, "to": 9}] if len(made) == 1 else [])
     return made
+
+
+def drops(score):
+    return [x for x in score["sections"] if x["kind"] == "drop"]
 
 
 def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch):
@@ -480,10 +488,13 @@ def test_the_first_mix_writes_the_level_tool_s_answer_into_the_draft(monkeypatch
     said, material = draft._Said(), song()
     score = drafted()["score"]
     said.tracks = score["tracks"]
-    monkeypatch.setattr(draft.agent, "written_out", lambda score, material: score)
     draft._first_mix(said, material, score)
-    assert renders == [1]                          # the engineer's pass renders again; the first mix only reads
-    assert track(score, "kick")["moves"]["level"] != [] and score["bass_line"] is True
+    first = drops(score)[0]
+    assert len(renders) == len(drops(score))       # each drop by itself: the whole remix is never rendered
+    assert [x["bars"] for x in renders] == [max(16, x["to"] - x["from"]) for x in drops(score)]
+    assert all(x["sections"][0]["kind"] == "drop" and x["sections"][0]["from"] == 1 for x in renders)
+    points = track(score, "kick")["moves"]["level"]
+    assert [first["from"], -2.0, "hold"] in points and score["bass_line"] is True      # written at the drop's own bars
     assert [x["tool"] for x in said.choices] == ["lead_level"]
     assert any("no such track" in x["why"] for x in said.not_known)
 
@@ -752,20 +763,82 @@ def test_a_build_s_bed_plays_the_chords_the_song_has_there():
 def test_the_first_mix_gives_a_drop_with_a_hole_the_chord_part_on_the_same_render(monkeypatch):
     renders = _settled(monkeypatch, [])
     added = {"name": "chord body", "sound": "pad.warm", "role": "chords",
-             "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 59, "to": 67}]}
+             "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": 1, "to": 9}]}
     seen = []
 
     def for_render(score, rendered, material=None, **more):
         seen.append(score)
-        return [{"add": added, "move": None, "from": 59, "to": 67, "say": "a hole at 400 to 1000 Hz: pad.warm"}]
+        if len(seen) > 1:
+            return []
+        return [{"add": added, "move": None, "from": 1, "to": 9, "say": "a hole at 400 to 1000 Hz: pad.warm"}]
 
     monkeypatch.setattr(draft.chord_body, "for_render", for_render)
     score = drafted()["score"]
     said = draft._Said()
     said.tracks = score["tracks"]
     draft._first_mix(said, song(), score)
-    assert renders == [1] and track(score, "chord body")["play"] == added["play"] and seen
+    first = drops(score)[0]
+    assert len(renders) == len(drops(score)) and len(seen) == len(drops(score))
+    assert track(score, "chord body")["play"] == [{**added["play"][0], "from": first["from"], "to": first["from"] + 8}]
     assert [x["tool"] for x in said.choices] == ["chord_body"]
+
+
+def test_a_chord_sound_is_auditioned_once_over_two_bars(monkeypatch):
+    _settled(monkeypatch, [])
+    asked, heard = [], []
+
+    def render(score, material):
+        asked.append(score)
+        names = [t["name"] for t in score["tracks"]]
+        return SimpleNamespace(tracks={n: np.ones((16 * 100, 2)) for n in names}, at=lambda bar: int((bar - 1) * 100))
+
+    def for_render(score, rendered, material=None, play=None, **more):
+        drop = drops(score)[0]
+        part = {"name": "body", "sound": "pad.warm", "role": "chords",
+                "play": [{"notes": [[1, 1, 16, "D4"]], "bars": 1, "from": drop["from"], "to": drop["to"]}]}
+        heard.append((len(play(part, [])), int((drop["to"] - drop["from"]) * 100)))
+        return []
+
+    monkeypatch.setattr(draft.render, "render", render)
+    monkeypatch.setattr(draft.chord_body, "for_render", for_render)
+    score = drafted()["score"]
+    said = draft._Said()
+    said.tracks = score["tracks"]
+    draft._first_mix(said, song(), score)
+    assert len(drops(score)) > 1 and len(heard) == len(drops(score))
+    assert all(got == long for got, long in heard)                  # the two bars are laid over the whole drop
+    auditions = [x for x in asked if [t["name"] for t in x["tracks"]] == ["body"]]
+    assert len(auditions) == 1 and max(p["to"] for p in auditions[0]["tracks"][0]["play"]) == 3
+
+
+def test_a_draft_that_has_used_its_time_leaves_the_rest_to_the_style_and_says_so(monkeypatch):
+    renders, asked = _settled(monkeypatch, []), []
+    monkeypatch.setattr(draft, "MIX", draft._first_mix, raising=False)
+    monkeypatch.setattr(draft, "BOUND_S", 0.0)
+    got = drafted(offers=proposer(asked))
+    assert renders == [] and asked == []                          # nothing that renders is started
+    late = {x["what"] for x in got["not_known"] if "10 minutes" in x["why"]}
+    assert late == {"builds", "first mix"}
+    monkeypatch.undo()
+    assert playable(got["score"], song()) == []
+
+
+@pytest.mark.parametrize("k", [0.5, 2])
+def test_a_stretched_drop_line_still_begins_on_the_drop_s_first_bar(k):
+    """A song taken in double or half time: the take stays in song bars and lasts ``k`` remix bars a song bar."""
+    onset = 1 + 10 / k                                    # the line begins on a bar line of the recounted song
+    material = SimpleNamespace(bpm=90.0, phrases=[(onset, onset + 4 / k)])
+    take = {"part": "voice", "take": [onset - 0.25 / k, onset + 4 / k], "at": 52.75, "stretch": k}
+    plan = {"sections": [{"kind": "drop", "from": 49, "to": 65, "takes": [take]}]}
+    draft._on_the_one(material, plan)
+    rows = plan["sections"][0]["takes"]
+    first = rows[0]
+    assert first["at"] + (onset - first["take"][0]) * k == pytest.approx(49, abs=0.002)
+    assert len(rows) > 1 and all(t["stretch"] == k for t in rows)
+    for t in rows[1:]:                                     # what comes again starts on a remix bar and ends in the drop
+        assert t["at"] == pytest.approx(round(t["at"]), abs=1e-3)
+        assert t["at"] + (t["take"][1] - t["take"][0]) * k <= 65 + 2e-3
+        assert t["take"][0] == pytest.approx(onset, abs=2e-3)
 
 
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
