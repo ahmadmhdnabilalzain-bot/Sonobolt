@@ -288,7 +288,8 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
         source = song.report.get("source_s", []) if keep_source else song.report.pop("source_s", [])
         # where every bar line of the song lies in the recording, ``[seconds of the song, seconds of the recording]``: whoever compares the two reads it here
         song.report["source_map"] = [[round(song.beat0 / song.rate + k * 60.0 / song.bpm, 4), round(float(at), 4)] for k, at in enumerate(source) if k % BEATS == 0]
-        jumps = fast_bars(source)
+        cuts = song.report.get("cut_beats", []) if keep_source else song.report.pop("cut_beats", [])
+        jumps = fast_bars(source, cuts)
         if not heard["steady"] and (bar := tempo_leaves(source)):
             song.report["reasons"].append(f"the song changes its tempo: one tempo until bar {bar}, leave before it")
             song.report["one_tempo_until_bar"] = bar
@@ -578,12 +579,15 @@ def tempo_leaves(source_s: list[float]) -> int | None:
     return None
 
 
-def fast_bars(source_s: list[float]) -> list[int]:
-    """Bars holding a beat that runs more than ``MAX_SPEED_PCT`` beside the song's usual beat."""
+def fast_bars(source_s: list[float], cuts: list[int] = ()) -> list[int]:
+    """Bars holding a beat that runs more than ``MAX_SPEED_PCT`` beside the song's usual beat. ``cuts``: beats in which the recording
+    was cut (``one_tempo.cut_beats``): the source time leaps there and nothing runs fast."""
     spans = np.diff(np.asarray(source_s, float))
-    if not len(spans):
+    whole = np.ones(len(spans), bool)
+    whole[[k for k in cuts if k < len(spans)]] = False
+    if not whole.any():
         return []
-    off = np.abs(spans / np.median(spans) - 1.0) > MAX_SPEED_PCT / 100
+    off = whole & (np.abs(spans / np.median(spans[whole]) - 1.0) > MAX_SPEED_PCT / 100)
     return sorted({int(i) // BEATS + 1 for i in np.flatnonzero(off)})
 
 

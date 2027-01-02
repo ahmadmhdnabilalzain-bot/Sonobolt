@@ -88,6 +88,7 @@ REPEAT_SHARE = 0.75  # and this share of them must name the same lag
 SUNG_BELOW_DB = 25.0  # vocals within this of their loud level (95th percentile) are a voice
 JOINT_S = 0.15  # each side of a joint looked at for a voice
 CUT_FADE_S = 0.012  # crossfade of a beat cut, ending on the beat so the new attack stays whole
+CUT_LEAP = 4.0  # the source time moving this many samples more or less than one between two samples is a cut, not a speed
 CHECK_BARS = 16  # self-check window
 CHECK_TOL_MS = 15.0  # acceptance rule 1
 CHECK_REACH_S = 0.06  # attacks farther than this from a beat are not that beat
@@ -1895,6 +1896,12 @@ def recount_dotted(downbeats: np.ndarray, beat: float) -> tuple[np.ndarray, np.n
     return np.concatenate([*beats, kept[-1:]]), kept
 
 
+def cut_beats(clock: np.ndarray, at: np.ndarray, rate: int) -> list[int]:
+    """The beats (by place in ``at``, their first samples) in which the sound was cut: ``clock``, the source time of every sample, leaps there."""
+    leaps = np.flatnonzero(np.abs(np.diff(clock) * rate - 1.0) > CUT_LEAP)
+    return sorted({int(k) for k in np.searchsorted(at, leaps, side="right") - 1 if 0 <= k < len(at) - 1})
+
+
 def remake(
     mix: np.ndarray,
     stems: dict[str, np.ndarray],
@@ -2184,8 +2191,9 @@ def remake(
         "reasons": reasons,
     }
     if clock:
-        at = beat0 + np.arange(BEATS * bars) * (out_beat * rate)
-        report["source_s"] = done["clock"][np.clip(at.astype(int), 0, len(done["clock"]) - 1), 0].astype(float).tolist()
+        at = np.clip((beat0 + np.arange(BEATS * bars) * (out_beat * rate)).astype(int), 0, len(done["clock"]) - 1)
+        report["source_s"] = done["clock"][at, 0].astype(float).tolist()
+        report["cut_beats"] = cut_beats(done["clock"][:, 0], at, rate)
     return Song(
         mix=done["mix"],
         stems={n: done[n] for n in (*STEMS, *(extra or ()))},

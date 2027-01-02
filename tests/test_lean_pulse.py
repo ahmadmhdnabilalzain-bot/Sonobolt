@@ -84,6 +84,14 @@ def test_a_bar_that_runs_far_beside_the_usual_beat_is_named():
     assert bar_mend.fast_bars((np.arange(64) * 0.5).tolist()) == []
 
 
+def test_a_cut_is_no_change_of_speed():
+    source = np.arange(64) * 0.5
+    source[30:] += 1.0                  # two beats of the recording left out before beat 30
+    source[45:] += 0.1                  # and one beat 20 % long, in bar 12
+    assert bar_mend.fast_bars(source.tolist()) == [8, 12]
+    assert bar_mend.fast_bars(source.tolist(), [29]) == [12]
+
+
 def test_a_grid_starts_its_bars_on_the_beat_the_tracker_calls_one():
     beats = np.arange(0.2, 60.0, 0.5)
     drums = np.zeros((60 * RATE, 2), np.float32)

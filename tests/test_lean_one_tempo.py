@@ -200,7 +200,8 @@ def test_large_drift_keeps_pitch_and_mix_equals_stems():
     assert s.report["check"]["worst_ms"] < 15
 
 
-def test_two_extra_beats_are_cut_only_when_drums_confirm():
+def six_beat_bar():
+    """A song with one bar of six beats at beat 80: what ``remake`` takes, with the downbeats as they are."""
     beats = 0.3 + np.arange(162) * 0.5
     order = np.concatenate((np.arange(80), [80, 81], 82 + np.arange(80)))
     mix, stems = song(beats)
@@ -214,10 +215,24 @@ def test_two_extra_beats_are_cut_only_when_drums_confirm():
     stems["drums"] = d
     downs = beats[order[(np.arange(162) < 80) & (np.arange(162) % 4 == 0)]]
     downs = np.concatenate((downs, beats[82::4]))
+    return d, stems, beats, downs
+
+
+def test_two_extra_beats_are_cut_only_when_drums_confirm():
+    d, stems, beats, downs = six_beat_bar()
     s = ot.remake(d.copy(), stems, tracked(beats), downs, RATE)
     assert [x["applied"] for x in s.report["bar_shifts"]] == [True]
     assert abs(len(s.mix) - (len(d) - RATE)) < 0.02 * RATE
     assert worst_offset_ms(s)[0] < 10
+
+
+def test_the_beat_a_cut_falls_in_is_told_from_one_that_runs_fast():
+    d, stems, beats, downs = six_beat_bar()
+    s = ot.remake(d.copy(), stems, tracked(beats), downs, RATE, clock=True)
+    spans = np.diff(s.report["source_s"])
+    leapt = np.flatnonzero(spans > 1.5 * np.median(spans)).tolist()
+    assert len(leapt) == 1 and s.report["cut_beats"] == leapt
+
 
 
 def test_drum_shift_refuses_a_pattern_that_did_not_move():
