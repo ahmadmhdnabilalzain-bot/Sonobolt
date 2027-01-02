@@ -17,6 +17,7 @@ from pathlib import Path
 import numpy as np
 
 from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles
+from .lead_cures import lead_cures  # noqa: F401  (the agent's loop calls it as engineer.lead_cures)
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
