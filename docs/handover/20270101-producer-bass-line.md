@@ -27,11 +27,12 @@ that needs more bass decides (so a room already full is never emptied):
 
 It is not raised past the kick's attack floor (5 dB) or 9 dB of peaks over average; a mix already under a floor as written
 is raised only out of the gate's fault (6 dB under before the kick). It is never left more than 10 dB under the kick. A
-section without a kick is read whole and turned to -10, with other drums or with the singer alone. A move of 4 dB or more
-is rendered again and corrected by what that reads. What was found is in the bass tracks' `"why"`.
+section without a kick is read whole and turned to -10 where other drums play, and to -14 under a bare voice, never more
+bass than -12 there, cutting up to 24 dB. A move of 4 dB or more is rendered again and corrected by what that reads. What was found is in the bass tracks' `"why"`.
 
 **Every 16 beats** (2 January, the lead's order): each stretch in which a beat or the singer sounds, but for the first and
-last 8 bars and builds, is read on its own and raised where it lies under the aim. The gate takes which stretches those
+last 8 bars and builds, is read on its own and set right: with a beat raised where thin, under a bare voice raised or cut
+to -14 (read two beats at a time there, whatever blows the audio seems to hold). The gate takes which stretches those
 are from the same function (`bass_line.heard_blocks`); its limits are unchanged. Where the song's bass leaves 4 bars next
 to empty while something plays, the chord's root is held. A section whose `"why"` says `no bass` still gets none.
 
@@ -110,6 +111,16 @@ Most differences are a semitone at the start of a note (slides). The second read
   after it (in a rest) and says -28.7 dB; with the score's kicks it reads -5.0.
 - 66, singer-only parts read -3 to -10 dB even at the full 12 dB cut; released sung parts hold -14 to -19.
 - With the shorter club kick (hits, bdbf2a9d, not yet joined) 63 Hz in 66's drops reads -4.1 to -4.8 dB.
+
+## 2 January: the kick finder and the bare voice (a5692938)
+
+- **The gate's blow finder** missed kicks: the bass coming back after its duck rises as much as the kick, and blows within
+  200 ms were thinned to the bigger before the off-beat ones were dropped. Every blow found before is now kept, and an
+  on-beat rise thinned away is taken back where it lifts the level by a quarter (8d23ae8f). Song 41: 311 of 316 score
+  kicks (was 200); song 66: 398 of 408 (was 365). The lead's proof: the released remixes hold the same share of thin
+  blocks, the refused one is still at fault.
+- **Bare voice, song 66:** -11.2 to -14.1 dB read two beats at a time (was -3 to -10). In bars 29-36 the gate reads -7,
+  from one stray blow; its rules there are floors only.
 
 ## Limits
 - One note a sixteenth: slides, ornaments and the song's octave are not kept.
