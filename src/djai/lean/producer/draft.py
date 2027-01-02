@@ -277,7 +277,7 @@ def _sound(said: _Said, name: str, what: str, usual: str) -> str:
 
 def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: str | None, groove, drums: dict) -> list:
     """Kick and clap from the style's patterns; hats and percussion from the groove tool, section by section."""
-    rows: dict = {}
+    rows, levels = {}, {}
     for s in beat:
         for role in ("kick", "snare"):
             if role not in s["plays"]:
@@ -286,7 +286,9 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
             if not found:
                 said.gap(f"{role} pattern", "style", f"no {role} pattern for the energy {s['energy']:g}")
                 continue
-            rows.setdefault((role, found[0].sound, found[0].name), []).append({"pattern": found[0].pattern, "from": s["from"], "to": s["to"]})
+            key = (role, found[0].sound, found[0].name)
+            levels[key] = float(getattr(found[0], "level", 0) or 0)
+            rows.setdefault(key, []).append({"pattern": found[0].pattern, "from": s["from"], "to": s["to"]})
     for role in ("kick", "snare"):
         mine = {key: plays for key, plays in rows.items() if key[0] == role}
         if not mine:
@@ -294,7 +296,9 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         family = next(iter(mine))[1]
         own = kick_sound if role == "kick" else _ready(drums["sounds"]["clap"])
         sound = own or _sound(said, family, f"sound {family}", scores.USUAL_DRUM[role])
-        name = said.add({"name": DRUM_NAMES[role], "sound": sound, "play": [p for plays in mine.values() for p in plays]})
+        level = next((levels[key] for key in mine if levels.get(key)), 0.0)          # the style's own, where its row names one
+        name = said.add({"name": DRUM_NAMES[role], "sound": sound, "play": [p for plays in mine.values() for p in plays],
+                         **({"level": level} if level else {})})
         said.chose(f"{DRUM_NAMES[role]} pattern", "style", ", ".join(sorted({key[2] for key in mine})), [name])
         if role == "snare" and (layer := _ready(drums["sounds"].get("layer", ""))):     # a clap and a snare as one backbeat
             under = next(t for t in said.tracks if t["name"] == name)

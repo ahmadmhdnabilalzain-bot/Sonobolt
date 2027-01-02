@@ -829,3 +829,16 @@ def test_a_build_s_take_that_carries_the_old_drums_is_left_out():
     got = drafted("house", material, offers=offers)
     assert not [t for t in got["score"]["tracks"] if t["name"].endswith("bed")]
     assert any("old drums" in x["why"] for x in got["not_known"])
+
+
+def test_a_drum_row_that_names_a_level_plays_at_it(monkeypatch):
+    real = styles.Style.patterns
+
+    def patterns(self, role, *a, **k):
+        found = real(self, role, *a, **k)
+        return [SimpleNamespace(**{**vars(p), "level": -4.0}) for p in found] if role == "snare" else found
+
+    monkeypatch.setattr(styles.Style, "patterns", patterns)
+    score = drafted()["score"]
+    assert track(score, "clap")["level"] == -4.0
+    assert "level" not in track(score, "kick") or track(score, "kick")["level"] != -4.0
