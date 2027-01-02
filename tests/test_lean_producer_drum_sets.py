@@ -1,0 +1,83 @@
+"""Two customers must not get the same drums (DJAI-683): kit, groove, fills and percussion chosen by what the song gives and,
+where that does not decide, by a number made from the song itself. Stand-in cards; nothing here says a set sounds good."""
+from types import SimpleNamespace
+
+import pytest
+
+from djai.lean.producer import drum_sets as D
+from djai.lean.producer import sound_registry as R
+from djai.lean.producer import styles, yardstick
+
+STYLES = tuple(styles.names())
+
+
+def card(bpm=124.0, bars=120, key="G minor", chords=("Gm", "Cm", "Eb", "F"), swing_ms=0.0, bright_hz=None, density=None, cents=0):
+    return D.Card(bpm, bars, key, cents, tuple(chords), swing_ms, bright_hz, density)
+
+
+SIX = (card(), card(96, 101, "A minor", ("Am", "Dm", "E")), card(125, 150, "D minor", ("Dm", "Bb", "C")),
+       card(87, 77, "E minor", ("Em", "C", "D")), card(110, 131, "C minor", ("Cm", "Ab", "Bb", "G")),
+       card(128, 96, "F# minor", ("F#m", "D", "E")))
+
+
+def the_set(got):
+    return got["kit"], got["groove_seed"], got["busy"], got["different"], got["fill_seed"], got["sounds"]["perc"]
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_the_same_song_gets_the_same_drums_every_time(style):
+    assert D.choose(style, card()) == D.choose(style, card())
+    assert D.choose(style, card()) != D.choose(style, card(), seed=1)            # asked for another, it gives another
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_six_songs_get_at_least_four_different_sets(style):
+    sets = [D.choose(style, c) for c in SIX]
+    assert len({the_set(s) for s in sets}) >= 4, [the_set(s) for s in sets]
+    assert len({s["kit"] for s in sets}) >= 2
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_every_style_offers_three_kits_of_sounds_that_are_there_and_strike_on_time(style):
+    kits = D.kits(style)
+    assert len(kits) >= 3 and len({tuple(sorted(k["sounds"].items())) for k in kits}) == len(kits)
+    table = yardstick.table()["sounds"]
+    for kit in kits:
+        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"}, kit["name"]
+        for piece, name in kit["sounds"].items():
+            assert name in R.sounds(), (kit["name"], name)
+            assert abs(table[name]["onset_ms"]) <= 5, f"{name} strikes {table[name]['onset_ms']} ms off: it would flam"
+
+
+@pytest.mark.parametrize("style", STYLES)
+def test_only_hats_and_percussion_take_the_songs_swing_and_no_more_than_the_style_allows(style):
+    most = styles.swing_most(style) if hasattr(styles, "swing_most") else D.swing_most(style)
+    got = D.choose(style, card(swing_ms=60.0))
+    assert 0 <= got["swing"] <= most
+    assert D.choose(style, card(swing_ms=-10.0))["swing"] == 0                   # a drummer who pushes is not a swung one
+    straight = D.choose(style, card(swing_ms=0.0))["swing"]
+    assert straight == 0
+
+
+def test_the_song_decides_where_it_can():
+    for style in STYLES:
+        dark, bright = D.choose(style, card(bright_hz=900.0)), D.choose(style, card(bright_hz=5000.0))
+        assert dark["kit"] == D.kits(style)[1]["name"], style                    # a dull song takes the crisp kit
+        assert bright["kit"] == D.kits(style)[2]["name"], style                  # a bright one the warm one
+        assert D.choose(style, card(density=4.0))["busy"] < D.choose(style, card(density=0.8))["busy"]
+    assert D.choose("house", card(swing_ms=20.0))["swing"] > 0
+
+
+def test_the_card_is_read_from_the_material():
+    material = SimpleNamespace(bpm=124.0, bars=12, key="G minor", cents=1, chords=[[1, "Gm"], [3, "Cm"]],
+                               beat_line={"swing": {"e": 10.0, "and": -30.0, "a": 30.0}})
+    got = D.card(material)
+    assert (got.bpm, got.bars, got.key, got.cents, got.chords) == (124.0, 12, "G minor", 1, ("Gm", "Cm"))
+    assert got.swing_ms == pytest.approx(20.0) and got.bright_hz is None and got.density is None   # no audio to read here
+
+
+def test_another_seed_can_change_every_part_of_a_set():
+    seen = [D.choose("house", card(), seed) for seed in range(12)]
+    for part in ("kit", "groove_seed", "fill_seed", "different"):
+        assert len({s[part] for s in seen}) >= 3, part
+    assert len({s["sounds"]["perc"] for s in seen}) >= 3
