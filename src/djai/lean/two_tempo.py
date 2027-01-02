@@ -24,6 +24,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 import numpy as np
+import soxr
 
 from . import pulse, tempo_grid
 from .one_tempo import Song, attacks, render
@@ -37,6 +38,9 @@ SAME_RUN = 0.015             # windows this close in tempo are one run
 LEAST_BEATS = 32             # eight bars: a shorter run is an ending or a passage, not a tempo to lay a grid on
 ALIKE, ALIKE_TOL = (2 / 3, 3 / 4, 4 / 3, 3 / 2), 0.015      # the same pulse counted otherwise: not another tempo
 SPEED = 0.12                 # no beat of a ramp is played faster or slower than this (``bar_mend.MAX_SPEED_PCT``)
+MOVE_LEAST_S, MOVE_MOST_S = 0.005, 0.040     # a part's lines are moved onto its kick by more than the first, never by more than the second
+KICK_BARS, KICK_HELD_S = 8, 0.010            # a steady kick: on the lines of this many bars, half of them this near their middle
+KICK_SHARE, KICK_SAME_S = 0.1, 0.030         # a part with less of its level in the low end has no kick; a low hit's attack is this near it
 PATTERN = 0.6                # a bar holds a part's pattern at this share of the usual bar of its core
 HOLDS = 0.5                  # a bar lies on a part's grid at this share of the usual bar of its core
 ON_GRID_S = 0.030
@@ -329,6 +333,59 @@ def _retimed(arrays: dict[str, np.ndarray], rate: int, beats_s: np.ndarray, peri
     return done, int(round(lead * rate))
 
 
+def _late_on_lines(x: np.ndarray, t0: float, period: float, rate: int) -> float | None:
+    """How long after the lines ``t0 + k * period`` the low hits of ``x`` beside them start, s: the middle bar's middle hit.
+    None where there is no low end to speak of, fewer than ``KICK_BARS`` bars have a hit, or the bars do not hold one place.
+    Which hits: the sheet's finder of low hits. When each starts: the attack finder the map itself is placed by."""
+    from .song_check import plain          # deferred: its finder of low hits reads a kick well among other drums
+    mono = x.mean(axis=1) if x.ndim == 2 else x
+    if rate != plain.RATE:
+        mono = soxr.resample(np.ascontiguousarray(mono, np.float32), rate, plain.RATE)
+    loud = np.percentile(np.abs(mono), 99.9) / np.sqrt(2)
+    if not loud or np.percentile(plain.level(mono), 99) < KICK_SHARE * loud:
+        return None                        # what moves in the low end of such a part is what leaks from its other hits
+    hits, _ = plain.low_hits(mono)
+    starts, _ = attacks(np.stack([mono, mono], axis=1), plain.RATE)
+    if len(starts):
+        near_start = starts[np.argmin(np.abs(starts[None, :] - hits[:, None]), axis=1)]
+        hits = np.where(np.abs(near_start - hits) <= KICK_SAME_S, near_start, hits)
+    n = np.round((hits - t0) / period)
+    late = hits - t0 - n * period
+    near = (np.abs(late) < period / 8) & (n >= 0)                  # nearer a line than the sixteenth beside it
+    bar = n[near] // BEATS
+    bars = np.array([np.median(late[near][bar == b]) for b in np.unique(bar)])
+    if len(bars) < KICK_BARS or np.median(np.abs(bars - np.median(bars))) > KICK_HELD_S:
+        return None
+    return float(np.median(bars))
+
+
+def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
+    """``(song, s its lines were moved later, "kick", "bass" or None: what placed them)``. Only the lines move, and with them
+    what is read on each: the sound stays. For the parts of a song of more than one, where one part's lines lying beside its
+    kick and the next one's on it is a jump a DJ hears."""
+    period = 60.0 / song.bpm
+    for what, name in (("kick", "drums"), ("bass", "bass")):
+        late = None if name not in song.stems else _late_on_lines(song.stems[name], song.beat0 / song.rate, period, song.rate)
+        if late is not None:
+            break
+    else:
+        return song, 0.0, None
+    if abs(late) <= MOVE_LEAST_S:
+        return song, 0.0, what
+    shift = int(round(float(np.clip(late, -MOVE_MOST_S, MOVE_MOST_S)) * song.rate))
+    by, beat0 = shift / song.rate, song.beat0 + shift
+    source = np.asarray(song.report["source_s"], float)            # second of the recording on every line
+    lines = song.beat0 / song.rate + period * np.arange(len(source))
+    wide = np.concatenate(([lines[0] - period], lines, [lines[-1] + period]))
+    held = np.concatenate(([2 * source[0] - source[1]], source, [2 * source[-1] - source[-2]]))
+    report = {**song.report, "source_s": [float(v) for v in np.interp(lines + by, wide, held)]}
+    mix, stems = song.mix, song.stems
+    if beat0 < 0:                                                  # a line cannot lie before the file: silence in front instead
+        pad = np.zeros((-beat0, *mix.shape[1:]), mix.dtype)
+        mix, stems, beat0 = np.concatenate((pad, mix)), {n: np.concatenate((pad, x)) for n, x in stems.items()}, 0
+    return replace(song, mix=mix, stems=stems, beat0=beat0, report=report), by, what
+
+
 def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbeats_s, rate: int,
          found: Plan, *, extra: dict[str, np.ndarray] | None = None, others: list | None = None, **kwargs) -> Song:
     """Every part of ``found`` built by ``build`` (``bar_mend.remake_mended``, reporting ``source_s``) and joined on bar
@@ -368,7 +425,10 @@ def make(build: Callable[..., Song], mix: np.ndarray, stems: dict[str, np.ndarra
         offsets.append(max(int((found.steps[k - 1].start_s - 0.05) * rate), 0) / rate if k else 0.0)
 
     def whole(built: list[Song]) -> Song:
-        return _joined(built, offsets, found, {"mix": mix, **stems, **(extra or {})}, rate, tuple(extra or ()))
+        placed = [on_the_kick(part) for part in built]
+        song = _joined([p[0] for p in placed], offsets, found, {"mix": mix, **stems, **(extra or {})}, rate, tuple(extra or ()))
+        song.report["lines_moved_ms"] = [round(1000 * by, 1) for _, by, _ in placed]
+        return song
 
     def other(make_first: Callable[[], Song]) -> Song:
         first = make_first()              # it may read another number: the parts that return to its tempo take that one
