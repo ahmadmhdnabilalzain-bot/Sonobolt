@@ -245,6 +245,24 @@ remark), `old_drums` (the drum part as a track, or `take_clean.judge` on each pi
 `singer_clear` reads `voice_out.measure` (the voice builder's): the words under the beat and hissing s sounds refuse at the limits five
 released remixes measured, the rest warns. It plays the remix twice more, and says `not measured` until `voice_out` is joined.
 
+## What the command costs (store song 99, a house remix of 164 bars, 4 cores, 2 January 2027)
+
+The five slowest parts of the check, final code, one run:
+
+| Part | s | peak after it, GB |
+|---|---|---|
+| `singer_clear` (`voice_out` plays the singer alone and the rest again) | 87 | 8.3 |
+| `drums_time` (was 455 s: every hit of every drum track was played again) | 37 | 5.9 |
+| `old_drums` | 17 | 6.8 |
+| `balance` | 15 | 6.5 |
+| `energy_hits` | 15 | 5.2 |
+
+All lines together 267 s; fetching the song's stretches 18 s, the gate 9 s, load 6 s. The render inside the command took 139 s where the
+renderer had its tracks cached and 836 s where it had not. A cached run of the final code was not timed as one piece: the parts add to
+about **7.5 minutes, where the lead's aim is 3**. Peak memory **8.3 GB, where the aim is 5**; the render holds 3.3 GB of it before a line
+runs. Both aims need the renderer: the tracks and report without buses and master when the finished file is given, and a track cache that
+survives an edit to files that make no sound (its fingerprint takes in `checks.py`).
+
 ## How it was measured
 Numbers below are from 1 January 2027, on a 4-core session container.
 
