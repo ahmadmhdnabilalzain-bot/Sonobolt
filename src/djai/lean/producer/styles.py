@@ -474,8 +474,11 @@ def _rules(data: dict) -> list[str]:
     for a in data["arrangements"]:
         said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
         builds = [s["bars"] for s in parts if s["kind"] == "build"]
-        if "build_least_bars" in rules and (not builds or min(builds) < rules["build_least_bars"]):
-            out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
+        if "build_least_bars" in rules:
+            if not builds or min(builds) < rules["build_least_bars"]:
+                out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
+            if any(s["kind"] == "drop" and parts[k - 1]["kind"] not in ("build", "drop") for k, s in enumerate(parts) if k):
+                out.append(f"{said}: every drop has a build of its own right before it")
         for s in parts:
             if "new_chords" in rules and s["kind"] not in rules["new_chords"] and set(s["roles"]) & {"chords", "texture"}:
                 out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
@@ -592,7 +595,7 @@ def _said(r: dict) -> list[str]:
                    "growing things or more; the bass leaves early, late or stays; no silence is asked, a hole is a bar at most; the "
                    "second build unlike the first")
     if "lines_kept" in r:
-        out.append(f"the song's order; {r['lines_kept']:.0%} of the distinct lines or more")
+        out.append(f"the song's order; {r['lines_kept']:.0%} of its singing or more (sung seconds, a line that comes back once)")
     return out + ["no section doing an earlier one's job with nothing new"]
 
 
@@ -904,7 +907,7 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
         return liked[0]
     grown = []
     for name in liked:
-        made = forms.plan(name, material)
+        made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
             return name

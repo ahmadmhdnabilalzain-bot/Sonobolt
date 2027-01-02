@@ -386,7 +386,7 @@ def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int =
     if not found:
         return "no line of this song can be looped: nobody breathes inside a singable length"
     if not line:
-        return table(found) + "\nAsk again with line, shape (" + ", ".join(SHAPES) + ") and drop."
+        return numbering(material.song) + "\n" + table(found) + "\nAsk again with line, shape (" + ", ".join(SHAPES) + ") and drop."
     if not 1 <= int(line) <= len(found):
         raise ValueError(f"line is 1 to {len(found)}")
     made = shapes(material.song, found[int(line) - 1], float(drop), material, int(bars), int(variant))
@@ -396,6 +396,11 @@ def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int =
 
 
 QUESTION = "Which words do you hear in this clip? Write only the words."
+
+
+def numbering(song) -> str:
+    """How this part counts song bars, in one line: others count from 0."""
+    return f"Song bars count from 1: bar 1 starts {song.beat0 / voice.RATE:.3f} s into the song's file."
 
 
 def table(found: list[dict], words: bool = True) -> str:
@@ -457,7 +462,7 @@ def main(argv: list[str]) -> int:
     from . import material
 
     m = material.load(argv[0])
-    print(table(ranked(m.song, m, n=5), words))
+    print(numbering(m.song) + "\n" + table(ranked(m.song, m, n=5), words))
     return 0
 
 
