@@ -872,3 +872,15 @@ def test_the_blocks_command_prints_each_file_and_its_sixteen_beats(tmp_path, cap
     out = capsys.readouterr().out
     assert out.count("== one.wav: 120.0 BPM") == 2 and "running_bass" in out and "thin share 0%" in out
     assert "blows a bar found 4." in out and out.count(": beat ") == 4 and "4.0 blows a bar" in out.split("\n")[1]
+
+
+def test_the_gate_finds_every_kick_though_the_bass_comes_back_louder_after_it():
+    from djai.lean.producer import gate
+
+    t = np.arange(8 * 2 * RATE) / RATE
+    into = t % 0.5
+    kick = 0.4 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.04)
+    bass = 0.5 * np.sin(2 * np.pi * 41 * t) * (0.3 + 0.7 * np.clip((into - 0.13) / 0.008, 0, 1))   # ducked, then back hard
+    song = gate.Song(np.stack([kick + bass] * 2, 1).astype(np.float32), bpm=BPM, scored=True)
+    assert len(song.kicks) >= 31
+    assert np.abs((song.kicks + 0.25) % 0.5 - 0.25).max() < 0.07

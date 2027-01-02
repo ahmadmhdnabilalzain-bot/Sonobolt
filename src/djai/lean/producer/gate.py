@@ -98,14 +98,29 @@ def _power(x: np.ndarray) -> float:
     return float(np.mean(np.square(x, dtype=np.float64))) if len(x) else 0.0
 
 
-def _rises(x: np.ndarray, high: float) -> np.ndarray:
-    """Seconds where the level under ``high`` Hz jumps: the blows of a kick."""
+def _rises(x: np.ndarray, high: float, beats: tuple[float, float] | None = None) -> np.ndarray:
+    """Seconds where the level under ``high`` Hz jumps: the blows of a kick. ``beats``: ``(seconds of one beat, beat length)``,
+    for the blows on the beat only, within 70 ms of it. They are picked out before any two within 200 ms are thinned to the
+    bigger: a bass coming back after its duck rises as much as the kick, and thinned first it took the kick's place and was
+    then thrown out as off the beat."""
     low = sosfilt(butter(4, high, "lowpass", fs=RATE, output="sos"), x)
     env = np.sqrt(np.maximum(np.convolve(low ** 2, np.ones(441) / 441, "same"), 0))[::44]
     rise = np.maximum(env - np.concatenate((np.zeros(10), env[:-10])), 0)
     if rise.max() <= 0:
         return np.zeros(0)
-    at = find_peaks(rise, height=0.25 * np.percentile(rise[rise > 0], 99), distance=200)[0]
+    height = 0.25 * np.percentile(rise[rise > 0], 99)
+    if beats is None:
+        at = find_peaks(rise, height=height, distance=200)[0]
+    else:
+        start, beat = beats
+        at = find_peaks(rise, height=height)[0]
+        when = np.maximum(at * 44 / RATE - 0.008, 0)
+        at = at[np.abs((when - start + beat / 2) % beat - beat / 2) < 0.07]
+        kept: list[int] = []
+        for p in at[np.argsort(-rise[at], kind="stable")]:
+            if all(abs(p - q) >= 200 for q in kept):
+                kept.append(int(p))
+        at = np.sort(np.array(kept, int))
     return np.maximum(at * 44 / RATE - 0.008, 0)          # the rise is read 10 ms on: its start
 
 
@@ -128,9 +143,7 @@ class Song:
         self.low = sosfiltfilt(butter(4, 120.0, "lowpass", fs=RATE, output="sos"), self.mono)
         self.high = sosfiltfilt(butter(4, 2000.0, "highpass", fs=RATE, output="sos"), self.mono)
         self.side = (x[:, 0] - x[:, 1]) / 2
-        # a kick: a low blow within 70 ms of a beat
-        away = (self.kicks_all - self.t0 + self.beat / 2) % self.beat - self.beat / 2
-        self.kicks = self.kicks_all[np.abs(away) < 0.07]
+        self.kicks = _rises(self.mono, 120.0, (self.t0, self.beat))       # a kick: a low blow within 70 ms of a beat
 
     def _grid(self, bpm: float | None, drop: float | None, path: str | None) -> tuple[float, float]:
         """``(bpm, seconds of some bar line)``."""
