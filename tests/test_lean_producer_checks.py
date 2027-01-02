@@ -2107,3 +2107,27 @@ def test_a_steady_kick_and_hat_loop_reads_over_09_and_hits_that_differ_beat_by_b
                 x[a:a + len(one)] += one
         got = checks._Audio(_stereo(x), rate).measure(0, 64 * beat, beat)["pulse"]
         assert low < got < high, (jitter, got)
+
+
+@pytest.mark.parametrize("decay_s, style, state, said", [(0.05, "house", "fault", "200 ms"), (0.4, "house", None, None),
+                                                         (0.05, "reggaeton", None, "200 ms after")])
+def test_a_kick_whose_body_is_gone_by_200_ms_is_said_by_the_choosers_own_rule(decay_s, style, state, said):
+    """``kick_choice.body_at_200`` and ``judge_body``: one reading and one pair of numbers, the chooser's; a broken-beat style is
+    only told the figure."""
+    n = int(0.33 * RATE)
+    t = np.arange(n) / RATE
+    one = np.sin(2 * np.pi * 55 * t) * np.exp(-t / decay_s)
+    one[:64] += 0.5 * _noise(64, 4)                                    # its click
+
+    def kicks(tracks):
+        x = np.zeros(len(tracks["kick"]))
+        for k in range(int(len(x) / RATE / (60 / BPM)) - 1):
+            _add(x, one, k * 60 / BPM)
+        tracks["kick"] = _stereo(x)
+    score = {**_score(), "style": style}
+    got = lines(score, ("kick_sound",), edit=kicks)["kick_sound"]
+    if state:
+        assert got.state == state and said in got.text, got
+    else:
+        assert got.state != "fault" and "its body is gone early" not in got.text, got
+        assert said is None or said in got.text, got
