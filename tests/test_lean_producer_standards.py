@@ -1374,3 +1374,10 @@ def test_a_singer_who_leads_a_drop_under_the_drums_is_lifted_first_and_on_its_ow
     assert level["voice"] == [[1, 0.0], [9, 4.6, "hold"], [17, 0.0, "hold"], [25, 1.0, "hold"], [33, 0.0, "hold"]]
     assert level["pad"] is None and level["kick"] is None, "nothing else is touched"
     assert engineer.voice_first(SECTIONED, [under("drop 1", -1.3) | {"leader": "lead"}], got) == []
+
+
+def test_curing_a_floor_may_cost_loudness_and_nothing_else():
+    before = {"five": {"loudest 8 bars": -9.0, "singer clarity": 0.7, "drop over build": 3.0}}
+    after = {"five": {"loudest 8 bars": -10.0, "singer clarity": 0.6, "drop over build": 3.0}}
+    assert engineer.worse(before, after, free=("loudest 8 bars",)) == "singer clarity 0.10"
+    assert engineer.worse(before, after) == "loudest 8 bars 1.0 dB, singer clarity 0.10"

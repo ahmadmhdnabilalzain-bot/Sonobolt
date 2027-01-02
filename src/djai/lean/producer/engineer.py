@@ -660,10 +660,10 @@ def measured(score: dict, material, rendered) -> dict:
     return {"score": score, "got": json.loads(json.dumps(got, default=_plain))}
 
 
-def worse(before: dict, after: dict) -> str:
+def worse(before: dict, after: dict, free: tuple = ()) -> str:
     """What a step would cost: the figures that got worse by more than their margin, and by how much; "" where none did."""
     told = []
-    for name, margin in MARGINS.items():
+    for name, margin in ((n, m) for n, m in MARGINS.items() if n not in free):
         a, b = (g.get("five", {}).get(name) for g in (before, after))
         if a is not None and b is not None and a - b > margin + 1e-9:
             told.append(f"{name} {a - b:.2f}" if name == "singer clarity" else f"{name} {a - b:.1f} dB")
@@ -1046,8 +1046,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     refused, start_levels = set(), {t["name"]: float(t.get("level", 0.0)) for t in score.get("tracks") or []}
 
     def cost(new_got, new_faults):               # read against the start, so that small losses do not add up over the steps
-        why = worse(start_got, new_got)
-        return "" if why and _cures_a_floor(faults, new_faults) and why.startswith("loudest") else why
+        return worse(start_got, new_got, free=("loudest 8 bars",) if _cures_a_floor(faults, new_faults) else ())
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
     quiet = False                            # a floor broke with a loudness move in the round: loudness gives way first
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
