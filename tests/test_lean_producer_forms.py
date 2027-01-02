@@ -938,6 +938,41 @@ def test_a_dj_edit_is_not_handed_out_as_the_remix_unless_a_long_one_is_asked(mon
     assert forms.form(asked["name"]).length == "extended"
 
 
+def counted(bpm: float, k: float):
+    """The made song read at ``bpm`` with everything in it ``1 / k`` times as many bars: played at 124 / ``k``-read tempo."""
+    material = song(lines=30, bars=120)
+    on = lambda x: (x - 1) / k + 1
+    material.bpm, material.bars = bpm, int(120 / k)
+    material.phrases = [(on(a), on(b)) for a, b in material.phrases]
+    material.lyrics = {"lines": [{"places": [[on(a), on(b)] for a, b in x["places"]], "text": ""} for x in material.lyrics["lines"]]}
+    material.sections = [{**x, "from": on(x["from"]), "to": on(x["to"])} for x in material.sections]
+    hook = material.tunes["hook"]
+    hook.bars, hook.where, hook.from_ = int(hook.bars / k), [on(w) for w in hook.where], on(hook.from_)
+    inner = material.kept
+    material.kept = lambda ranges: inner([((a - 1) * k + 1, (b - 1) * k + 1) for a, b in ranges])
+    return material
+
+
+@pytest.mark.parametrize("bpm, k", [(180, 0.5), (60, 2.0)])
+def test_a_song_taken_in_half_or_double_time_has_its_takes_stretched_so(bpm, k):
+    """Song 95 reads 180 BPM and is remixed at 90: laid bar for bar its singer would have been played at half speed (the
+    renderer refused the take)."""
+    remix = bpm * k
+    material = counted(bpm, k)
+    plan = forms.plan(HELD, material, "full", remix, measure=False)
+    takes = [t for s in plan["sections"] for t in s["takes"]]
+    assert takes and all(t["stretch"] == k for t in takes)
+    for t in takes:
+        a, b = t["take"]
+        assert 1 <= a < b <= material.bars + 1 + 1e-9, t
+        off = (t["at"] - (a - 1) * k) % 1                             # the song's fraction of a bar is kept
+        assert min(off, 1 - off) < 1e-3, t
+    plain = forms.plan(HELD, song(lines=30, bars=120), "full", remix, measure=False)      # the same music, counted plainly
+    assert plan["bars"] == plain["bars"] and plan["kept"] == pytest.approx(plain["kept"])
+    assert [(t["part"], t["at"]) for t in takes] == [(t["part"], t["at"]) for s in plain["sections"] for t in s["takes"]]
+    assert not [t for s in plain["sections"] for t in s["takes"] if "stretch" in t]
+
+
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
     keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
     listed = forms.tool(song())
