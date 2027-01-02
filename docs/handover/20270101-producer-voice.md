@@ -283,6 +283,13 @@ The margins are cut from the same stretched audio as the take, so its words sit 
 first version stretched the wider piece afresh and moved them; a test now holds it). A stand-in song or reader gets its
 plain take. Not yet re-read on the takes of the real drafts.
 
+**Sharp records** (`voice_chain.tame_s`, inside `held_s`): while a take's s sounds stand more than 1.5 dB over the vowels
+(`voice_out.S_OVER`) one more gentle de-esser goes before the room, two at most. Song 41's own voice stands +9.6 dB
+(middle of 18 lines); the usual chain leaves +3.3 and 14 lines over; with the rule -1.0, none over, take level changed
+under 0.8 dB. Lisp guard, the s sounds over the line's own level (middle / lowest line): 41 -1.7 / -5.5 before, -6.0 / -9.8
+after; songs 66 and 100, where the rule adds nothing, -11.7 / -17.2 and -15.2 / -18.9. Read on takes through the strip,
+not on a full render; nobody has heard it.
+
 **Short pieces** (`voice.piece_end(song, a, long)`, `voice.cut_clean(song, a, b, fall=True)`): a piece may stop in a gap or
 where a vowel dies away (6 dB under its own peak, still pitched, no new syllable), and `take` fades 20 ms there when the
 piece is a bar or less. A consonant closing that word is lost. On dense song 100 the clean starts are the limit, not the
