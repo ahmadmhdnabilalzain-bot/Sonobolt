@@ -158,6 +158,17 @@ about 9 dB against today (kick and bass then share the lows about 60 to 40). **N
 ducking depth and release, a hall send, a longer kick. Ducking the bass only under 120 Hz added 0.5 dB of loudness and
 put the first drop's peak over average under 9. No change to this part's presets follows.
 
+**As a reading for the mix engineer:** commit `3154f256` (on main's `f66dff51`: `devices_room.py` and its test).
+`read_file(path, bpm)` for a finished file, `before_kicks(x, spans, kicks)` for a render in memory.
+
+## What of row 8 is proved, and what is not
+
+| Tool | On a made fault, the device | Through a score and a render |
+| --- | --- | --- |
+| keyed dynamic EQ | yes | yes, on a track and on a bus |
+| gate, resonance tamer, width by band | yes | no test; no style or example uses them |
+| moving bus filter | yes | **no, and a score cannot write it:** a bus has tracks, strip and level only, and `move` is not allowed in a strip. Filter moves work per track |
+
 ## On real renders (the club example on store songs 66 and 99): off by default
 
 - **`resonance`** found nothing on the drums, the bass or the whole mix. What it named in the music and voice tracks were
