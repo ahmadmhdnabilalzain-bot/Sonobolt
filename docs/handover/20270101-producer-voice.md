@@ -283,6 +283,11 @@ The margins are cut from the same stretched audio as the take, so its words sit 
 first version stretched the wider piece afresh and moved them; a test now holds it). A stand-in song or reader gets its
 plain take. Not yet re-read on the takes of the real drafts.
 
+**The hook's places, cleanest first** (`voice_loops.hook_order(material, places=None)`): every place of
+`material.hook_places("chop")`, whole and bar by bar, ordered by old drums left, on the beat, how the start is cut
+("faded": a syllable begins within 0.12 beat after it, and the take fades in over that), how the end is cut. A picker
+tries them in this order, never only the first; its `fade` goes on the take. Song 66: 117-118 first, then 113-115.
+
 **Sharp records** (`voice_chain.tame_s`, inside `held_s`): while a take's s sounds stand more than 1.5 dB over the vowels
 (`voice_out.S_OVER`) one more gentle de-esser goes before the room, two at most. Song 41's own voice stands +9.6 dB
 (middle of 18 lines); the usual chain leaves +3.3 and 14 lines over; with the rule -1.0, none over, take level changed
