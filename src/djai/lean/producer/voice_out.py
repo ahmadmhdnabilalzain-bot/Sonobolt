@@ -51,6 +51,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from . import devices, render_versions, voice
 from .render import render
+from .voice import hard_edges, through_singing
 
 RATE = voice.RATE
 BANDS = (250, 500, 1000, 2000, 4000, 8000)
@@ -115,17 +116,6 @@ def sibilance(singer: np.ndarray, loud: float | None = None) -> float | None:
     if hiss.sum() < 3 or vowel.sum() < 10:
         return None
     return float(10 * np.log10(np.percentile(high[hiss], 90) / (np.percentile(body[vowel], 50) + 1e-12) + 1e-12))
-
-
-def hard_edges(singer: np.ndarray) -> list[int]:
-    """Frames where the voice begins or ends from or to silence within 5 ms."""
-    step = voice._s(0.005)
-    level = voice._blocks(singer.mean(axis=1), step)
-    if not (level > 1e-5).any():
-        return []
-    loud = float(np.percentile(level[level > 1e-5], 95))
-    on, off = level > loud * 10 ** (-24 / 20), level < loud * 10 ** (-50 / 20)
-    return [int(k * step) for k in range(1, len(level)) if (on[k] and off[k - 1]) or (off[k] and on[k - 1])]
 
 
 def lines_of(singer: np.ndarray, bpm: float = 125.0) -> list[tuple[int, int]]:
@@ -198,14 +188,6 @@ def finished(mix: np.ndarray, singer: np.ndarray, rest: np.ndarray | None = None
 
 
 # ------------------------------------------------------------------------------------------------ with a score
-def through_singing(quiet: np.ndarray, at: int) -> bool:
-    """Does a cut at frame ``at`` of the song go through singing: sound both just before it and just after it? A take may
-    begin on a word's first sound or end where one stops. ``quiet``: ``voice.hush`` of the song's voice."""
-    sides = (quiet[max(at + a, 0) // HOP:max(at + b, 0) // HOP + 1] for a, b in ((-voice._s(0.05), -voice._s(0.015)),
-                                                                                 (voice._s(0.015), voice._s(0.05))))
-    return all(len(side) and not side.any() for side in sides)
-
-
 def _takes(score: dict) -> list[tuple[dict, dict]]:
     """``(track, play)`` of every take of the singer, in the order heard."""
     singer = render_versions.voices(score)
