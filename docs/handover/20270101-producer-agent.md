@@ -291,5 +291,6 @@ model is still answering is paid by the provider and asked again; a stage killed
   cached brief; a question carries only what bears on the last findings and scores without spaces. On the made turns of song
   95 the questions before the first played score fell from 59k-114k to 0.1k-55k characters; after it little changes, since
   the score itself (55-65k characters) dominates. Not done: history sent once and changes appended (only the API door can set
-  a second cache mark). The brief's token estimate (characters / 3.5) reads about half of what a run on song 66 reported.
+  a second cache mark). The token estimate was characters / 3.5, about half of what the run on song 66 reported (2.04 in the brief, 1.97 in the
+  questions); it is characters / 2.0 now, and the cap's guard uses it.
 
