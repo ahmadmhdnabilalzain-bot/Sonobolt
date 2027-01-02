@@ -1,6 +1,7 @@
 """Whole-song forms as data (DJAI-683, 712; row 5 of the producer's board): read from measured remixes, fitted to a song."""
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import forms, style_rules, styles
@@ -233,7 +234,7 @@ def test_the_tool_lists_the_forms_and_fits_one():
     listed = forms.tool(song())
     assert all(name in listed for name in forms.names())
     text = forms.tool(song(), name=HELD, length="radio", bpm=128)
-    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text and '"bass_line": true' in text
+    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the song's singing" in text and '"bass_line": true' in text
     with pytest.raises(ValueError, match="no form"):
         forms.tool(song(), name="polka")
 
@@ -478,3 +479,16 @@ def test_no_form_the_tool_offers_has_a_section_doing_an_earlier_one_s_job_with_n
         for length in forms.LENGTHS:
             wrong += [(name, length, said) for said in forms.faults(plainly(forms.plan(name, song(played=played), length)))]
     assert not wrong, wrong
+
+
+# ---------------------------------------------------------------- one count of the kept lyrics: the voice plan's
+def test_the_forms_and_the_club_check_count_the_kept_lyrics_the_same_way(monkeypatch):
+    from djai.lean.producer import voice_plan
+
+    material = song()
+    material.song = SimpleNamespace(audio={})                    # the voice itself can be read
+    monkeypatch.setattr(voice_plan, "share", lambda song_, ranges: 0.61)
+    assert forms.kept_share(material, [[9, 11]]) == 0.61
+    score = {"style": "club", "bpm": 124, "bars": 16, "sections": [], "tracks": [], "why": "asked for"}
+    assert any("keeps 61% of the song's singing" in f for f in style_rules.faults(score, material, line=np.zeros(0)))
+    assert forms.kept_share(song(), [[9, 120]]) == 1.0           # a stand-in with no voice to read: its own count

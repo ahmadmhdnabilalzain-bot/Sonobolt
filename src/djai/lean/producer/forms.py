@@ -3,7 +3,7 @@
 ``names()``, ``form(name)``, ``problems()``: the data. ``adapt(form, length)``: its sections as a radio, full or extended cut.
 ``plan(name, material, length=None, bpm=None)``: that cut laid on a song, bar by bar: what plays, what leaves, which of the
 singer's takes go where (the song's order, each take in its place in the bar), the hook from its recording when it is played
-and from the singer when it is sung, the verses made longer until 70 % of the distinct lines stay. ``tool`` is the producer's
+and from the singer when it is sung, the verses made longer until 70 % of the singing stays (``kept_share``). ``tool`` is the producer's
 tool "form". ``faults(score)``: a section that does an earlier section's job with nothing new, in words.
 
 A plan is a proposal the producer changes, not a score: takes end at a breath only where the song folder's voice shows one
@@ -482,9 +482,21 @@ def _put(out: list[dict], part: str, a: float, b: float, at: float, cut: int | N
     out.append({**_take(part, a, b, at), **extra})
 
 
+def kept_share(material, ranges: list) -> float | None:
+    """The one count of the kept lyrics, for the forms and the style's check alike: ``voice_plan.share``, the singer's sung
+    seconds that the takes of song bars ``ranges`` play, a line that comes back counted once. Where the voice itself cannot be
+    read (a stand-in), the material's own count of lines; None where there is neither."""
+    song = getattr(material, "song", None)
+    if getattr(song, "audio", None) is not None:
+        from . import voice_plan
+
+        return voice_plan.share(song, ranges)
+    kept = getattr(material, "kept", None)
+    return kept(ranges)["lines"] if kept else None
+
+
 def _share(song: _Song, takes: list[list[dict]]) -> float | None:
-    kept = getattr(song.material, "kept", None)
-    return kept([t["take"] for section in takes for t in section if t["part"] == "voice"])["lines"] if kept else None
+    return kept_share(song.material, [t["take"] for section in takes for t in section if t["part"] == "voice"])
 
 
 def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:
@@ -507,9 +519,9 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
     if song.hook is None:
         notes.append("a sung hook (no played figure was read): the hook sections take the singer's best line")
     if longer:
-        notes.append(f"the sung sections are {longer} bars longer than the form's, to keep {LINES_KEPT:.0%} of the lines")
+        notes.append(f"the sung sections are {longer} bars longer than the form's, to keep {LINES_KEPT:.0%} of the singing")
     if share is not None and share < LINES_KEPT:
-        notes.append(f"only {share:.0%} of the distinct lines stay: lengthen a sung section")
+        notes.append(f"only {share:.0%} of the song's singing stays: lengthen a sung section")
     notes += dict.fromkeys(song.cut_anyway)
     instead: list[list[str]] = [[] for _ in sections]
     tally: Counter = Counter()
@@ -545,7 +557,7 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
     if not name:
         return _listed()
     p = plan(name, material, length or None, bpm or None)
-    kept = "" if p["kept"] is None else f", keeps {p['kept']:.0%} of the distinct lines"
+    kept = "" if p["kept"] is None else f", keeps {p['kept']:.0%} of the song's singing (sung seconds, a line that comes back once)"
     out = [f"FORM \"{name}\", {p['length']}: {p['bars']} bars, {p['seconds'] // 60}:{p['seconds'] % 60:02d} at {p['bpm']:g} BPM{kept}"]
     out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops; '
                "where it leaves before a drop is yours to choose, and a second build chooses differently; in a sung part longer than "
