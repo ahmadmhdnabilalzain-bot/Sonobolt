@@ -233,8 +233,8 @@ Song 95 (161 bars, 2 January) showed that writing out a score's `bass_line` rend
 3.9 GB, in the main process, every time a score was written out, so the parent held 2.2 to 4.5 GB beside each stage. Now
 in processes of their own too: a score written out with the style rules and the score's own read (`vet`, once a score, kept
 under `out/done/`), the producer's tools (`tools`) and the take-away (`take`). Left in the main process: the material
-(0.26 GB) and the brief (1.55 GB while built, 0.44 after). Tested with stand-ins; **not yet measured on audio**. The run
-above was on older code: train 5 keeps a levelled bass on disk by the line and the kicks (c74873e8), so ways and writes
+(0.26 GB) and the brief (1.55 GB while built, 0.44 after). Measured on song 95: the main process holds 0.44 to 0.45 GB
+while every child runs (largest child 3.9 GB), where it held 2.2 to 4.5 GB. The run above was on older code: train 5 keeps a levelled bass on disk by the line and the kicks (c74873e8), so ways and writes
 that change neither do not render again.
 
 **A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
