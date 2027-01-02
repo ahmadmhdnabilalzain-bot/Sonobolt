@@ -41,6 +41,7 @@ __all__ = ["Cache", "RenderError", "Rendered", "render"]
 OFF_DB = -60.0                  # a level move this low is silence
 PARALLEL_FROM_S = 600.0         # tracks x seconds of remix from which forked workers pay for themselves
 MOST_WORKERS = 3                # each holds a whole part in memory
+WORKER_FRAMES = 36_000_000      # processes x frames of remix that fit under 5 GB: two for a remix over 4.5 minutes
 FX_BARS = {"impact": 2.0, "crash": 2.0, "reverse": 2.0}
 CLEAN_LIMITING_DB = 3.0         # past this the limiter takes more than attacks survive cleanly: the report says so
 MOST_TAKE_LIFT_DB = 24.0        # a take that needs more is next to silence: it is not made to play as singing
@@ -284,6 +285,15 @@ def _build_all(jobs: list[Job], material, workers: int) -> list[Built]:
         _SHARED = ()
 
 
+def _side(todo: int, total: int, rate: int, asked: int | None, cores: int) -> int:
+    """Processes that make ``todo`` tracks of a remix ``total`` frames long; ``asked``: the caller's own number."""
+    if asked is not None:
+        return min(asked, MOST_WORKERS)
+    if todo * total / rate < PARALLEL_FROM_S:
+        return 1
+    return min(cores, MOST_WORKERS, max(2, WORKER_FRAMES // total))
+
+
 def _onsets(built: Built, rate: int) -> list[tuple[int, float]]:
     """Where a take hits: a 5 ms block 6 dB over the 30 ms before it, within 24 dB of the loudest, 100 ms apart."""
     hop = int(0.005 * rate)
@@ -403,8 +413,8 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
         todo = [i for i in here if built[i] is None]
         for i in todo:
             jobs[i].keys = {n: (built[names[n]], (tracks[names[n]].get("moves") or {}).get("level")) for n in listens[i]}
-        side = workers if workers is not None else (os.cpu_count() or 1) if len(todo) * total / rate >= PARALLEL_FROM_S else 1
-        for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, min(side, MOST_WORKERS))):
+        side = _side(len(todo), total, rate, workers, os.cpu_count() or 1)
+        for i, made in zip(todo, _build_all([jobs[i] for i in todo], material, side)):
             built[i] = made
             cache.put(keys[i][0], made, material, keys[i][1])
         made_anew += len(todo)

@@ -881,3 +881,13 @@ def test_a_twenty_track_render_stays_under_its_memory_limit():
     tracks, a_frame = ran.stdout.split()
     assert int(tracks) == 20
     assert float(a_frame) < 750
+
+
+def test_a_long_remix_is_made_by_fewer_processes_so_that_they_fit_in_memory():
+    """Each process holds a whole part: three of them on a remix of five and a half minutes went over 5 GB."""
+    four_minutes, long_one = 240 * RATE, 338 * RATE
+    assert renderer._side(18, four_minutes, RATE, None, 4) == 3
+    assert renderer._side(16, long_one, RATE, None, 4) == 2
+    assert renderer._side(2, RATE * 30, RATE, None, 4) == 1           # a small job is made in this process
+    assert renderer._side(16, long_one, RATE, 3, 4) == 3              # asked for: as asked
+    assert renderer._side(16, long_one, RATE, 8, 4) == 3
