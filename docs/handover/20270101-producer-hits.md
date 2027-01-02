@@ -281,6 +281,19 @@ floor).
 99: 1/.79/.95/.36, 1/.76/.95/.88, 1/.89/.66/.65 (released 1/.74/1.00/.74); pulse 0.93, 0.86, 0.86 (the releases 0.65 to
 0.88). The style builder reads his own score, which carries hand drums, on his side.
 
+**Song 66, club, the same swap (old maker → the hats as built), all four drops:** pulse of the mix 0.34, 0.41, 0.29, 0.33
+→ 0.67, 0.68, 0.58, 0.63; drums alone 0.60 to 0.61 → 0.70 to 0.73; attack 7.4 to 9.8 → 7.7 to 9.7; peak over average within
+0.1 dB; lead over the drums above 500 Hz 5.9 to 7.4 → 5.5 to 7.3 dB.
+
+## A hand-written kick (2 January 2027)
+
+In the first real run a club kick was written without "sustain" and read 14 dB down at 100 ms. Club, house and Afro house
+kit kicks (future rave uses club's) now take the chooser's own "sustain" (0.7, 0.5, 0.65, `drum_kits.SUSTAIN`) as their
+default; a written value stays. The remark on a thin kick says what to write, measured on that kick
+(`kick_choice.body_cure`). With only tune and length, 120 to 150 BPM: no thinner than -6 dB at 100 ms and clear by the next
+beat. **Open:** a kick written without a length takes the kit's 0.43 to 0.50 s and is only 4 to 6 dB down at 200 ms, where
+the released ones are 25 to 57.
+
 ## The clap against the singer (2 January 2027): neither cure stands
 
 The singer's clarity (voice's word-cover index, dry tracks, 0 to 1) in places where the words sit under the clap, songs 66
