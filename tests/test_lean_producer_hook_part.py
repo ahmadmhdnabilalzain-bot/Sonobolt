@@ -84,6 +84,17 @@ def test_a_clean_return_of_the_singer_s_hook_comes_before_any_other_loop():
     assert "the singer's own hook" in said[0][1]
 
 
+def test_the_singer_s_loop_never_sings_over_his_own_lines():
+    unsure = song(figure={**FIGURE, "state": "unsure", "agree": 0.4})
+    lines = take("voice in drops", "voice", "voice", 5, 13, 17)                    # eight bars of his own
+    chops = take("voice", "voice", "voice", 53, 54, 27)                            # a bar of him inside the loop's drop
+    made = score(lines, chops)
+    said = hook_part.write(unsure, plan(("drop", 17, 25, "none"), ("drop", 25, 33, "none")), made)
+    looped = next(t for t in made["tracks"] if t["name"] == hook_part.SUNG)["play"]
+    assert min(q["at"] for q in looped) >= 25 and lines["play"] == [{"take": [5, 13], "at": 17}]
+    assert chops["play"] == [] and [what for what, _, _ in said] == ["hook part drop 1"]
+
+
 def test_without_a_sung_hook_the_best_voice_loop_stands_and_without_that_a_sentence():
     loops = [{"bar": 30.25, "bars": 1, "strength": 0.9, "clean_start": True, "clean_end": True}]
     unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
