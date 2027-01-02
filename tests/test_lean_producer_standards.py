@@ -834,3 +834,23 @@ def test_what_is_not_met_names_the_next_hand_and_where():
                                      fault("slope", "drop 1", 0.0)])
     assert [(n["hand"], n["bars"]) for n in got] == [("kick", [17, 33]), ("lead sound", [17, 33]), ("effect", [9, 17]), ("arrangement", [17, 33])]
     assert "attack" in got[0]["why"] and "8063" in got[2]["why"] and "400 to 1600 Hz" in got[3]["why"]
+
+
+def test_what_covers_the_tune_is_cut_in_the_tunes_own_thirds_before_anything_is_raised():
+    score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"},
+                        {"name": "bed", "sound": "pad.warm"}]}
+    at = lambda *hz: [0 if round(c) in hz else -80 for c in passage.CENTRES]
+    material = {"kick": _noise_of(at(63, 100, 2016, 2540), 3, 16), "hook": _noise_of(at(1600, 2016, 2540), 4, 16) * 0.5,
+                "bed": _noise_of(at(400, 2016, 2540), 5, 16)}
+    got = standards.measure(score, _desk(score, material))
+    faults = [{"id": "lead_over_drums", "where": "drop 1", "severity": 2.0, "off": -2.0, "leader": "lead"}]
+    (key, _, note, _), = engineer.uncover(score, faults, got)
+    assert key == ("uncover", "drop 1") and "bed" in note and "2016" in note
+    cut = engineer.apply(score, engineer.uncover(score, faults, got))
+    bands = next(d for d in cut["tracks"][2]["strip"] if d["kind"] == "eq" and d.get("why") == engineer.MARK)["bands"]
+    assert bands and all(db == -3.0 and q == 4.32 and 1000 <= hz <= 4100 for hz, db, q in bands)
+    assert {round(b[0]) for b in bands} <= {1600, 2016, 2540} and "strip" not in cut["tracks"][1], "the tune is not touched"
+    assert "strip" not in cut["tracks"][0], "nor the kick"
+    assert engineer.uncover(cut, faults, standards.measure(cut, _desk(cut, material))) == [], "3 dB at most, once"
+    assert engineer.uncover(score, [], got) == []

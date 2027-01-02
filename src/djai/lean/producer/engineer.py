@@ -34,6 +34,7 @@ USUAL_BUS = {"drums": ("drums", "drums.parallel"), "music": ("music",), "voice":
 ROOM_DB = 1.5                        # peak over average to spare before a bus is clipped for loudness
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
 GIVEN_BACK_MOST_DB = 6.0
+UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 4.0, 16.0   # a spiky drum track's peaks, softened a step a round
@@ -339,6 +340,42 @@ def _mono_move(score: dict, faults: list, got: dict, add) -> None:
                 add(("mono third", name, round(centre)), f, f"{name}: its sides {max(depth - SIDE_STEP_DB, SIDE_MOST_DB):+g} dB at "
                     f"{round(centre)} Hz alone ({f['where']} lost {-lost:g} dB there in mono)", change)
                 break
+
+
+def uncover(score: dict, faults: list, got: dict) -> list[tuple]:
+    """First where a tune lies under the drums: what covers it is cut in the tune's own third octaves, 3 dB and no more
+    (pads, the song's parts, the drums' middle; never the kick, the bass or the singer). Moves as ``propose`` gives them."""
+    passages = {p["name"]: p for p in got["passages"]}
+    out = []
+    for f in faults:
+        if not (f["id"] == "lead_over_drums" and f.get("leader") == "lead" and f["off"] < 0 and f["where"] in passages):
+            continue
+        tracks, roles = passages[f["where"]]["tracks"], got["roles"]
+        tune = {k: sum(10 ** (t["thirds"][k] / 10) for n, t in tracks.items() if roles[n] == "lead")
+                for k, c in enumerate(passage.CENTRES) if 990 <= c <= 4100}
+        cuts = []
+        for k in sorted(tune, key=tune.get, reverse=True)[:UNCOVER_THIRDS]:
+            if tune[k] < SHARE * sum(tune.values()):
+                continue
+            for name, t in tracks.items():
+                if roles[name] in ("lead", "voice", "bass", "kick") or 10 * np.log10(10 ** (t["thirds"][k] / 10) / tune[k]) < -COVERS_DB:
+                    continue
+                strip = _track(score, name).get("strip") or []
+                if not any(b[0] == float(round(passage.CENTRES[k])) for d in strip if d.get("why") == MARK and d["kind"] == "eq"
+                           for b in d.get("bands", [])):
+                    cuts.append((name, float(round(passage.CENTRES[k]))))
+        if not cuts:
+            continue
+
+        def change(s, cuts=tuple(cuts), roles=roles):
+            for name, hz in cuts:
+                bands = _device(s, name, roles[name], "eq").setdefault("bands", [])
+                if len(bands) < 8 and not any(b[0] == hz for b in bands):
+                    bands.append([hz, -UNCOVER_DB, SIDE_Q])
+
+        said = ", ".join(f"{n} at {hz:g} Hz" for n, hz in cuts)
+        out.append((("uncover", f["where"]), f["severity"], f"{f['where']}: {UNCOVER_DB:g} dB out of what covers the tune ({said})", change))
+    return out
 
 
 def _drop_span(score: dict, where: str) -> tuple | None:
@@ -652,7 +689,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     def under(faults):
         return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" and f["off"] < 0 for f in faults)
 
-    if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]):
+    if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]
+                                            + uncover(score, faults, got)):
         used += 1
         changed = apply(score, peaks)
         new_got, new_faults, new_rendered = look(changed)
