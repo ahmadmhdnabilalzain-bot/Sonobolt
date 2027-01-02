@@ -541,11 +541,20 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
     out = []
     voice = sorted(((p["at"], p, t) for t in score["tracks"] if _part(t, score) in VOICE_PARTS for p in t["play"] if "take" in p),
                    key=lambda x: x[0])
+    # the song's order is counted from after the hook a form opens on, which its name tells (``forms.OPENING``)
+    first = next((s for s in score["sections"] if s["kind"] != "intro"), None)
+    opening = first if first and first.get("name") == forms.OPENING else None
+    chorus = [(s["from"], s["to"]) for s in getattr(material, "sections", []) if s["kind"] == "chorus"]
+    at_bar = lambda x: next((s for s in score["sections"] if s["from"] <= x < s["to"]), {})
     whole = [(at, p["take"]) for at, p, _ in voice if p["take"][1] - p["take"][0] >= LOOP_BARS
-             and not any(s["kind"] in ("drop", "build") and s["from"] <= at < s["to"] for s in score["sections"])]
-    for (_, before), (at, after) in zip(whole, whole[1:]):
-        if after[0] < before[0]:
-            out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
+             and at_bar(at).get("kind") not in ("drop", "build") and not (opening and opening["from"] <= at < opening["to"])]
+    last = None
+    for at, (a, b) in whole:
+        if last is not None and a < last:
+            if str(at_bar(at).get("name")).startswith(("hook", "chorus")) and any(x - 0.5 <= a and b <= y + 0.5 for x, y in chorus):
+                continue                    # the chorus again, where the form calls it one: the order goes on from before it
+            out.append(f"remix bar {at:g} goes back to song bar {a:g} after bar {last:g}: keep the song's order")
+        last = a
     least = rules.get("build_least_bars")
     drop = next((s["from"] for s in score["sections"] if s["kind"] == "drop"), None)
     if (latest := rules.get("first_drop_latest")) and drop is not None:

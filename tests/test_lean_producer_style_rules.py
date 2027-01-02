@@ -304,6 +304,36 @@ def test_the_song_keeps_its_order():
     assert "keep the song's order" in faults(score_(tracks={"voice": back, "music": {"name": "song", "part": "music", "play": [take(41, 49, 9), take(9, 13, 17)]}}))
 
 
+def opening(name="opening hook", sung=((41, 49, 9), (9, 13, 17))):
+    """The score with its first eight sung bars taken from later in the song, then the verse from its start."""
+    voice = {"name": "voice", "part": "voice", "sends": {"hall": -18}, "play": [*[take(*x) for x in sung], *LOOP]}
+    sections = [{"name": n, "kind": k, "from": a, "to": b, "energy": 0.7} for n, k, a, b in
+                (("intro", "intro", 1, 9), (name, "chorus", 9, 17), ("verse 1", "verse", 17, 21), ("build", "build", 21, 29),
+                 ("drop", "drop", 29, 37), ("outro", "outro", 37, 45))]
+    return score_(sections=sections, tracks={"voice": voice, "music": {"name": "song", "part": "music", "play": [take(*x) for x in sung]}})
+
+
+def test_the_song_s_order_is_counted_from_after_the_opening_hook_the_form_names():
+    """"opens on the hook" goes back to the first verse after its hook, and the check refused what the form offers."""
+    assert "keep the song's order" not in faults(opening())
+    assert "keep the song's order" in faults(opening(name="hook 1"))                # not named as the opening
+    assert "keep the song's order" in faults(opening(sung=((41, 49, 9), (25, 29, 17), (9, 13, 37))))   # a later step back
+    later = opening(sung=((41, 49, 9), (9, 13, 17)))
+    later["sections"][1]["name"], later["sections"][2]["name"] = "hook 1", "opening hook"
+    assert "keep the song's order" in faults(later)                                  # it counts only as the opening
+
+
+def test_a_chorus_sung_again_in_a_section_the_form_calls_a_hook_may_step_back():
+    material = song()
+    material.sections = [{"kind": "chorus", "from": 9, "to": 17}]
+    again = opening(name="verse 1", sung=((33, 41, 9), (9, 13, 17)))
+    again["sections"][2]["name"] = "hook 2"
+    assert "keep the song's order" not in faults(again, material)
+    other = opening(name="verse 1", sung=((33, 41, 9), (3, 7, 17)))                # not the chorus
+    other["sections"][2]["name"] = "hook 2"
+    assert "keep the song's order" in faults(other, material)
+
+
 def test_seven_in_ten_of_the_lines_stay():
     assert "54% of the song's singing" in faults(score_(), song(share=0.54))
 
