@@ -104,3 +104,34 @@ def test_a_looped_intro_is_read_run_by_run_and_a_move_after_it_is_still_found():
     assert (even["verdict"], even["uneven"], even["judged"]) == ("ok", [], 12), even
     found = uneven.read(heard, heard, audio(moved(GRID, 2, (1, 2), 0.05)), RATE, places)
     assert [(row["bar"], row["song_bar"]) for row in found["off"]] == [(3, 5)], found
+
+
+def _followed(seed, moved_bars=()):
+    """A loose player (a spread of 15 to 25 ms) who also speeds up and slows down, rendered bar by bar onto the grid by the
+    true map of those bars. ``moved_bars``: ``(bar, seconds)`` we then move in the file. Returns what ``read`` says."""
+    rng = np.random.default_rng(seed)
+    long = 4 * BEAT * (1 + rng.uniform(-0.03, 0.03, BARS))          # the player's own bar lengths
+    starts = 4.0 + np.r_[0.0, np.cumsum(long)[:-1]]
+    rec_beats = starts[:, None] + long[:, None] * np.arange(4) / 4   # the map: where his bars and beats truly are
+    spread = rng.uniform(0.015, 0.025)
+    rec = rec_beats + rng.uniform(-spread, spread, BASE.shape)
+    out = GRID[:, :1] + (rec - starts[:, None]) * (4 * BEAT / long[:, None])
+    for bar, seconds in moved_bars:
+        out[bar] += seconds
+    places = [(bar + 9, bar, rec_beats[bar], GRID[bar]) for bar in range(BARS)]
+    heard = audio(rec)
+    return uneven.read(heard, heard, audio(out), RATE, places)
+
+
+def _names(found, bar):
+    return any(bar + 9 in (row["bar"], *row["around"]) for row in found["off"])
+
+
+def test_a_loose_player_under_a_true_map_change_is_no_fault():
+    assert [seed for seed in range(10) if _followed(seed)["off"]] == []
+
+
+@pytest.mark.parametrize("seconds", [0.02, 0.04])
+def test_a_bar_we_moved_under_a_loose_player_is_found_nine_times_in_ten(seconds):
+    hit = sum(_names(_followed(seed, ((5, seconds),)), 5) for seed in range(10))
+    assert hit >= 9, f"{hit} of 10"
