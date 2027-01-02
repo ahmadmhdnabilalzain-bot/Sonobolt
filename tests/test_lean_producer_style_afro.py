@@ -13,7 +13,8 @@ from djai.lean.producer import examples, score, style_rules, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
-SWUNG = ("shaker", "hat", "perc", "snare.rim")     # sounds whose second sixteenth comes late; kick, clap, open hat stay straight
+SWUNG = ("kit.afro_shaker", "kit.afro_hat", "snare.rim")     # these and the hand percussion come late on the second sixteenth; kick, clap, open hat stay straight
+SWUNG_DRUMS = {"darbuka three three two", "darbuka answer", "drum reply at the turn"}     # hand drum patterns that swing with them
 HAND = {"wood three three two", "wood three against four", "son clave", "tambourine on the kick", "sparse wood", "block answer"}
 
 
@@ -24,7 +25,7 @@ def afro():
 
 def group(p) -> str:
     if p.role == "hats":
-        return "shaker" if p.sound == "shaker" else "hats"
+        return "shaker" if p.sound == "kit.afro_shaker" else "hats"
     if p.role == "percussion":
         return "hand" if p.name in HAND else "hand drums"
     return {"kick": "kick", "snare": "clap and rim"}[p.role]
@@ -147,7 +148,7 @@ def test_the_drum_machine_puts_every_pattern_where_it_is_written(afro):
     lane = {"kick": "kick", "snare": "clap", "hats": "hat", "percussion": "tek"}
     worst = 0.0
     for p in afro.drums:
-        swing = SWING if p.sound in SWUNG else 0.0
+        swing = SWING if p.sound in SWUNG or p.sound.startswith("perc.") or p.name in SWUNG_DRUMS else 0.0
         name = lane[p.role]
         rows = ["".join("x" if c != "." else "." for c in bar) for bar in p.pattern.split("|")]     # it has no o and g
         audio = np.concatenate([drummachine.render({name: row}, BPM, 1, 0.5 + swing / 2) for row in rows])[:, 0]
