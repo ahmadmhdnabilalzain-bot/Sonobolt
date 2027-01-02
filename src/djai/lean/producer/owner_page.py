@@ -29,9 +29,12 @@ SHORT_KBPS = 160                                      # the few seconds of the s
 NOT_JUDGED = "Not judged by us: whether it sounds good. That is for your ears."
 SECOND_FILE = "The instrumental comes as a second file with this one."
 NO_INSTRUMENTAL = "There is no instrumental: the singer is not in this remix."
-EXTENDED = {                                          # the extended mix follows the page: how it stands, as he reads it
+# The extended mix follows the page. A page that is a file in his hand never changes, so it says one thing that stays true and
+# names that file; only a page the app serves, and can rewrite, has a button and says how the mix stands.
+LONG_COMES = "The long version for DJs comes as its own file a few minutes after this one."
+EXTENDED = {                                          # a served page: ``{name}`` is the long version's page
     "being made": '<button type="button" disabled>Extended mix: being made</button><p class="mut">It follows by itself.</p>',
-    "ready": '<p><a class="button" href="page_extended.html">Extended mix</a></p><p class="mut">It is ready, and comes as a file of its own.</p>',
+    "ready": '<p><a class="button" href="{name}">Extended mix</a></p><p class="mut">It is ready.</p>',
     "failed": "<p>The extended mix could not be made. The remix above is complete.</p>"}
 NOTES_SAID = "Each block is a note: higher is higher in pitch, and time runs to the right. A thin upright line starts a bar."
 BLACK_KEYS = (1, 3, 6, 8, 10)
@@ -106,8 +109,9 @@ def _player(data: bytes, label: str, name: str = "") -> str:
             f'src="data:audio/mpeg;base64,{base64.b64encode(data).decode()}"></audio>')
 
 
-def _card(title: str, inner: str) -> str:
-    return f'<section class="card"><h2>{html.escape(title)}</h2>{inner}</section>'
+def _card(title: str, inner: str, name: str = "") -> str:
+    named = f' id="{name}"' if name else ""
+    return f'<section class="card"{named}><h2>{html.escape(title)}</h2>{inner}</section>'
 
 
 def roll(notes: list, bars: int, low: int, high: int, label: str) -> str:
@@ -157,30 +161,35 @@ def make_extended(out: str | Path, *, number: int | None, sound: np.ndarray, rat
     return _one_sound(out, number, sound, rate, ends, "Extended mix (longer, for a DJ)", "Extended mix")
 
 
-def _extended_block(state: str) -> str:
-    return f"<!--extended-->{EXTENDED[state]}<!--/extended-->"
+def long_name(number: int | None) -> str:
+    """The file of the long version's page, named so that he knows it."""
+    return f"song{number}-long-version.html" if number is not None else "long-version.html"
 
 
-def set_extended(page: str | Path, state: str) -> None:
-    """Rewrites the extended mix's card of the page at ``page``: ``state`` is "being made", "ready" or "failed". The page is
-    replaced whole, never half written."""
+def _extended_block(state: str, number: int | None) -> str:
+    return f"<!--extended-->{EXTENDED[state].format(name=long_name(number))}<!--/extended-->"
+
+
+def set_extended(page: str | Path, state: str, number: int | None = None) -> None:
+    """Rewrites the extended mix's card of a served page at ``page``: ``state`` is "being made", "ready" or "failed". The page
+    is replaced whole, never half written."""
     page = Path(page)
     before, rest = page.read_text(encoding="utf-8").split("<!--extended-->", 1)
     new = page.with_suffix(".new")
-    new.write_text(before + _extended_block(state) + rest.split("<!--/extended-->", 1)[1], encoding="utf-8")
+    new.write_text(before + _extended_block(state, number) + rest.split("<!--/extended-->", 1)[1], encoding="utf-8")
     new.replace(page)
 
 
 def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis: dict[str, bytes], keys: dict, melody: str,
          rolls: dict[str, list], bars: int, places: list[tuple[str, float]] = (), singer_words: str = "",
-         sides: tuple[str, str] = ("", ""), words_kept: int | None = None, measured: set = frozenset()) -> dict:
+         sides: tuple[str, str] = ("", ""), words_kept: int | None = None, measured: set = frozenset(), served: bool = False) -> dict:
     """Writes the page to ``out``; ``{"bytes", "remix_kbps"}``. ``sounds``: ``remix``, ``singer``, ``before``, ``after``,
     ``instrumental`` (audio at ``rate``; singer and instrumental may be None; the instrumental is not put on this page, see
     ``make_instrumental``). ``rolls``: ``before``/``after`` -> the melody's notes over ``bars`` bars (``roll``). ``midis``:
     ``before``, ``after`` and, where there is one, ``singer``. ``keys``: ``original``/``remix`` -> ``(key, bpm, unsure)``.
     ``melody``: one plain line. ``places``: ``(label, seconds)`` in the remix to tap. ``singer_words``: what the singer's piece
     holds. ``sides``: what plays in the melody before and after. ``words_kept``: per cent of the singer's words the remix
-    keeps. ``measured``: see ``_first_lines``."""
+    keeps. ``measured``: see ``_first_lines``. ``served``: the app serves this page and rewrites it (``set_extended``)."""
     out = Path(out)
     title = f"Song {number}: your remix" if number is not None else "Your remix"
     named = f"song{number if number is not None else ''}"
@@ -217,7 +226,8 @@ def make(out: str | Path, *, number: int | None, sounds: dict, rate: int, midis:
     body.append(_card("Key and tempo", table))
     body.append(_card("Instrumental (the remix without the singer)",
                       f"<p>{html.escape(SECOND_FILE if sounds.get('instrumental') is not None else NO_INSTRUMENTAL)}</p>"))
-    body.append(_card("Extended mix (longer, for a DJ)", _extended_block("being made")))
+    long_said = _extended_block("being made", number) if served else f"<p>{LONG_COMES}</p><p class=\"mut\">It is called {long_name(number)}</p>"
+    body.append(_card("Extended mix (longer, for a DJ)", long_said, "long"))
     page = (PAGE.replace("@@TITLE@@", html.escape(title)).replace("@@MEASURED@@", html.escape(_first_lines(measured)))
             .replace("@@NOT_JUDGED@@", NOT_JUDGED).replace("@@BODY@@", "\n".join(body)))
     out.write_text(page, encoding="utf-8")

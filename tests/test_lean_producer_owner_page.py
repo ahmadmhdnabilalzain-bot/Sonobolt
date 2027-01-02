@@ -76,16 +76,33 @@ def test_the_instrumental_comes_as_a_second_page_and_the_remix_keeps_its_rate(tm
     assert (tmp_path / "second.html").read_text(encoding="utf-8").count("<audio controls") == 1
 
 
-def test_the_extended_mix_s_button_says_how_it_stands(tmp_path):
-    built(tmp_path)
+def card_of(page):
+    return page.split('id="long"')[1].split("</section>")[0]
+
+
+def test_a_page_that_is_a_file_says_only_what_stays_true_and_shows_no_button(tmp_path):
+    page, _ = built(tmp_path)                                     # a file in his hand: the default
+    card = card_of(page)
+    assert "<button" not in card and "href" not in card and " disabled>" not in page
+    assert words("<p" + card.split("<p", 1)[1]) == ("The long version for DJs comes as its own file a few minutes after this one. "
+                                                   "It is called song21-long-version.html")
+    for word in ("being made", "ready", "could not be made", "follows"):
+        assert word not in words(page).lower(), word
+    assert owner_page.long_name(21) == "song21-long-version.html" and owner_page.long_name(None) == "long-version.html"
+
+
+def test_a_page_the_app_serves_has_the_button_and_turns_to_ready(tmp_path):
+    built(tmp_path, served=True)
     page = tmp_path / "page.html"
-    assert "Extended mix: being made</button>" in page.read_text(encoding="utf-8") and "It follows by itself." in words(page.read_text(encoding="utf-8"))
-    owner_page.set_extended(page, "ready")
-    ready = page.read_text(encoding="utf-8")
-    assert 'href="page_extended.html"' in ready and "being made" not in ready and "folder" not in words(ready)
-    owner_page.set_extended(page, "failed")
-    failed = page.read_text(encoding="utf-8")
-    assert "The extended mix could not be made. The remix above is complete." in words(failed) and "href=\"page_extended" not in failed
+    being = card_of(page.read_text(encoding="utf-8"))
+    assert "Extended mix: being made</button>" in being and "disabled" in being and "href" not in being
+    owner_page.set_extended(page, "ready", 21)
+    ready = card_of(page.read_text(encoding="utf-8"))
+    assert 'href="song21-long-version.html"' in ready and "<button" not in ready and "being made" not in ready
+    owner_page.set_extended(page, "failed", 21)
+    failed = card_of(page.read_text(encoding="utf-8"))
+    assert "The extended mix could not be made. The remix above is complete." in words("<p" + failed.split("<p", 1)[1])
+    assert "href" not in failed and "<button" not in failed
     second = owner_page.make_extended(tmp_path / "longer.html", number=21, sound=noise(20), rate=RATE)
     text = words((tmp_path / "longer.html").read_text(encoding="utf-8"))
     assert "Song 21: the extended mix" in text and second["kbps"] == 256
