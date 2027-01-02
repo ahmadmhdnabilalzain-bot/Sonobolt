@@ -179,3 +179,32 @@ def test_what_the_score_s_rules_refuse_in_the_build_s_bars_is_not_offered(monkey
     offered, left, _ = fit.offers(material, 33, 17, 73, voice_line=[17, 19], style="club")
     assert len(offered) == 2 and "widen_then_alone" not in [o["build"]["kind"] for o in offered]
     assert "new chords only in drops" in dict(left)["widen_then_alone"] and "no outro" not in str(left)
+
+
+def test_where_the_music_brings_old_drums_and_the_rules_refuse_a_pad_the_build_has_no_bed(monkeypatch):
+    def has(score, name):
+        return any(t["name"] == f"b5 {name}" for t in score["tracks"])
+
+    def lines(d, score, material, only=None):
+        bed = next((t for t in score["tracks"] if t["name"] == "b5 bed"), {})
+        dirty = "part" in bed
+        return [SimpleNamespace(name=n, state="fault" if dirty and n == "old_drums" else "ok", bar=5 if dirty and n == "old_drums" else None,
+                                text="Old drums are left in the takes" if dirty and n == "old_drums" else "") for n in only]
+
+    def faults(score, material, line=None):
+        pads = [n for n in ("bed", "pad", "wide") if has(score, n) and "sound" in next(t for t in score["tracks"] if t["name"] == f"b5 {n}")]
+        return [f"track 'b5 {n}' plays in 'build' (bars 5 to 13): new chords and pads only in the drops" for n in pads]
+
+    done = SimpleNamespace(mix=np.full((44100 * 60, 2), 0.1), rate=44100, at=lambda bar: 0)
+    monkeypatch.setattr(render, "render", lambda score, material, bars=None: done)
+    monkeypatch.setattr(checks, "check", lines)
+    monkeypatch.setattr(buildups_judge, "figures", lambda *a, **k: {"level_span_db": 1, "bass_under_drop_db": 20, "drop_jump_db": 5})
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(style_rules, "faults", faults)
+    material = SimpleNamespace(bars=80, bpm=124.0, parts=["voice", "music"], key="A minor", cents=0.0, tunes={}, chords=[[1, "Am"]])
+    offered, _, _ = fit.offers(material, 33, 17, 73, voice_line=[17, 19], style="club")
+    driving, quiet = offered
+    assert not any(t["name"].endswith((" bed", " pad", " wide")) for t in driving["build"]["tracks"])
+    assert "music_bar" not in driving["ask"] and "chords" not in driving["ask"]
+    assert driving["build"]["kind"] not in ("chord_pulse", "swell", *bu.QUIET)
+    assert quiet["build"]["kind"] in bu.QUIET and quiet["ask"]["music_bar"] == 17        # its music brought nothing old
