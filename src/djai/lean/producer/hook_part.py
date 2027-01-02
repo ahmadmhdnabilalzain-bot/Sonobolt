@@ -141,15 +141,18 @@ def sung_there(material, a: float, b: float) -> bool:
         return True
     from . import voice
 
-    quiet = voice.quiet_of(song, "voice")
-    level = voice._blocks(voice._kept(song, "voice")[0].mean(axis=1), voice._s(0.01))
-    n = min(len(quiet), len(level))
-    quiet, level = quiet[:n], level[:n]
+    read = song.__dict__.get("_sung_levels")            # the whole voice, once a song: hundreds of places are asked
+    if read is None:
+        quiet = voice.quiet_of(song, "voice")
+        level = voice._blocks(voice._kept(song, "voice")[0].mean(axis=1), voice._s(0.01))
+        n = min(len(quiet), len(level))
+        quiet, level = quiet[:n], level[:n]
+        read = song.__dict__["_sung_levels"] = quiet, level, None if quiet.all() else float(np.median(level[~quiet]))
+    quiet, level, middle = read
     at = lambda bar: int(song.at(bar)) // voice._s(0.01)
     here = ~quiet[at(a):at(b)]
-    if not here.size or here.mean() < WITNESS_VOICED or quiet.all():
+    if not here.size or here.mean() < WITNESS_VOICED or middle is None:
         return False
-    middle = float(np.median(level[~quiet]))
     return abs(20 * np.log10((float(np.median(level[at(a):at(b)][here])) + 1e-12) / (middle + 1e-12))) <= WITNESS_DB
 
 

@@ -419,14 +419,17 @@ class _Song:
         return self.sung(a, b) and self.on_beat(a, b) and voice.cut_clean(self.material.song, a, b)
 
     def sung(self, a: float, b: float) -> bool:
-        """Is half of song bars ``a`` to ``b`` or more sung? A loop of breaths and room says nothing."""
+        """Does he surely sing from song bar ``a`` to ``b``? The draft's one rule for a loop of the singer
+        (``hook_part.sung_there``), asked here so that a form picks another bar rather than lose its loop."""
         song = self.material.song
         if not (self.heard and "mix" in song.audio):             # read on a loaded song only
             return True
-        from . import voice
+        from . import hook_part
 
-        part = voice.quiet_of(song, "voice")[int(song.at(a)) // voice._s(0.01):int(song.at(b)) // voice._s(0.01)]
-        return bool(len(part)) and bool(part.mean() <= 0.5)
+        read = _once(song).setdefault("_forms_sung", {})        # it reads the whole voice each time
+        if (a, b) not in read:
+            read[a, b] = hook_part.sung_there(self.material, a, b)
+        return read[a, b]
 
     def piece(self, length: float) -> float | None:
         """The first place whose ``length`` bars are a clean piece, or None."""

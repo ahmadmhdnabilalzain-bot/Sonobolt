@@ -1162,9 +1162,9 @@ def in_the_hook(a, b):
 
 def all_sung(monkeypatch):
     """A stand-in has no voice to read: every bar of it is sung."""
-    from djai.lean.producer import voice
+    from djai.lean.producer import hook_part
 
-    monkeypatch.setattr(voice, "quiet_of", lambda song_, part: np.zeros(10 ** 6, bool))
+    monkeypatch.setattr(hook_part, "sung_there", lambda material, a, b: True)
 
 
 def verse_loop(monkeypatch, clean=lambda a, b: True):
@@ -1435,17 +1435,14 @@ def test_the_fade_of_a_chop_is_counted_in_the_remix_s_beats(monkeypatch):
     assert cut and all(t["stretch"] == 0.5 and tuple(t["take"]) == (27, 29) and t["fade"] == [0.1, 0.0] for t in cut), cut
 
 
-def test_a_bar_that_is_hardly_sung_is_never_looped_or_chopped(monkeypatch):
-    """Song 66: the build looped a bar 13 % sung: its "words" were the room and the breaths."""
-    from djai.lean.producer import voice
+def test_a_bar_he_hardly_sings_in_is_never_looped_or_chopped(monkeypatch):
+    """Song 66: the build looped a bar 13 % sung. One rule, the draft's (``hook_part.sung_there``): a form picks another."""
+    from djai.lean.producer import hook_part
 
     material = read_voice(monkeypatch, lambda a, b: True)
     material.loops = [{"bar": 25, "bars": 1, "strength": 0.9, "state": "sure", "where": [25]}]
     material.song.audio["mix"] = None
-    material.song.at = lambda bar: int(bar * voice._s(1.0))             # 100 marks of 10 ms a bar
-    quiet = np.zeros(20000, bool)
-    quiet[2513:2600] = True                                              # song bar 25: 13 % sung
-    monkeypatch.setattr(voice, "quiet_of", lambda song_, part: quiet)
+    monkeypatch.setattr(hook_part, "sung_there", lambda m, a, b: not 25 <= a < 26)
     made = forms._Song(material)
     assert made.loop != 25 and 25 not in made.pieces and made.clean_piece(26, 27) and not made.clean_piece(25, 26)
 
