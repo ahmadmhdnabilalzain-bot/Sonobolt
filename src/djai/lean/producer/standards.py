@@ -203,6 +203,24 @@ def between_kicks(mix: np.ndarray, rate: int, bpm: float, bars: int = 8) -> floa
     return round(float(np.median(read)), 2) if len(read) >= 4 else None
 
 
+def _between_drops(score: dict, rendered, passages: list) -> float | None:
+    """``between_kicks`` of every 8-bar block of the drops (a tail of 4 bars or more is a block): each drop's middle one on
+    its passage, and the middle of them all."""
+    bpm = float(score.get("bpm") or 124.0)
+    bar = int(240.0 / bpm * rendered.rate)
+    every: list = []
+    for p in passages:
+        if p["kind"] != "drop":
+            continue
+        a, b = p["frames"]
+        read = [v for s in range(a, b, 8 * bar) if min(b - s, 8 * bar) >= 4 * bar
+                and (v := between_kicks(rendered.mix[s:min(s + 8 * bar, b)], rendered.rate, bpm)) is not None]
+        if read:
+            p["between_kicks_db"] = round(float(np.median(read)), 2)
+            every += read
+    return round(float(np.median(every)), 2) if every else None
+
+
 def _gates_attack(score: dict, rendered, passages: list) -> None:
     """Each drop's attack as the gate reads it on the finished mix, with the gate's own functions: its kicks, its drop (from the
     score, on the score's tempo) and its rise; a mark the gate refuses is never one the engineer stops at. Where the gate
@@ -315,7 +333,7 @@ def measure(score: dict, rendered) -> dict:
             drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
                                    - _low_db(rendered.mix[start - n:start], rendered.rate))
     return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
-            "masked_bars": len(masked), "between_kicks_db": between_kicks(rendered.mix, rendered.rate, float(score.get("bpm") or 124.0))}
+            "masked_bars": len(masked), "between_kicks_db": _between_drops(score, rendered, passages)}
 
 
 SIDES = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",), "rest": ("chords", "texture", "song", "fx")}
@@ -415,6 +433,7 @@ def judge(score: dict, got: dict) -> list[dict]:
         if drums > 0 and bass > 0:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
         hold("attack", where, p.get("attack"))
+        hold("between_kicks", where, p.get("between_kicks_db"))
         spiky = standard("one_track_peaks")
         for name, d in (p.get("drum_peaks") or {}).items():
             if d["level_db"] <= spiky["quiet_db"]:
@@ -504,8 +523,8 @@ def notes(got: dict) -> list[str]:
     limiting, over = got["master"].get("max_limiting_db"), standard("limiting")["note_over"]
     held = [f"what holds the loudness: {got['master']['said']}"] if got["master"].get("reached") is False and got["master"].get("said") else []
     if (between := got.get("between_kicks_db")) is not None:
-        held.append(f"between the kicks the mix stands {between:+.1f} dB against on them (loudest 8 bars): the less sustains there, "
-                    "the sooner the ceiling is reached")
+        held.append(f"between the kicks the drops stand {between:+.1f} dB against on them (the middle of their 8-bar blocks): "
+                    "the less sustains there, the sooner the ceiling is reached")
     if limiting is not None and over < limiting <= standard("limiting")["high"]:
         return [*held, f"the limiter takes {limiting:g} dB, over {over:g}: attacks begin to suffer"]
     return held

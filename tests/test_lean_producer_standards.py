@@ -15,7 +15,8 @@ from djai.lean.producer import engineer, gate, mix, passage, recorded, score as 
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
           "mono_loss", "verse_under_drop", "voice_over_music", "voice_masked", "kick_over_bass", "reverb_predelay", "reverb_highpass",
-          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop", "third_mono_loss"}
+          "attack", "lead_over_drums", "leader_loudest", "drop_over_build", "bass_out", "one_track_peaks", "later_drop", "third_mono_loss",
+          "between_kicks"}
 
 
 def test_every_standard_has_a_range_a_source_and_a_sureness():
@@ -1478,7 +1479,29 @@ def test_the_level_between_the_kicks_against_on_them_over_the_loudest_8_bars():
     assert standards.between_kicks(mono(full), RATE, bpm) == pytest.approx(standards.between_kicks(mono(full[len(t) // 2:]), RATE, bpm), abs=0.5)
     assert -20 < standards.between_kicks(mono(full), RATE, bpm) < -8
     assert standards.between_kicks(mono(bed.astype(np.float32)), RATE, bpm) is None, "no kick, nothing to read"
-    got = standards.measure({"bpm": bpm, "sections": [], "tracks": [{"name": "kick", "sound": "kick.punch"}]},
+    got = standards.measure({"bpm": bpm, "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 17}],
+                             "tracks": [{"name": "kick", "sound": "kick.punch"}]},
                             types.SimpleNamespace(rate=RATE, mix=mono(full), tracks={"kick": mono(full)}, at=lambda b: int((b - 1) * 2 * RATE),
                                                   report={"tracks": {"kick": {"role": "kick"}}}))
     assert any("between the kicks" in n for n in standards.notes(got))
+
+
+@pytest.mark.parametrize("style, value, said", [("house", -5.2, True), ("house", -3.0, False), ("afro_house", -1.8, True),
+                                                ("future_rave", -3.5, True), ("reggaeton", -9.0, False)])
+def test_too_little_between_the_kicks_is_a_remark_by_the_style_s_own_figure(style, value, said):
+    got = _got([_drop("drop 1", -9.0, between_kicks_db=value)])
+    found = [f for f in standards.judge({"style": style}, got) if f["id"] == "between_kicks"]
+    assert bool(found) is said and all(f["remark"] and f["severity"] > 0 for f in found), found
+
+
+def test_what_sustains_comes_up_ducked_under_the_kick_before_anything_else_is_raised():
+    got = _got([_drop("drop 1", -9.0, between_kicks_db=-6.0)])
+    silent = dict.fromkeys(("low", "voice band", "over lead", "air", "low side", "side", "sub", "square", *standards.REGIONS), 0.0)
+    got["passages"][0]["tracks"] = {n: silent | {"thirds": [-200.0] * len(passage.CENTRES)} for n in ("kick", "bass", "pad", "voice")}
+    faults = [f for f in standards.judge(SECTIONED, got) if f["id"] == "between_kicks"]
+    moves = engineer.propose(SECTIONED, faults, got)
+    assert [m[0] for m in moves] == [("between", "drop 1")]
+    changed = engineer.apply(SECTIONED, moves)
+    tracks = {t["name"]: t for t in changed["tracks"]}
+    assert tracks["pad"]["duck"] == {"by": "kick", "depth_db": 5.0, "beats": 0.5} and tracks["pad"]["moves"]["level"][1][1] == 1.5
+    assert "moves" not in tracks["bass"] and "moves" not in tracks["voice"] and "master" not in changed or changed["master"] == SECTIONED["master"]

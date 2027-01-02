@@ -43,6 +43,7 @@ LEAD_LOST_DB = 1.0                   # more than this lost against the drums in 
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
 FLOOR_SPARE_DB, FLOOR_MOST_DB = 0.2, 2.0      # the master down for a floor: what is missing and this, this at most
+SUSTAIN_UP_DB, SUSTAIN_DUCK_DB = 1.5, 5.0    # what sustains, up where too little stands between the kicks, ducked this deep
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -228,6 +229,8 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
 
                 add(("tone", region), f, f"{names[0]}: {db:+.1f} dB at {hz} Hz (it holds the most of it; {region} was "
                     f"{f['off']:+g} dB outside in {f['where']})", bells)
+        elif kind == "between_kicks" and p:
+            _sustain_move(score, f, p, roles, add)
         elif kind == "sub":
             for name in _top(p, "sub", roles, n=2):
                 add(("sub", name), f, f"{name}: high-pass 40 Hz (too much under 45 Hz in {f['where']})",
@@ -531,6 +534,27 @@ def voice_first(score: dict, faults: list, got: dict) -> list[tuple]:
         out.append((("voice", f["where"]), f["severity"], f"{f['where']}: {', '.join(names)} {db:+g} dB: the singer leads it and "
                     f"stood {f['value']:g} dB over the drums", change))
     return out
+
+
+def _sustain_move(score: dict, f: dict, p: dict, roles: dict, add) -> None:
+    """Too little between the kicks: what sustains comes up in that drop (the chord bed and the pads; the bass's tail where
+    there is none), ducked under the kick and back by half a beat. Never the limiter."""
+    kick = next((n for n, r in roles.items() if r == "kick"), None)
+    names = sorted(n for n in p["tracks"] if roles[n] in ("chords", "texture")) or sorted(n for n in p["tracks"] if roles[n] == "bass")
+    span = _drop_span(score, f["where"])
+    if not names or not span or not kick:
+        return
+
+    def change(s, names=tuple(names), span=span, kick=kick):
+        for n in names:
+            track = _track(s, n)
+            if "duck" not in track:
+                track["duck"] = {"by": kick, "depth_db": SUSTAIN_DUCK_DB, "beats": 0.5}
+            if not _section_level(s, n, [span], SUSTAIN_UP_DB):
+                _level(s, n, SUSTAIN_UP_DB)
+
+    add(("between", f["where"]), f, f"{', '.join(names)}: {SUSTAIN_UP_DB:+g} dB in {f['where']}, ducked under {kick}: between the kicks "
+        f"the drop stood {f['value']:g} dB against on them", change)
 
 
 def _low_room(score: dict, f: dict, low: list, roles: dict, got: dict, add) -> bool:
