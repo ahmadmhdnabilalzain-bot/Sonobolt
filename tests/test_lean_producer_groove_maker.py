@@ -139,10 +139,19 @@ def test_the_producer_can_ask_for_each_by_a_tool():
 
 
 def test_the_lines_play_at_the_kits_suggested_levels():
-    from djai.lean.producer.drum_judge import LEVELS
+    from djai.lean.producer.drum_kits import levels
 
     tracks = gm.groove("club", 1, 9, busy=0.8, seed=2) + gm.drum_fill("club", 8, beats=2, energy=1.0, seed=3)
     for track in tracks:
         piece = track["sound"].rsplit("_", 1)[1]
-        wanted = LEVELS[piece] - (6 if track["name"].endswith("ghosts") else 0)
+        wanted = levels("club")[piece] - (6 if track["name"].endswith("ghosts") else 0)       # each kit has its own levels
         assert track["level"] == wanted, track["name"]
+
+
+@pytest.mark.parametrize("style", ("club", "house", "afro_house"))
+def test_each_style_s_lines_play_at_its_own_kit_s_levels(style):
+    from djai.lean.producer.drum_kits import levels
+
+    for track in gm.groove(style, 1, 9, busy=0.8, seed=2):
+        piece = track["sound"].rsplit("_", 1)[1]
+        assert track["level"] == levels(style)[piece] - (6 if track["name"].endswith("ghosts") else 0), track["name"]

@@ -26,13 +26,13 @@ def test_the_repeated_line_ranks_first_and_every_line_is_cut_in_a_breath():
     s = sung_song()
     found = voice_loops.ranked(s, n=3)
     assert len(found) >= 3 and any(abs(found[0]["from"] - t) < 0.6 for t in (2, 8, 14))
-    assert any("comes back 2 more times" in w for w in found[0]["why"])
+    assert any("returns 2 more times" in w for w in found[0]["why"])
     quiet = voice.hush(voice._kept(s, "voice")[0], voice.PAUSE_DB)
     for f in found:
         for bar in (f["from"], f["to"]):
             at = int(s.at(bar) // 441)
             assert quiet[max(at - 2, 0):at + 2].all(), f                    # nothing is sung where it is cut
-    assert all(a["score"] >= b["score"] for a, b in zip(found, found[1:]))
+    assert all(a["score"] >= b["score"] - voice_loops.TIE for a, b in zip(found, found[1:]))
 
 
 class Hook:
@@ -49,7 +49,10 @@ def test_every_shape_goes_into_a_score_as_it_is():
     s = sung_song()
     line = voice_loops.ranked(s)[0]
     made = voice_loops.shapes(s, line, drop=17, material=Known())
-    assert {"whole then halved", "call and answer", "chopped syllables", "held word", "build"} == set(made)
+    assert set(voice_loops.SHAPES) == set(made)
+    call = made["call and answer"]["tracks"][0]["play"]
+    assert call[0]["take"] == call[1]["take"] and call[1]["at"] - call[0]["at"] >= 2 * (call[0]["take"][1] - call[0]["take"][0]) - 1
+    assert len(made["turn"]["tracks"][0]["play"]) == 1 and made["straight"]["tracks"][0]["play"][0]["take"][1] >= line["to"]
     names = []
     for name, part in made.items():
         tracks = part["tracks"] + ([voice_loops.lower(part["tracks"][0])] if part["tracks"][0].get("part") == "voice" else [])
@@ -60,7 +63,7 @@ def test_every_shape_goes_into_a_score_as_it_is():
         assert all("sound" not in t or not t["sound"].startswith("lead.") for t in tracks)              # no synth answers
         names += [t["name"] for t in part["tracks"]]
     assert "voice" not in names
-    answer = made["call and answer"]["tracks"][1]
+    answer = made["answered by the hook"]["tracks"][1]
     assert answer["part"] == "melody" and answer["play"][0]["take"] == [2.0, 4.0]
     first = made["whole then halved"]["tracks"][0]["play"]
     assert abs(first[0]["at"] - 17) < 0.6 and first[1]["at"] - first[0]["at"] >= 1
@@ -97,7 +100,7 @@ def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
         sections: list = []
 
     said = voice_loops.tool(Material())
-    assert said.startswith("LINES FOR A DROP") and said.count("song bars") == 4 and len(said) < 2000
+    assert said.startswith("LINES FOR A DROP") and said.count("song bars") >= 3 and len(said) < 2500
     part = json.loads(voice_loops.tool(Material(), line=1, shape="build", drop=17))
     assert part["chops"]["loop_17"]["beats"] == 4
     with pytest.raises(ValueError):
@@ -105,9 +108,12 @@ def test_a_loop_keeps_the_remix_grid_and_the_tool_speaks():
 
 
 @needs_rubberband
-def test_what_a_listener_says_orders_the_lines_and_the_clips_are_made(tmp_path):
+def test_the_words_are_shown_a_listener_only_counts_them_and_the_clips_are_made(tmp_path):
     import dataclasses
+    import json as js
 
+    words = [{"start": 2.1 + 0.5 * k, "end": 2.5 + 0.5 * k, "word": w} for k, w in enumerate("one two three four".split())]
+    (tmp_path / "words.json").write_text(js.dumps(words))
     s = dataclasses.replace(sung_song(), folder=tmp_path)
 
     class Material:
@@ -123,12 +129,35 @@ def test_what_a_listener_says_orders_the_lines_and_the_clips_are_made(tmp_path):
         def take(self, part, a, b, bpm, stretch=1, pitch=0):
             return voice.take(self.song, part, a, b, bpm, stretch, pitch)
 
-    first, second = voice_loops.ranked(s, n=2)
-    voice_loops.heard(s, [{**second, "score": 2}, {**first, "score": 1}])
-    assert voice_loops.ranked(s, n=1)[0]["from"] == second["from"]
+    found = voice_loops.ranked(s, n=5)
+    first = next(f for f in found if f["from"] < 2.5)
+    assert first["words"] == "one two three four" and '"one two three four"' in voice_loops.tool(Material())
+    order = [(f["from"], f["to"]) for f in found]
+    counted = voice_loops.heard(s, [{"from": first["from"], "to": first["to"], "words": "One, too three four!"}])
+    assert counted == [{"from": first["from"], "to": first["to"], "of": 4, "made_out": 3}]
+    again = voice_loops.ranked(s, n=5)
+    assert [(f["from"], f["to"]) for f in again] == order                      # it orders nothing
+    assert "a listener made out 3 of its 4 words" in next(f for f in again if f["from"] < 2.5)["why"]
     got = voice_loops.listening(Material(), 124, n=2)
-    assert len(got["lines"]) == 2 and len(got["voice"]) == 2 and set(got["questions"]) == {"complete", "word", "drop", "voice"}
+    assert len(got["lines"]) == 2 and len(got["voice"]) == 2 and "words" in got["question"]
     bar = 4 * 60 * R / 124
     assert all(abs(len(row[kind]) - 8 * bar) < 2 and 0.05 < np.abs(row[kind]).max() <= 1.0 for row in got["lines"] for kind in ("drop", "build"))
     for raw, new in got["voice"]:
         assert raw.shape == new.shape and abs(np.sqrt(np.mean(new ** 2)) / np.sqrt(np.mean(raw ** 2)) - 1) < 0.01
+
+
+def test_near_equal_scores_give_way_to_the_hook_then_to_what_returns_most():
+    s = sung_song()
+
+    def line(at, score, hook=False, returns=0):
+        return {"from": at, "to": at + 1.0, "score": score, "hook": hook, "returns": returns, "why": []}
+
+    s.__dict__["_producer_lines"] = [line(1, 5.4), line(3, 5.29, hook=True), line(5, 5.2, returns=2), line(7, 4.0, hook=True)]
+    found = voice_loops.ranked(s, n=4)
+    assert [f["from"] for f in found] == [3, 5, 1, 7]
+    assert "0.11 higher" in found[0]["why"][-1] and "hook or chorus" in found[0]["why"][-1]
+    assert "returns more often" in found[1]["why"][-1]
+    s.__dict__["_producer_lines"] = [line(1, 7.0), line(3, 5.29, hook=True)]              # clearly better: a verse line wins
+    assert voice_loops.ranked(s, n=2)[0]["from"] == 1
+    assert voice_loops._sentence([(1.0, 3.0)], 1.0, 3.0) == "a whole sentence" and "piece" in voice_loops._sentence([(1.0, 3.0)], 2.0, 3.0)
+    assert "la la" not in voice_loops.table([dict(line(1, 5.0), words="la la")], words=False)

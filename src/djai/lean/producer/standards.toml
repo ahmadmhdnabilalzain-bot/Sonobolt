@@ -73,6 +73,7 @@ scope = "drop"
 low = -11.0
 high = -5.9
 aim = -9.0
+low_remark = true
 sure = "medium"
 scale = 1.0
 low_trouble = "small"
@@ -321,6 +322,7 @@ unit = "dB"
 scope = "drop"
 low = 3.0
 high = 10.0
+high_remark = true
 sure = "low"
 scale = 1.5
 low_trouble = "small"
@@ -360,6 +362,21 @@ why = "only whole mixes were measured on releases; split parts leak"
 [[not_known]]
 what = "loudness of each style from a measurement"
 why = "none found published and the releases are not sorted by style"
+
+[[standard]]
+id = "one_track_peaks"
+what = "share of the mix's highest peaks that one quiet drum track makes"
+unit = "of 1"
+scope = "drop"
+high = 0.33
+quiet_db = -8.0
+sure = "medium"
+scale = 0.1
+high_trouble = "squashed"
+recordings = 0
+how = "at the top 0.1 percent of the tracks summed, each drum track's part of the sample; only a track 8 dB or more under the mix on average"
+ours = "the third and the 8 dB (the lead: more than about a third, well under the mix); no release measured, their parts are split and not per drum"
+source = "the lead's rule of 1 January 2027, from song 99 where a clap 14 dB under the mix made 47 percent of the peaks"
 
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]

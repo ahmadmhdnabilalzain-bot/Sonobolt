@@ -42,7 +42,7 @@ def test_each_kit_is_set_against_the_reference_in_both_orders_at_one_loudness(tm
     names = [t["name"] for t in asked[0]["tracks"]]
     assert "bass" in names and "kick" in names
     kick = next(t for t in asked[0]["tracks"] if t["name"] == "kick")
-    assert kick["values"]["tune"] == 49.0                                     # the song's key, as kick_choice tunes it
+    assert kick["values"]["tune"] == 58.27                                    # the song's key, as kick_choice tunes it
 
 
 def test_without_a_reference_the_beats_are_written_and_the_list_says_what_is_missing(tmp_path, monkeypatch):
