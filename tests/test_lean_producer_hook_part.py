@@ -274,6 +274,14 @@ def test_no_drop_is_left_without_a_lead_of_the_song():
     made = score()
     said = hook_part.write(song(figure=unsure), plan(("drop", 17, 23, "more")), made)
     assert made["tracks"][-1]["part"] == "voice" and made["tracks"][-1]["play"][0] == {"take": [21, 23], "at": 17} and len(said) == 1
+    # a sung drop that keeps four bars of his lines: the twelve bars he does not sing are filled, his lines stay
+    made = score(take("voice", "voice", "voice", 5, 9, 17))
+    hook_part.write(song(figure=unsure), plan(("drop", 17, 33, "more")), made)
+    loop = made["tracks"][-1]["play"]
+    assert made["tracks"][0]["play"] == [{"take": [5, 9], "at": 17}] and loop[0]["at"] == 21 and loop[-1]["at"] == 31
+    # a short rest between his lines is his own breathing space: nothing is added
+    made = score(take("voice", "voice", "voice", 5, 12, 17), take("voice 2", "voice", "voice", 13, 18, 27))
+    assert hook_part.write(song(figure=unsure), plan(("drop", 17, 32, "more")), made) == []
     # no figure, no sung hook, no loop: a passage where the song's instruments stand alone
     made = score()
     bare = song(figure=None, tunes={}, hook_places=lambda use: [(41, 45, "melody")] if use == "record" else [])
