@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices_presets, passage, recorded, standards, styles
+from . import devices_master, devices_presets, passage, recorded, standards, styles
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
@@ -288,13 +288,29 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
     return sorted(out.values(), key=lambda m: -m[1])
 
 
+def _style_bus(score: dict, bus: str) -> list | None:
+    """The strip the score's style puts on this bus in place of the desk's own, as its table says."""
+    style = score.get("style")
+    return styles.style(style, score.get("variant")).buses.get(bus) if style else None
+
+
+def _clipped_already(score: dict, bus: str, members: set) -> bool:
+    """Whether a clipper already stands on the way of these tracks: on their bus (the score's, the style's table or the
+    desk's own) or on a strip. Clip depth has one owner and no stage takes over 2 dB: the engineer adds none beyond it."""
+    theirs = [b.get("strip") or [] for b in (score.get("buses") or {}).values() if set(b["tracks"]) & members]
+    usual = _style_bus(score, bus) or [_said(kind, settings) for preset in USUAL_BUS.get(bus, ())
+                                       for kind, settings in devices_presets.bus_for(preset)]
+    strips = [t.get("strip") or [] for t in score["tracks"] if t["name"] in members]
+    return any(d["kind"] == "clip" for chain in [*theirs, usual, *strips] for d in chain)
+
+
 def _density_move(score: dict, faults: list, got: dict, add) -> None:
     """When the limiter is over its cap: clip the two highest peaks a little, so that it needs to take less."""
     # never for loudness: clipping the hits for it costs their attack, and loudness gives way (measured by the devices part)
     tight = [f for f in faults if f["id"] == "limiting" and f["off"] > 0]
     done = {t["name"] for t in score["tracks"] for d in t.get("strip") or [] if d.get("why") == MARK and d["kind"] == "clip"}
     loud = [n for n, r in got["roles"].items() if r in (*standards.GROUPS["drums"], "bass") and n in got["peaks"]
-            and "part" not in _track(score, n)]
+            and "part" not in _track(score, n) and not _clipped_already(score, BUSES.get(r), {n})]
     names = sorted((n for n in loud if n not in done), key=lambda n: -got["peaks"][n])[:2]
     if not tight or not names:
         return
@@ -482,7 +498,7 @@ def _clipper_move(faults: list, got: dict, out: dict, add) -> None:
     a little of the work, to the depth the standard allows."""
     quiet = [f for f in faults if f["id"] == "loudness" and f["off"] < 0]
     master = got["master"]
-    now, deepest = float(master.get("clip_db") or 0.0), standards.standard("clip")["high"]
+    now, deepest = float(master.get("clip_db") or 0.0), min(standards.standard("clip")["high"], devices_master.MOST_STAGE_DB)
     if not quiet or "clip" in out or now >= deepest - 0.05:
         return
     if (master.get("max_limiting_db") or 0.0) < standards.standard("limiting")["high"] - 0.3:
@@ -515,7 +531,7 @@ def _bus_move(score: dict, faults: list, got: dict, add) -> None:
         return
     bus = left[0]
     members = [n for n, r in got["roles"].items() if BUSES.get(r) == bus and "part" not in _track(score, n)]    # recordings stay clean
-    if not members:
+    if not members or _clipped_already(score, bus, set(members)):
         return
 
     def change(s, bus=bus, members=tuple(members)):
@@ -528,7 +544,8 @@ def _bus_move(score: dict, faults: list, got: dict, add) -> None:
         taken = {n for b in theirs for n in b["tracks"]}
         if free := [n for n in members if n not in taken]:
             # a bus of the score's own takes its tracks out of the usual one, so the usual processing is written out first
-            usual = [_said(kind, settings) for preset in USUAL_BUS.get(bus, ()) for kind, settings in devices_presets.bus_for(preset)]
+            usual = _style_bus(s, bus) or [_said(kind, settings) for preset in USUAL_BUS.get(bus, ())
+                                           for kind, settings in devices_presets.bus_for(preset)]
             buses[f"{MARK} {bus}"] = {"tracks": free, "strip": [*usual, clip], "why": f"{MARK} {bus}"}
 
     add(("bus", bus), quiet[0], f"{bus} bus clipped {-BUS_CLIP_DB:g} dB: it holds {held[bus]:.0%} of the highest peaks and the drop "

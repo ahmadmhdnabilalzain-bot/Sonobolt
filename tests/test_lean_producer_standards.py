@@ -879,3 +879,28 @@ def test_an_asked_loudness_that_was_not_reached_is_not_left_to_come_through_at_t
     got = engineer.improve({"tracks": [], "sections": [], "master": {"lufs": -6.0}}, None, rounds=4, render_it=lambda s, m: None)
     assert got["score"]["marks"] == ["verse"] and got["score"]["master"]["lufs"] == -10.0, got["report"]
     assert "-6" in " ".join(got["notes"])
+
+
+def test_a_bus_that_is_clipped_already_gets_no_second_clip_from_the_engineer():
+    """The lead's rule: clip depth has one owner and no stage over 2 dB. Amapiano's drum bus table clips 2 dB."""
+    drop = {"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 13.0}, "tracks": {}, "bus_peaks": {"drums": 0.9}}
+    got = {"roles": {"kick": "kick", "clap": "snare"}, "peaks": {"kick": -2.0, "clap": -3.0}, "master": {"max_limiting_db": 7.0},
+           "passages": [drop]}
+    faults = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 2.0, "value": -13.0},
+              {"id": "limiting", "where": "the master", "off": 2.0, "severity": 2.0, "value": 7.0}]
+    tracks = [{"name": n, "sound": "kick.punch"} for n in ("kick", "clap")]
+    clipped = {"style": "amapiano", "sections": [], "tracks": tracks}
+    own = {"style": "house", "sections": [], "tracks": tracks,
+           "buses": {"mine": {"tracks": ["kick", "clap"], "strip": [{"kind": "clip", "relative": True, "ceiling_db": -2}]}}}
+    for score in (clipped, own):
+        kinds = {m[0] if isinstance(m[0], str) else m[0][0] for m in engineer.propose(score, faults, got)}
+        assert not kinds & {"bus", "density"}, (score["style"], kinds)
+
+
+def test_the_engineer_takes_the_masters_clipper_no_deeper_than_2_db():
+    drop = {"kind": "drop", "name": "drop", "mix": {"peak_over_average_db": 13.0}, "tracks": {}, "attack": 8.0}
+    got = {"roles": {}, "peaks": {}, "master": {"clip_db": 1.5, "max_limiting_db": 5.0, "reached": False}, "passages": [drop]}
+    score = {"style": "house", "sections": [], "tracks": [], "master": {"lufs": -9.0}}
+    quiet = [{"id": "loudness", "where": "drop", "off": -2.0, "severity": 2.0, "value": -13.0}]
+    assert engineer.apply(score, engineer.propose(score, quiet, got))["master"]["clip_db"] == 2.0
+    assert not engineer.propose(score, quiet, got | {"master": {"clip_db": 2.0, "max_limiting_db": 5.0, "reached": False}})
