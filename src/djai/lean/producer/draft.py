@@ -23,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -205,7 +205,7 @@ def _rhythm(said: _Said, material, style: str, bpm: float, sections: list) -> No
     said.chose("regional rhythm", "rhythm_choice", f"{first['name']}: {first['reason']}", [name])
 
 
-def _comps(said: _Said, table, plan: dict, chords: list) -> None:
+def _comps(said: _Said, table, plan: dict, chords: list, chosen: str | None = None) -> None:
     plays, used = [], set()
     for s in plan["sections"]:
         if "chords" not in s["plays"] or s["kind"] == "build" or not chords:
@@ -222,6 +222,8 @@ def _comps(said: _Said, table, plan: dict, chords: list) -> None:
         used.add(clip.name)
     if plays:
         sound = _sound(said, table.chords["sound"], "chord sound", scores.USUAL_NOTES["chords"])
+        if chosen and sound == table.chords["sound"]:          # where the style's own cannot play, that is said and it stays so
+            sound = chosen
         name = said.add({"name": "chords", "sound": sound, "role": "chords", "play": plays})
         said.chose("chord rhythm", "style", ", ".join(sorted(used)), [name])
 
@@ -233,10 +235,11 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
-    bar = lambda s: int(under(s["from"]) or 1)
+    bars = first["to"] - first["from"]
+    bar = lambda s: max(1, min(int(under(s["from"]) or 1), int(material.bars) + 1 - bars))     # the build takes that much of the song
     try:
         offered, left, _ = offers(material, first["from"], bar(first), second["from"] if second else 0,
-                                  bars=first["to"] - first["from"], style=score["style"], bpm=score["bpm"],
+                                  bars=bars, style=score["style"], bpm=score["bpm"],
                                   second_music_bar=bar(second) if second else 0, beat=beat or None)
     except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
         said.gap("builds", "buildups_fit", exc)
@@ -253,18 +256,19 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         said.gap("builds", "buildups_fit", f"{len(offered)} of {len(builds)} build-ups has a kind that passes on this song")
 
 
-def _doubling(said: _Said, table, hook_takes: list) -> None:
+def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -> None:
     if not hook_takes:
         return
     known = sound_registry.sounds()
-    sound = next((s for s in table.hook.get("sounds", []) if s in known and known[s].ready()), None)
+    sound = chosen or next((s for s in table.hook.get("sounds", []) if s in known and known[s].ready()), None)
     if "under" not in scores.WAYS or sound is None:
         said.gap("hook doubling", "doubling", "this studio cannot write an instrument under the recording yet" if "under" not in scores.WAYS
                  else "none of the sounds the style lists can be played here")
         return
     plays = [{"under": "melody", "song": list(t["take"]), "from": t["at"], "to": t["at"] + t["take"][1] - t["take"][0]} for t in hook_takes]
     name = said.add({"name": "hook doubling", "sound": sound, "role": "lead", "play": plays})
-    said.chose("hook doubling", "style", f"{sound}: the first the style lists; nothing chooses among them", [name])
+    said.chose("hook doubling", *(("tone_sets", f"{sound}: chosen for this song") if chosen else
+                                 ("style", f"{sound}: the first the style lists")), [name])
 
 
 def _voice_sends(said: _Said, table) -> None:
@@ -368,7 +372,8 @@ def _playable(said: _Said) -> None:
         sound = known.get(t.get("sound"))
         if sound is None or sound.ready() or not (made := scores.made_instead(sound)):
             continue
-        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written")
+        dropped = ", without its settings (they are the old sound's)" if t.pop("values", None) is not None else ""
+        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written{dropped}")
         t["sound"] = made
 
 
@@ -377,9 +382,6 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
     studio's own). ``ValueError`` when there is no such style or form."""
     table, said = styles.style(style, variant), _Said()
-    form = form or (table.forms[0] if table.forms else None)
-    if form not in forms.names():
-        raise ValueError(f"name a form: {', '.join(forms.names())}")
     if bpm is None:
         _, bpm, _, way = styles._taken(table.tempo, material.bpm)
         bpm = round(bpm, 2)
@@ -389,8 +391,18 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     drums = drum_sets.choose(style, drum_sets.card(material), seed)
     said.chose("drum set", "drum_sets", f"{drums['kit']}: clap {drums['sounds']['clap']}, hats {drums['sounds']['hat']}, "
                f"percussion {drums['sounds']['perc']}; {drums['why']}")
-    plan = forms.plan(form, material, "full", bpm)
-    said.chose("form", "form", f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in plan["notes"]))
+    by, why = "form", ""
+    if form is None and hasattr(styles, "form_for"):    # the style tool picks and says why
+        picked = styles.form_for(material, table, bpm)
+        form, by, why = picked["name"], "styles", picked["why"]
+    form = form or (table.forms[0] if table.forms else None)
+    if form is None:                                    # the style names none: the studio's own pick, as its "suits" tool takes it
+        form, by = styles._form_for(table, material, bpm, []), "styles"
+    try:
+        plan = forms.plan(form, material, "full", bpm)
+    except KeyError as exc:
+        raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
+    said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in [why, *plan["notes"]] if n))
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
@@ -439,7 +451,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             answer += f"; bass level {chosen['bass_level']:g} not written: bass_line sets its own"
         said.chose("kick", "kick_choice", answer, ["kick"] if drum is not None else [])
     _rhythm(said, material, style, bpm, sections)
-    _comps(said, table, plan, score["chords"])
+    tones = tone_sets.choose(style, tone_sets.card(material), seed)
+    said.chose("tones", "tone_sets", f"lead {tones['lead']}, chords {tones['chords']}, pad {tones['pad']}; {tones['why']}")
+    _comps(said, table, plan, score["chords"], tones["chords"])
     _builds(said, material, plan, score, played, offers or OFFERS, seed)
 
     _drop_lead(said, material, table, plan)
@@ -452,7 +466,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         if t["name"] == "voice" and turns.get("voice_fx"):
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
-    _doubling(said, table, hook_takes)
+    _doubling(said, table, hook_takes, tones["lead"])
     _voice_sends(said, table)
     _playable(said)
     for name in ("hook doubling", "pad under him", "riff on an instrument", "hook on an instrument"):
