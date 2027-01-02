@@ -156,6 +156,7 @@ def test_each_style_s_lines_play_at_its_own_kit_s_levels(style):
     for track in gm.groove(style, 1, 9, busy=0.8, seed=2):
         piece = track["sound"].rsplit("_", 1)[1]
         under = 6 if track["name"].endswith("ghosts") else gm.OPEN_UNDER if track["name"] == "groove open" else 0
+        under -= gm.BAR_HATS_UP if track["name"] == "groove hats" and style in gm.BAR_CELL else 0
         assert track["level"] == levels(style)[piece] - under, track["name"]
 
 
@@ -198,9 +199,10 @@ def test_the_hats_say_the_same_in_every_cell_and_change_only_at_the_end_of_the_f
 
 def test_afro_house_s_cell_is_a_bar_its_weaker_hits_differing_between_the_beats():
     uneven = 0
-    for _, track in lines_of("afro_house", "hats"):
+    for seed, track in lines_of("afro_house", "hats"):
         beats = said_in(track, 4)
         uneven += any(x != beats[0] for x in beats[1:4])
+        assert all({1, 3} <= {place for place, _ in x} for x in beats[:15]), seed          # every sixteenth is spoken
     assert uneven
 
 

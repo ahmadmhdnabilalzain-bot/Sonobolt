@@ -27,6 +27,7 @@ LEAST_BARS = 1.0                           # less than a bar with no melody is t
 LATE_BARS = 0.125                          # a hole that begins this little after a place on the grid is filled from that place
 SINGER_LEADS = ("verses", "more", "hook-lines")
 ON_INSTRUMENT, SUNG, ANSWERS = "hook on an instrument", "sung hook again", "instrument answering him"
+ALONE = "the song's instruments alone"
 
 
 def surely(material) -> str:
@@ -102,9 +103,10 @@ def _holes(section: dict, melody: list) -> list[tuple[float, float]]:
     return out
 
 
-def _wants_the_hook(section: dict) -> bool:
-    if section.get("voice") in SINGER_LEADS:
-        return False
+def _wants_the_hook(section: dict, sung: list) -> bool:
+    """``sung``: where the score has any take of the singer."""
+    if section.get("voice") in SINGER_LEADS:      # he leads it, unless no line of his is left in it: a drop is never left bare
+        return section["kind"] == "drop" and not any(a < section["to"] - 1e-6 and b > section["from"] + 1e-6 for a, b in sung)
     return (section["kind"] == "drop" or "lead" in section["plays"]
             or any("recorded instrument" in line for line in section.get("instead", [])))
 
@@ -196,6 +198,17 @@ def _voice(material) -> tuple[float, float, str, list, bool] | None:
     return cut
 
 
+def _alone(material) -> tuple[float, float, str] | None:
+    """``(from, to, part)``: the longest passage of the song where its instruments stand alone or play their figure
+    (``hook_places("record")``) that has a clean take, in whole fours; None where there is none."""
+    places = getattr(material, "hook_places", None)
+    for a, b, part in sorted(places("record") if places else [], key=lambda p: (p[0] - p[1], p[0])):
+        if part in material.parts and (clean := material.clean_take(part, a, b)):
+            a, b = clean
+            return a, a + (4 * int((b - a) // 4) or b - a), part
+    return None
+
+
 def _on_grid(start: float, place: float = 0.0) -> float:
     """The first bar at or just before ``start`` (plus ``place`` inside the bar) from which a part may come in."""
     return math.ceil(start - place - LATE_BARS - 1e-6) + place
@@ -285,10 +298,13 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
     every = _by_size(sections, {_drop_of(sections, k) for k, s in enumerate(sections) if s["kind"] == "drop"})
     main = every[-1] if every and (not not_sure or line is not None) else None           # it plays the hook, whoever sings
     in_main = lambda k: sections[k]["kind"] == "drop" and _drop_of(sections, k) == main
+    any_take = [(p["at"], p["at"] + _long(p)) for t in score["tracks"] if t.get("part") == "voice" for p in t.get("play") or [] if "take" in p]
     bare = [(k, s, holes) for k, s in enumerate(sections)
-            if (_wants_the_hook(s) or in_main(k)) and (holes := _holes(s, melody))]
+            if (_wants_the_hook(s, any_take) or in_main(k)) and (holes := _holes(s, melody))]
     voice = _voice(material) if bare else None
     ways = [way for way, there in (("figure", not not_sure), ("sung", line is not None), ("voice", voice)) if there]
+    alone = _alone(material) if bare and not ways else None
+    ways = ways or (["alone"] if alone else [])                  # the last of all: the song's instruments, as recorded
     drops = _by_size(sections, {_drop_of(sections, k) for k, s, _ in bare if s["kind"] == "drop"})
     said, plays, played = [], {}, False
     sound = values = octave = None
@@ -329,6 +345,14 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
             if answered:
                 plays.setdefault(ANSWERS, []).extend(answered)
                 why, used, played = f"{why}, and {sound} answers in his gaps", [SUNG, ANSWERS], True
+        elif way == "alone":
+            sung = _own_lines(score)
+            free = [h for a, b in holes for h in _holes({"from": a, "to": b}, sung)]
+            if not free:
+                continue
+            a, b, part = alone
+            plays.setdefault(ALONE, []).extend(p for x, y in free for p in _looped(None, a, b, [], x, y))   # no voice to read cuts of
+            why, used = f"{bars}; the song's instruments alone ({part}, song bars {_bar(a)} to {_bar(b)}) carry it", [ALONE]
         else:
             why, used = (f"{bars}, {not_sure}, the sung hook is not surely read and there is no clean voice loop: no bar of "
                          "his singing is sure enough to loop, so nothing leads there"), []
@@ -347,6 +371,8 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
     names = {}
     if SUNG in plays:
         names[SUNG] = _add(score, {"name": SUNG, "part": "voice", "role": "voice", "play": plays[SUNG]})
+    if ALONE in plays:
+        names[ALONE] = _add(score, {"name": ALONE, "part": alone[2], "role": "lead", "play": plays[ALONE]})
     for key in (ON_INSTRUMENT, ANSWERS):
         if key in plays:
             track = {"name": key, "sound": sound, "role": "lead", "play": plays[key]}

@@ -430,3 +430,18 @@ def test_an_arrangement_s_build_may_hold_one_of_chords_or_texture_and_not_both()
     assert not [w for w in styles.problems(data) if "build" in w]
     build["roles"].append("texture")
     assert any("one tonal layer in a build" in w for w in styles.problems(data))
+
+
+def test_a_recording_where_the_songs_instruments_stand_alone_leads_a_drop():
+    # song 66: the figure is read only under the singing, the drops take the passage where the instruments play alone
+    material = song()
+    material.hook_places = lambda use: [(45.0, 53.0, "melody")]
+    recorded = {"name": "recorded hook", "part": "melody", "role": "lead", "play": [take(45, 49, 29), take(45, 49, 33)],
+                "strip": [{"kind": "eq", "highpass": 170}, {"kind": "compressor", "ratio": 2}]}
+    only = {"recording": recorded, "qanun": None}
+    assert "nothing of the song leads it" not in faults(score_(tracks=only), material)
+    assert "nothing of the song leads it" in faults(score_(tracks=only), song())                  # not such a place: as before
+    dirty = {**recorded, "strip": [{"kind": "saturation"}]}
+    assert "no saturation on the recording" in faults(score_(tracks={**only, "recording": dirty}), material)   # the light strip
+    under = {**recorded, "role": "song"}
+    assert "nothing of the song leads it" in faults(score_(tracks={**only, "recording": under, "voice": None}), material)

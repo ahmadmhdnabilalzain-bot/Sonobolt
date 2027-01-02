@@ -72,6 +72,22 @@ its beginning, highest note and end: first one telling's surely read notes (`who
 99 and 100, agree on 123 and 66; on 95 no line repeats. `material.hook_places("chop" | "instrument")` is the one list everything reads: what is
 chopped or looped comes from the most sung line (the melody where none repeats), what an instrument plays from the melody (the lead's rule).
 
+One case goes another way (`hooks["sound"]`): where a most sung line was read, a two-bar passage sung at least four times, and more often than
+that line, whose own words were mostly not read, or which comes at least three times as often as the line. At least four of its returns must also be witnessed as sung (the lead's rule, against a leak
+of another instrument into the voice stem): 60 % of the passage voiced, its level within 12 dB of the song's middle sung level. That is then what is chopped, and what an instrument plays where the melody is sung only once. Passages are compared by their
+pitches a sixteenth, half of the sung sixteenths alike. Measured: 66 gives bars 83, 91, 99, 106, 113, 115, 117, 119 (the lead's ears named 83, 91
+and 99). The count is loose (without words, 41, 95, 99, 100 and 123 each show a passage returning 10 to 14 times), which is why it needs a
+read line to beat. With words: 100 passes (14 returns against 2, all 14 witnessed, words read in 13), 99 stays on its line (10 against 8).
+A leak as loud as the singing and as clearly pitched would still pass.
+
+## Where a recording can lead
+
+`material.hook_places("record")` gives `(from, to, part)`: the places of the instruments' own figure, and every stretch of four bars or more
+with no singing (no phrase, the voice stem 30 dB or more under the middle sung level) where the melody or music part is within 4 dB of its
+own loudest four bars. The first and last four bars count only when nothing else is there. The style rules, the delivery and the checks
+count a lead take from these places as the recorded hook; `material.text()` names them. It is a level reading: it cannot tell whether the
+passage is catchy.
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.

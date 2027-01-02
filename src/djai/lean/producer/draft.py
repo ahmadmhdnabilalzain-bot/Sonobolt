@@ -602,6 +602,9 @@ def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) ->
 
 # what a lead gives way to the singer by, where he sings over it (the lead's rule: 2 to 4 dB at 1 to 4 kHz)
 UNDER_HIM = {"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 3, "ratio": 4, "threshold_db": -24}
+# where a style's lead stands so far over the drums that the duck alone leaves him covered, it also steps back this much
+# while he sings: measured on six test songs, singer clarity .33 to .47 at the usual level, .48 to .72 this much under it
+UNDER_DB = {"future_rave": -10.0}
 
 
 def _lead_level(score: dict, track: dict, up_db: float) -> str:
@@ -626,9 +629,24 @@ def _lead_level(score: dict, track: dict, up_db: float) -> str:
         track["level"] = up_db
         return f"{up_db:g} dB"
     track["strip"].append({**UNDER_HIM, "key": max(set(over), key=over.count)})
-    if free and not engineer._section_level(score, track["name"], [(a, b) for a, b in free if b > a], up_db):
+    free = [(a, b) for a, b in free if b > a]
+    if free and not engineer._section_level(score, track["name"], free, up_db):
         engineer._level(score, track["name"], up_db)
-    return f"{up_db:g} dB where nobody sings, the usual level and a 3 dB duck under the singer"
+    under = UNDER_DB.get(score.get("style"), 0.0)
+    if under:
+        held = []                  # the rest of what it plays: the bars where he sings
+        for play in track["play"]:
+            at = int(play["from"])
+            for a, b in sorted(x for x in free if play["from"] <= x[0] < play["to"]):
+                if a > at:
+                    held.append((at, a))
+                at = b
+            if at < play["to"]:
+                held.append((at, int(math.ceil(play["to"]))))
+        if not engineer._section_level(score, track["name"], held, under):
+            engineer._level(score, track["name"], under)
+    stands = f"{under:g} dB" if under else "the usual level"
+    return f"{up_db:g} dB where nobody sings, {stands} and a 3 dB duck under the singer"
 
 
 def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
