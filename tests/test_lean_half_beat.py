@@ -63,17 +63,22 @@ def test_the_drum_part_says_whether_the_count_is_half_a_beat_out(shift, verdict)
     assert found["verdict"] == verdict and found["bars"] >= BARS - 2
 
 
-def test_without_hats_the_other_three_still_settle_it():
+def test_without_hats_the_hat_reading_says_nothing():
     parts, beats = made_groove(hats=False)
     found = half_beat.by_drums(parts, RATE, 1.0, BEAT, BARS - 1, beats)
     assert found["readings"]["hat"]["says"] is None and found["verdict"] == "on", found
 
 
-@pytest.mark.parametrize("says, verdict", [
-    (("on", "on", "on", "off"), "on"),
-    (("off", "off", "off", None), "off"),
-    (("on", "on", None, None), "not known"),
-    (("on", "on", "off", "off"), "not known"),
+@pytest.mark.parametrize("tracker, chords, verdict", [
+    ("off", "off", "off"), ("on", "on", "on"), ("off", "on", "not known"), ("off", None, "not known"), (None, None, "not known"),
 ])
-def test_three_of_the_four_readings_settle_it(says, verdict):
-    assert half_beat.settle(says) == verdict
+def test_the_tracker_and_the_chords_must_both_say_it(tracker, chords, verdict):
+    assert half_beat.settle(tracker, chords) == verdict
+
+
+def test_the_hats_and_the_kick_and_snare_are_told_and_decide_nothing():
+    parts, beats = made_groove()
+    found = half_beat.by_drums(parts, RATE, 1.0, BEAT, BARS - 1, beats + BEAT / 2)      # the tracker hears it half a beat on
+    says = {name: r["says"] for name, r in found["readings"].items()}
+    assert (says["kick_snare"], says["hat"], says["tracker"], says["chords"]) == ("on", "on", "off", "on"), found
+    assert found["verdict"] == "not known"

@@ -5,9 +5,11 @@ off-beat. Here each witness says how much of what it hears falls on the grid's b
 drum, the high drum, where harmony changes, where bass notes start, where sung lines start, and a tracker's beats. A
 witness speaks only when it leans clearly, and the grid is moved only when clearly more witnesses say so.
 
-``by_drums`` is the stricter reading of a count already built, from the drum part on the bars of a plain groove: a singer or
-a bass may sit beside the beat on purpose, the drums say where it is. Four readings (kick and snare or clap, the hats, a
-tracker's beats, the chord changes) and three of them the same way settle it.
+``by_drums`` is the stricter reading of a count already built, on the bars of a plain groove: a singer or a bass may sit
+beside the beat on purpose. Two witnesses decide it, a tracker's beats and the chord changes, and both must say the same.
+The kick and snare or clap and the hats are read and told, and decide nothing: on four songs of a known count (69, 123, 124,
+103, 2 January 2027) they were right on two each, the other two readings on all four. This rule was chosen after seeing
+those four and is not proven by them.
 """
 from __future__ import annotations
 
@@ -24,7 +26,6 @@ from .slips import readers
 LEAN = 0.2                 # a witness speaks when one side holds this much more, as a share of both
 SPEAKERS = 2               # witnesses needed for a side, and more than twice those for the other
 SILENCE_BEATS = 1.5        # a sung line starts after this much silence of the voice
-SETTLED = 3                # readings of the four in ``by_drums`` that must say the same
 PLAIN_DB = 12.0            # a bar of a plain groove: its drums at most this far under the song's loud bars
 HAT_HZ = 7000.0            # the hats and shakers lie above the snare and the clap
 HAT_UNDER_DB = 40.0        # a top band whose loud hits are this far under the drums' loud bars holds no hat
@@ -82,10 +83,9 @@ def read(parts: dict[str, np.ndarray], rate: int, beat0: float, beat: float, bar
     return HalfBeat(judge(leans), leans)
 
 
-def settle(says) -> str:
-    """"on", "off" or "not known" from what the four readings say ("on", "off" or None)."""
-    said = list(says)
-    return next((side for side in ("on", "off") if said.count(side) >= SETTLED), "not known")
+def settle(tracker: str | None, chords: str | None) -> str:
+    """"on", "off" or "not known" from what the tracker's beats and the chord changes say ("on", "off" or None)."""
+    return tracker if tracker is not None and tracker == chords else "not known"
 
 
 def _side(lean: float) -> str | None:
@@ -166,4 +166,4 @@ def by_drums(parts: dict[str, np.ndarray], rate: int, beat0: float, beat: float,
     own = float(change[lines].sum())
     beside = max(float(change[lines + 1].sum()), float(change[lines - 1].sum())) if len(lines) else 0.0
     readings["chords"] = {"says": _side(_lean(own, beside)), "on": round(own, 2), "half": round(beside, 2)}
-    return {"verdict": settle(r["says"] for r in readings.values()), "bars": int(plain.sum()), "readings": readings}
+    return {"verdict": settle(readings["tracker"]["says"], readings["chords"]["says"]), "bars": int(plain.sum()), "readings": readings}
