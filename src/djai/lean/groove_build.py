@@ -1183,9 +1183,24 @@ def song_drift(song: Song) -> Check:
         return Check("song_drift", False, None, None, why, judged=False)
     judged = drift.judged and drift.value is not None
     read = replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
-    if (judged and drift.passed) or song.report.get("tempo_after") or not measured.get("windows"):
+    if song.report.get("tempo_after") or not measured.get("windows"):
         return read
+    if judged and drift.passed:
+        return _kick_under(song, read, measured["windows"])
     return _by_single_attacks(song, read, measured["windows"])
+
+
+def _kick_under(song: Song, read: Check, windows: list[dict]) -> Check:
+    """``drift_witness.of_kick``: drum stretches that pass can hold a kick that does not; the kick is read on its own."""
+    try:
+        said = _module("drift_witness").of_kick(windows, read.limit, song.stems, song.rate, song.bpm, song.beat0 / song.rate)
+    except Exception as exc:  # noqa: BLE001 - the stretches' own reading stands, and the why says the kick was not read
+        return replace(read, why=f"{read.why} (the kick could not be read: {type(exc).__name__})")
+    if said is None:
+        return read
+    if said.passed:
+        return replace(read, why=f"{read.why} {said.why}")
+    return replace(read, passed=False, value=said.value, at_s=None, bar=None, why=f"In the song's own kick: {said.why}")
 
 
 def _by_single_attacks(song: Song, read: Check, windows: list[dict]) -> Check:

@@ -113,3 +113,28 @@ def test_unreadable_stretches_ask_the_kick_then_the_bass_then_the_melody_before_
     found = drift_witness.weigh(_windows([None, None, None, None]), 4.5,
                                 [("kick", *nothing), ("drums", *loose_drums), ("bass", *nothing), ("other", *_attacks())], BPM, BEAT1)
     assert found.passed and "melody" in found.why
+
+
+def _kick_and_hats(kick_shift=lambda bar: 0.0):
+    """One kick a bar under hats that keep the grid: the drum stretches read the hats."""
+    return _drums(shift=kick_shift, kick_beats=(0,), hats=False, voice=False) + _drums(kick_beats=(), voice=False, seed=1)
+
+
+def test_a_kick_that_moves_under_passing_stretches_is_a_fault():
+    song = _song(_kick_and_hats(late))
+    assert _plain(song).judged and _plain(song).passed                      # the hats hold the stretches
+    check = groove_build.song_drift(song)
+    assert check.judged and not check.passed and 11 < check.value < 15 and "kick moves" in check.why and "bars" in check.why
+
+
+def test_a_steady_kick_under_passing_stretches_is_one_more_ok():
+    song = _song(_kick_and_hats())
+    plain = _plain(song)
+    check = groove_build.song_drift(song)
+    assert check.passed and check.value == plain.value and "kick keeps its place" in check.why
+
+
+def test_where_there_is_no_kick_the_passing_line_stays_as_it_was():
+    song = _song(_drums(kick_beats=(), voice=False, seed=1))
+    check = groove_build.song_drift(song)
+    assert check.passed and "kick" not in check.why

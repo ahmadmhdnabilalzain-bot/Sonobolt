@@ -2,7 +2,8 @@
 
 ``grid_view`` reads a stretch of 16 bars from the average of the bands that show a regular attack. One band alone, or the
 hats of a song, can sit some milliseconds apart from what a DJ mixes on. The lead's decision (1 January 2027): the kick
-counts. So, only where that reading is over its limit or has too few stretches:
+counts. It is read also where the stretches pass: a kick bent under hats that keep the grid fails there (``of_kick``).
+Where that reading is over its limit or has too few stretches:
 
 1. **The kick** (the drums' low end, by its single attacks). Where it can be read and moves more than the limit, that is
    a fault, whatever else reads flat. Where it keeps its place in every stretch that fails, they are no fault, and the line
@@ -30,6 +31,8 @@ from .one_tempo import attacks
 
 FLAT_MS = 2.0              # single attacks this near their own place confirm no move of a stretch
 TIGHT_MS = 8.0
+NO_KICK_DB = -30.0         # a low end this far under the drum part is the other drums' leakage, not a kick
+KICK_FLOOR = 0.2           # an attack under this share of the low end's loud attacks is no kick
 PARTS = ("drums", "bass", "other")
 ORDER = ("kick", "bass", "other", "drums")        # who is asked where the stretches cannot be read
 NAMES = {"kick": "kick", "drums": "drums", "bass": "bass", "other": "melody"}
@@ -43,19 +46,56 @@ class Second:
     why: str
 
 
+def kick_attacks(drums: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
+    """The attacks of the drums' low end; none where that holds next to nothing of the drum part (no kick is played)."""
+    low = line_fit.kick_of(drums, rate)
+    if np.mean(np.square(low, dtype=float)) <= np.mean(np.square(drums, dtype=float)) * 10 ** (NO_KICK_DB / 10):
+        return np.zeros(0), np.zeros(0)
+    times, strengths = attacks(low, rate)
+    if not len(times):
+        return times, strengths
+    # the stronger half, and of those none of the low end's small stirrings
+    kicks = strengths >= max(np.median(strengths), KICK_FLOOR * np.percentile(strengths, 95))
+    return times[kicks], strengths[kicks]
+
+
 def parts(stems: dict[str, np.ndarray], rate: int) -> list[tuple[str, np.ndarray, np.ndarray]]:
     """``(name, times, strengths)`` of the kick and of every part there is, in the order they are asked."""
-    kick = line_fit.kick_of(stems["drums"], rate)
-    return [("kick", *attacks(kick, rate)), *((name, *attacks(stems[name], rate)) for name in PARTS if name in stems)]
+    return [("kick", *kick_attacks(stems["drums"], rate)), *((name, *attacks(stems[name], rate)) for name in PARTS if name in stems)]
 
 
-def places(times: np.ndarray, strengths: np.ndarray, bpm: float, beat1_s: float, windows: list[dict]) -> list[float | None]:
-    """Where one part's attacks lie in each of ``grid_view``'s stretches, ms after the beat lines; None where it says nothing."""
+def _kick_moved(windows: list[dict], kick: list[float | None], limit_ms: float) -> Second | None:
+    """The kick's own word: a fault where it moves more than the limit, steady where it does not, None where it cannot be
+    read in enough stretches."""
+    known = [v for v in kick if v is not None]
+    if len(known) < max(math.ceil(COVER_MIN * len(windows)), 1):
+        return None
+    moved_by = max(known) - min(known)
+    if moved_by <= limit_ms:
+        return Second(True, round(moved_by, 2), f"The kick keeps its place within {moved_by:.0f} ms by its single attacks.")
+    middle = float(np.median(known))
+    moved = [i for i, v in enumerate(kick) if v is not None and abs(v - middle) > limit_ms / 2]
+    return Second(False, round(moved_by, 2), f"the kick moves {moved_by:.0f} ms against the grid by its single attacks ({_bars(windows, moved)}).")
+
+
+def of_kick(windows: list[dict], limit_ms: float, stems: dict[str, np.ndarray], rate: int, bpm: float, beat1_s: float) -> Second | None:
+    """The kick read on its own, also where the drum stretches pass: a kick bent under hats that keep the grid is what a
+    listener hears."""
+    if not windows:
+        return None
+    return _kick_moved(windows, places(*kick_attacks(stems["drums"], rate), bpm, beat1_s, windows, every=True), limit_ms)
+
+
+def places(times: np.ndarray, strengths: np.ndarray, bpm: float, beat1_s: float, windows: list[dict],
+           every: bool = False) -> list[float | None]:
+    """Where one part's attacks lie in each of ``grid_view``'s stretches, ms after the beat lines; None where it says nothing.
+    The weaker half of a part's attacks is left out, unless ``every`` one is already a hit (the kick's are chosen so)."""
     times, strengths = np.asarray(times, float), np.asarray(strengths, float)
     if len(times) < MIN_HITS:
         return [None] * len(windows)
-    strong = strengths >= np.median(strengths)
-    times, strengths = times[strong], strengths[strong]
+    if not every:
+        strong = strengths >= np.median(strengths)
+        times, strengths = times[strong], strengths[strong]
     beat = 60.0 / bpm
     kept = line_fit._place(times, strengths, beat1_s, beat) - beat1_s          # where most of them lie inside a beat
     at = np.round((times - beat1_s - kept) / beat)
@@ -90,7 +130,7 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
         return None
     need = max(math.ceil(COVER_MIN * total), 1)
     offsets = {i: float(w["offset_ms"]) for i, w in enumerate(windows) if w["offset_ms"] is not None}
-    seen = {name: places(times, strengths, bpm, beat1_s, windows) for name, times, strengths in heard}
+    seen = {name: places(times, strengths, bpm, beat1_s, windows, every=name == "kick") for name, times, strengths in heard}
     nowhere = [None] * total
 
     def spread(values: list[float]) -> float:
@@ -102,11 +142,10 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
         apart = [i for i, v in offsets.items() if abs(v - middle) > limit_ms / 2]      # the stretches the kick has to answer for
         kick = seen.get("kick", nowhere)
         known = [v for v in kick if v is not None]
-        if len(known) >= need and spread(known) > limit_ms:                  # where the kick can be read and moves: a fault
-            moved = [i for i, v in enumerate(kick) if v is not None and abs(v - float(np.median(known))) > limit_ms / 2]
-            return Second(False, round(spread(known), 2), f"the kick moves {spread(known):.0f} ms against the grid by its single attacks "
-                          f"({_bars(windows, moved)}).")
-        if len(known) >= need and all(kick[i] is not None for i in apart):
+        said = _kick_moved(windows, kick, limit_ms)
+        if said is not None and not said.passed:                             # where the kick can be read and moves: a fault
+            return said
+        if said is not None and all(kick[i] is not None for i in apart):
             early, late = min(offsets, key=offsets.__getitem__), max(offsets, key=offsets.__getitem__)
             return Second(True, round(spread(known), 2), f"hats early over a steady kick, {offsets[late] - offsets[early]:.0f} ms, in "
                           f"{_bars(windows, [early])} against {_bars(windows, [late])}: the kick keeps its place within "
