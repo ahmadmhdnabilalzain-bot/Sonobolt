@@ -269,14 +269,21 @@ def _doubling(said: _Said, table, hook_takes: list) -> None:
     said.chose("hook doubling", "style", f"{sound}: the first the style lists; nothing chooses among them", [name])
 
 
-def _something_leads(said: _Said, material, plan: dict, score: dict) -> None:
+def _wanted(material, table) -> dict:
+    """The style file's instruments for a tune (a song known to be Arabic takes its ``arabic`` ones) and its register."""
+    arabic = styles.song_facts(material).get("arabic")
+    names = (arabic and table.hook.get("arabic")) or table.hook.get("recorded") or table.hook.get("sounds", [])
+    return {"sounds": list(names), "octave": list(table.hook.get("octave") or (-2, 2))}
+
+
+def _something_leads(said: _Said, material, table, plan: dict, score: dict) -> None:
     """``hook_part`` fills every drop and hook section that has no hook. The song under the singer is not a hook, and a
     verse sung over a drop does not lead it, so neither is shown to it as one."""
     sections = [{k: v for k, v in s.items() if not (k == "voice" and s["kind"] == "drop" and v in ("verses", "more"))}
                 for s in plan["sections"]]
     view = {**score, "tracks": [t for t in said.tracks if t.get("role") != "song"]}
     had = len(view["tracks"])
-    lines = hook_part.write(material, {**plan, "sections": sections}, view)
+    lines = hook_part.write(material, {**plan, "sections": sections}, view, _wanted(material, table))
     said.tracks += view["tracks"][had:]
     for what, why, names in lines:
         if names:
@@ -308,34 +315,6 @@ def _refused(said: _Said, material, score: dict, name: str) -> None:
         said.tracks[:] = [t for t in said.tracks if t["name"] != name]
         said.choices[:] = [c for c in said.choices if c["tracks"] != [name]]
         said.gap(name, "style_rules", f"refused by style_rules: {wrong[0]}")
-
-
-def _drop_lead(said: _Said, material, table, plan: dict) -> None:
-    """Where a section that is to be led has no take of the song's playing, the style's next way: the tune that was read, on a
-    recorded instrument (its rules' ``drop_lead``; a song known to be Arabic takes the style's ``arabic`` instruments)."""
-    if "real instrument on the tune" not in (table.rules or {}).get("drop_lead", []):
-        return
-    led = [(p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)) for t in said.tracks if t.get("role") == "lead"
-           for p in t["play"] if "take" in p]
-    bare = [s for s in plan["sections"] if (s["kind"] == "drop" or "lead" in s["plays"])
-            and not any(a < s["to"] and b > s["from"] for a, b in led)]
-    if not bare:
-        return
-    name = next((n for n in ("riff", "hook") if n in material.tunes and getattr(material.tunes[n], "part", "voice") != "voice"), None)
-    if name is None:
-        said.gap("drop lead", "material", "no recording of a played tune stands and none was read: the singer leads")
-        return
-    arabic = styles.song_facts(material).get("arabic")
-    names = (arabic and table.hook.get("arabic")) or table.hook.get("recorded") or table.hook["sounds"]
-    known = sound_registry.sounds()
-    sound = next((x for x in names if x in known and known[x].ready()), None)
-    if sound is None:
-        said.gap("drop lead", "style", f"none of {', '.join(names)} can be played here")
-        return
-    octave = 2 if getattr(material.tunes[name], "part", "") == "bass" else 0
-    track = said.add({"name": f"{name} on an instrument", "sound": sound, "role": "lead",
-                      "play": [{"tune": name, "octave": octave, "from": s["from"], "to": s["to"]} for s in bare]})
-    said.chose("drop lead", "style", f"{sound} plays the song's {name} where no recording of it stands", [track])
 
 
 def _pad_under(said: _Said, material, table, plan: dict, chords: list) -> None:
@@ -523,7 +502,6 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _comps(said, table, plan, score["chords"])
     _builds(said, material, plan, score, played, offers or OFFERS, seed)
 
-    _drop_lead(said, material, table, plan)
     _pad_under(said, material, table, plan, score["chords"])
 
     turns = pattern_tools.section_turns(sections, heard, style, drums["fill_seed"], voice_tracks=["voice"] if voice else None)
@@ -534,10 +512,10 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes)
-    _something_leads(said, material, plan, score)
+    _something_leads(said, material, table, plan, score)
     _voice_sends(said, table)
     _playable(said)
-    for name in ("hook doubling", "pad under him", "riff on an instrument", "hook on an instrument", "sung hook again"):
+    for name in ("hook doubling", "pad under him", "hook on an instrument", "sung hook again"):
         _refused(said, material, score, name)
     _balance_levels(said, material, score)
     (mix or MIX)(said, material, score)

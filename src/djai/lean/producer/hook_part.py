@@ -70,13 +70,24 @@ def _wants_the_hook(section: dict) -> bool:
             or any("recorded instrument" in line for line in section.get("instead", [])))
 
 
-def _instrument(material, score: dict) -> tuple[str, dict, int]:
-    """``(sound, the track's values, octave)``: ``instrument_fit``'s first, else the first the style lists that is here."""
-    if found := instrument_fit.best(material):
-        return found[0]["sound"], found[0]["values"], found[0]["octave"]
+def _instrument(material, score: dict, wanted: dict | None = None) -> tuple[str, dict, int]:
+    """``(sound, the track's values, octave)``. ``instrument_fit``'s first; where the style's own list is given (``wanted``:
+    ``sounds``, ``octave`` the register it allows), the fit's first that is on it, else its first ready sound, and the
+    octave held inside the register. Where neither answers: the first ready sound the style file lists."""
+    known = sound_registry.sounds()
+    found = instrument_fit.best(material, most=len(known)) if wanted else instrument_fit.best(material)
+    low, high = (wanted or {}).get("octave") or (-2, 2)
+    held = lambda octave: min(max(octave, low), high)
+    if wanted:
+        for row in found:
+            if row["sound"] in wanted["sounds"]:
+                return row["sound"], row["values"], held(row["octave"])
+        if name := next((n for n in wanted["sounds"] if n in known and known[n].ready()), None):
+            return name, {}, held(0)
+    if found:
+        return found[0]["sound"], found[0]["values"], held(found[0]["octave"])
     table = styles.style(score["style"], score.get("variant"))
     names = (instrument_fit.arabic(material) and table.hook.get("arabic")) or table.hook.get("recorded") or table.hook.get("sounds", [])
-    known = sound_registry.sounds()
     return next((n for n in names if n in known and known[n].ready()), scores.USUAL_NOTES["lead"]), {}, 0
 
 
@@ -113,15 +124,16 @@ def _add(score: dict, track: dict) -> str:
     return name
 
 
-def write(material, plan: dict, score: dict) -> list[tuple[str, str, list[str]]]:
-    """Fills every hole of a drop or hook section; ``[(what, why, [track names])]``, one line a section that had one."""
+def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list[tuple[str, str, list[str]]]:
+    """Fills every hole of a drop or hook section; ``[(what, why, [track names])]``, one line a section that had one.
+    ``wanted``: the style's instruments and register, as ``_instrument`` takes them."""
     melody, not_sure = _melody(score), surely(material)
     bare = [(s, holes) for s in plan["sections"] if _wants_the_hook(s) and (holes := _holes(s, melody))]
     if not bare:
         return []
     said, plays, voice = [], {}, None if not not_sure else _voice(material)
     if not not_sure:
-        sound, values, octave = _instrument(material, score)
+        sound, values, octave = _instrument(material, score, wanted)
     for section, holes in bare:
         what = f"hook part {section['name']}"
         bars = ", ".join(f"{_bar(a)}-{_bar(b)}" for a, b in holes)

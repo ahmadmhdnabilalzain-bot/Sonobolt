@@ -3,7 +3,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from djai.lean.producer import hook_part, instrument_fit, tunes
+from djai.lean.producer import hook_part, instrument_fit, sound_registry, tunes
 
 FIGURE = {"state": "sure", "part": "melody", "bars": 2, "where": [9, 13], "take": [9, 11], "alike": 0.9, "agree": 0.9}
 RIFF = tunes.Tune({"bars": 2, "from": 9, "notes": [[1, 1, 4, "D4"], [1, 9, 4, "F4"], [2, 1, 8, "A4"]], "part": "melody"})
@@ -32,8 +32,8 @@ def take(name, part, role, a, b, at):
 
 @pytest.fixture(autouse=True)
 def fit(monkeypatch):
-    monkeypatch.setattr(instrument_fit, "best", lambda material: [{"sound": "zither.qanun", "values": {"loose": 0.0}, "octave": 1,
-                                                                   "reason": "plucked"}])
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [{"sound": "zither.qanun", "values": {"loose": 0.0},
+                                                                           "octave": 1, "reason": "plucked"}])
 
 
 def test_a_drop_with_no_recording_gets_the_songs_own_notes_on_the_instrument():
@@ -87,3 +87,35 @@ def test_a_voice_that_holds_old_drums_is_not_offered():
 def test_a_gap_of_under_a_bar_before_a_drop_is_left_as_it_is():
     made = score(take("hook", "melody", "lead", 9, 16.5, 17))                      # half a beat of air at the end
     assert hook_part.write(song(), plan(("drop", 17, 25, "none")), made) == []
+
+
+def fits(monkeypatch, *rows):
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [
+        {"sound": sound, "values": {"loose": 0.1}, "octave": octave, "reason": "fits"} for sound, octave in rows])
+
+
+def written(wanted):
+    made = score()
+    hook_part.write(song(), plan(("drop", 17, 25, "none")), made, wanted)
+    track = made["tracks"][-1]
+    return track["sound"], track["play"][0]["octave"], track.get("values")
+
+
+def test_the_style_s_list_picks_among_what_fits_the_song(monkeypatch):
+    fits(monkeypatch, ("strings.violin", 1), ("zither.qanun", 1))
+    assert written({"sounds": ["zither.qanun"], "octave": [0, 1]}) == ("zither.qanun", 1, {"loose": 0.1})
+    assert written(None)[0] == "strings.violin"
+
+
+def test_the_style_s_first_ready_sound_where_the_fit_names_none_of_them(monkeypatch):
+    fits(monkeypatch, ("strings.violin", 1))
+    for sound in sound_registry.sounds().values():
+        monkeypatch.setattr(type(sound), "ready", lambda self: True, raising=False)
+    assert written({"sounds": ["no.such", "mallet.kalimba"], "octave": [0, 1]}) == ("mallet.kalimba", 0, None)
+
+
+def test_the_register_is_held_inside_the_style_s_range(monkeypatch):
+    fits(monkeypatch, ("zither.qanun", 2))
+    assert written({"sounds": ["zither.qanun"], "octave": [0, 1]})[1] == 1
+    fits(monkeypatch, ("zither.qanun", -1))
+    assert written({"sounds": ["zither.qanun"], "octave": [0, 1]})[1] == 0

@@ -285,23 +285,38 @@ def recorded(monkeypatch):
     monkeypatch.setattr(sound_registry, "sounds", lambda: here)
 
 
-def test_a_drop_with_no_recording_of_the_riff_plays_it_on_a_recorded_instrument(recorded):
-    got = drafted("afro_house", unclean())
+def figured(material):
+    """The same song with its instrument figure surely read."""
+    material.figure = {"part": "melody", "state": "sure", "agree": 1.0}
+    return material
+
+
+def test_a_drop_with_no_recording_of_the_riff_plays_it_on_the_style_s_recorded_instrument(recorded, monkeypatch):
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [])
+    got = drafted("afro_house", figured(unclean()))
     score = got["score"]
-    lead = track(score, "riff on an instrument")
-    assert lead["role"] == "lead" and lead["sound"] in styles.style("afro_house").hook["recorded"]
-    drops = {(s["from"], s["to"]) for s in score["sections"] if s["kind"] == "drop"}
-    assert drops <= {(p["from"], p["to"]) for p in lead["play"]} and {p["tune"] for p in lead["play"]} == {"riff"}
-    assert any(c["what"] == "drop lead" and "riff on an instrument" in c["tracks"] for c in got["choices"])
+    lead = track(score, "hook on an instrument")
+    assert lead["role"] == "lead" and lead["sound"] == styles.style("afro_house").hook["recorded"][0]
+    drops = [s for s in score["sections"] if s["kind"] == "drop"]
+    assert all(any(p["from"] < s["to"] and p["to"] > s["from"] for p in lead["play"]) for s in drops)
+    assert any(c["tool"] == "hook_part" and "hook on an instrument" in c["tracks"] for c in got["choices"])
+    assert track(score, "riff on an instrument") is None
 
 
-def test_an_arabic_song_gets_the_qanun(recorded):
-    lead = track(drafted("afro_house", unclean(maqam={"name": "bayati"}))["score"], "riff on an instrument")
-    assert lead["sound"] == "zither.qanun"
+def test_an_arabic_song_gets_the_style_s_arabic_instrument(recorded, monkeypatch):
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [])
+    material = figured(unclean(maqam={"name": "bayati"}))
+    lead = track(drafted("afro_house", material)["score"], "hook on an instrument")
+    assert lead["sound"] == styles.style("afro_house").hook["arabic"][0]
 
 
-def test_the_recording_leads_where_there_is_one(recorded):
-    assert track(drafted("afro_house")["score"], "riff on an instrument") is None
+def test_the_recording_leads_where_there_is_one(recorded, monkeypatch):
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [])
+    score = drafted("afro_house", figured(song()))["score"]
+    taken = [(p["at"], p["at"] + p["take"][1] - p["take"][0]) for t in score["tracks"] if t.get("role") == "lead"
+             for p in t["play"] if "take" in p]
+    made = track(score, "hook on an instrument")
+    assert taken and not any(p["from"] < b - 1e-6 and p["to"] > a + 1e-6 for p in (made["play"] if made else []) for a, b in taken)
 
 
 def test_where_no_take_lies_under_the_singer_a_pad_holds_the_songs_chords(recorded):
