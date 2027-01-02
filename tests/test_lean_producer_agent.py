@@ -331,7 +331,7 @@ def test_the_size_of_every_block_is_stated():
     blocks = brief.blocks("remix it", Song(), protocol=agent.protocol())
     rows = brief.sizes(blocks)
     assert [r[0] for r in rows] == [n for n, _ in blocks]
-    assert sum(r[2] for r in rows) == sum(brief.tokens(t) for _, t in blocks) and brief.tokens("abcdefg" * 100) == 200
+    assert sum(r[2] for r in rows) == sum(brief.tokens(t) for _, t in blocks) and brief.tokens("abcdefg" * 100) == 350
 
 
 def test_knowledge_is_more_at_the_planning_turn_than_while_revising(monkeypatch):
@@ -800,9 +800,9 @@ def test_the_thinking_and_the_ears_together_never_pass_the_total(command, tmp_pa
 
 def test_a_call_near_the_cap_is_let_write_only_as_much_as_is_left(command):
     ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=Client())
-    before, question = "b" * 70_000, "q" * 35_000                              # 20,000 and 10,000 tokens
+    before, question = "b" * 40_000, "q" * 20_000                              # 20,000 and 10,000 tokens
     assert ask.afford(before, question, 10.0) and ask.max_tokens == command.MAX_TOKENS
-    worst_in = (20_000 * 2 + 10_000) * 3.5 / 3 * 4 / 1e6
+    worst_in = (20_000 * 2 + 10_000) * 2.0 / 1.7 * 4 / 1e6
     assert ask.afford(before, question, worst_in + 0.30) and ask.max_tokens == pytest.approx(15_000, abs=2)
     assert not ask.afford(before, question, worst_in + 0.20)                   # under the least a score takes
 

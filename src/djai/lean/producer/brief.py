@@ -7,8 +7,8 @@ song, what was heard in it, how the styles fit it, an example score in the fitti
 ``knowledge_text(...)`` gives the pool's entries of stage ``remix``: the many for planning are a block of the brief, cached
 with it; a question adds only what bears on the findings of the last score and was not among them.
 
-``sizes(blocks)`` states how large each block is. ``tokens`` is an estimate (characters / 3.5, every non-Latin character one
-token), not a tokenizer: the true count is what the model's door reports after a call.
+``sizes(blocks)`` states how large each block is. ``tokens`` is an estimate (characters / ``CHARS_A_TOKEN``, every non-Latin
+character one token), not a tokenizer: the true count is what the model's door reports after a call.
 
 A neighbour's part that is not in the checkout is said to be missing in its block; it is never made up.
 """
@@ -23,7 +23,8 @@ from ..booth import fx_registry
 from . import score, sound_registry, working_order
 
 PLANNING_ENTRIES, REVISING_ENTRIES = 60, 12
-MOST_TOKENS = 80_000                                # of the cached part: over this, ``plan`` says so
+CHARS_A_TOKEN = 2.0          # measured on the first paid run (song 66): brief 2.04, questions 1.97 (much of it is JSON)
+MOST_TOKENS = 170_000                               # of the cached part: over this, ``plan`` says so
 FULL_STYLES, SHORT_STYLE = 2, 220                  # of the styles that fit the song best, whole; of each other, this much
 POOL_STYLES = {"club": ("edm",), "afro_house": ("house", "afro house"), "reggaeton": ("moombahton",)}   # the pool's names, where they differ
 
@@ -194,7 +195,7 @@ def text(found: list[tuple[str, str]]) -> str:
 def tokens(body: str) -> int:
     """An estimate: see the module."""
     other = sum(ord(c) > 0x24F for c in body)
-    return round((len(body) - other) / 3.5) + other
+    return round((len(body) - other) / CHARS_A_TOKEN) + other
 
 
 def sizes(found: list[tuple[str, str]]) -> list[tuple[str, int, int]]:
