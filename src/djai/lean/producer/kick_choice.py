@@ -248,8 +248,16 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
     first = min(float(p["from"]) for p in line["play"])
     until = min(max(float(p["to"]) for p in line["play"]), first + 8)
     plays = [{**p, "to": min(float(p["to"]), until)} if "to" in p else p for p in line["play"] if float(p["from"]) < until]
-    bass = {**{k: v for k, v in line.items() if k != "level"}, "play": plays,             # with the level it is about to be given
-            "name": line.get("name") if line.get("name") not in (None, by) else "bass", "level": got["bass_level"]}
+    # the level it is about to be given (a line the writer wrote keeps its own), with what its "level" moves add in those
+    # bars; the moves themselves are at bars the short score below does not have
+    from . import bass_line
+
+    points = (line.get("moves") or {}).get("level") or []
+    then = [p for p in points if float(p[0]) <= first][-1:] or points[:1]
+    moved = max((float(p[1]) for p in [*then, *(p for p in points if first < float(p[0]) < until)]), default=0.0)
+    own = float(line.get("level", 0)) if line.get("name") in bass_line.OWN else got["bass_level"]
+    bass = {**{k: v for k, v in line.items() if k not in ("level", "moves")}, "play": plays,
+            "name": line.get("name") if line.get("name") not in (None, by) else "bass", "level": min(max(own + moved, -40), 12)}
     kick = {"name": by, "sound": got["sound"], "values": got["values"], "level": got["level"],
             "play": [{"pattern": "x...x...x...x...", "from": first, "to": until}]}
     bars = max(16, int(np.ceil(until - 1)))
