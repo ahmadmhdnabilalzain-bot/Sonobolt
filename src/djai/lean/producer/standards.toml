@@ -15,8 +15,12 @@ tolerance_db = 3.0      # outside the releases' 10th to 90th percentile by more 
 sure = "medium"
 recordings = 243
 how = "producer/passage.py on each drop of the mix: third octaves against the passage's power"
-ours = "the 3 dB of room; one range for all styles"
+ours = "the 3 dB of room; one range for all styles but the top at 50 and 63 Hz of the dance styles"
 source = "releases-measured.json, p10 to p90 of 243 recordings, plus 3 dB"
+# the 243 are mostly pop: seven released club remixes, 68 loud 8 bar blocks (within 2 dB of each file's loudest), hold up to -4.1 dB
+# at 50 Hz and -2.8 dB at 63 Hz (producer/passage.py, read by the lead, 2 January 2027). Seven files: thin evidence.
+dance_styles = ["club", "house", "afro_house", "future_rave", "amapiano"]
+dance_high_db = [-4.1, -2.8]      # at passage.CENTRES[0] and [1], 50 and 63 Hz: the edge itself, no room added
 
 [[standard]]
 id = "slope"

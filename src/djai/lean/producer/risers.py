@@ -14,6 +14,9 @@
 
 ``key`` ("A minor", "F# major") tunes the tones to its root; without one they sit on A. ``cents`` shifts them off A440.
 
+Mono: each side is the same sound with a small part of its own (``OWN``), so that adding the sides loses under 1 dB in any
+third octave. An "fx" has no width setting: what a sound lost there could not be mended later.
+
 Limits: synthetic; how they sound has not been judged. A crash and an impact die away by themselves within a long ``seconds``.
 """
 from __future__ import annotations
@@ -25,6 +28,7 @@ from scipy.signal import istft, stft
 
 from .sounds_drums import CEILING, PEAK, SNARES, _drive, _end, _env, _filter, _modes, _noise, _rng, _snare
 
+OWN = 0.35                 # the part of each side's noise that is its own, against what both share: the width
 KINDS = ("riser", "snare_roll", "downlifter", "impact", "crash", "reverse", "silence")
 _ENDS_ON_IT = ("riser", "snare_roll", "reverse")
 
@@ -48,6 +52,12 @@ def _root(key: str | None, lowest: int, cents: float) -> float:
 
 def _db(x):
     return 10 ** (np.asarray(x) / 20)
+
+
+def _sides(make) -> list[np.ndarray]:
+    """Two sides of a noise: what ``make()`` gives first is in both, and each adds a little of its own."""
+    shared = make()
+    return [shared + OWN * make() for _ in range(2)]
 
 
 def _swept_noise(rng, n, rate, top, bottom, ring=2.0):
@@ -80,12 +90,9 @@ def _sweep(n, rate, rng, up, level_db, root):
     """Noise and tone along ``up`` (share of the climb, 0 to 1, as a function of the share of time gone)."""
     share = np.arange(n) / n
     place = up(share)
-    out = []
-    for detune in (-7, 7):
-        noise = _swept_noise(rng, n, rate, lambda s: 350 * (17000 / 350) ** up(s), lambda s: 120 + 700 * up(s) ** 2)
-        tone = _swept_tone(root * 2 ** (2 * place + detune * place / 1200), place, rate)
-        out.append(noise + 0.45 * tone)
-    return np.stack(out, axis=1) * _db(level_db(share))[:, None]
+    tone = _swept_tone(root * 2 ** (2 * place), place, rate)                  # one tone for both: two detuned ones cancel in mono
+    noise = _sides(lambda: _swept_noise(rng, n, rate, lambda s: 350 * (17000 / 350) ** up(s), lambda s: 120 + 700 * up(s) ** 2))
+    return np.stack([x + 0.45 * tone for x in noise], axis=1) * _db(level_db(share))[:, None]
 
 
 def _riser(n, bpm, rate, key, cents, rng):
@@ -141,7 +148,7 @@ def _impact(n, bpm, rate, key, cents, rng):
     crack = _noise(rng, t, rate, 180, 9000) * _env(t, 0.045, 0.0003) * 1.1
     mid = 0.85 * sub + boom + crack
     fall = _env(t, max(0.08, seconds / 5), 0.012)
-    tail = [_swept_noise(rng, n, rate, lambda s: 7000 * (250 / 7000) ** s, lambda s: 160 + 0 * s, 0.5) * fall * 0.18 for _ in range(2)]
+    tail = [x * fall * 0.18 for x in _sides(lambda: _swept_noise(rng, n, rate, lambda s: 7000 * (250 / 7000) ** s, lambda s: 160 + 0 * s, 0.5))]
     return _end(np.stack([mid + tail[0], mid + tail[1]], axis=1), rate, min(0.08, 0.15 * seconds))
 
 
@@ -156,7 +163,7 @@ def _cymbal(n, rate, key, cents, rng, tau):
         partials += [(root * m, 0.3, tau * 0.7) for m in (1, 1.5, 2, 3, 4)]
     metal = _filter(_modes(t, rate, partials) / 22, rate, low=900)
     fall = _env(t, tau, 0.0015)
-    return np.stack([metal + _noise(rng, t, rate, 3000, 16000) * fall for _ in range(2)], axis=1)
+    return np.stack([metal + x * fall for x in _sides(lambda: _noise(rng, t, rate, 3000, 16000))], axis=1)
 
 
 def _crash(n, bpm, rate, key, cents, rng):
@@ -173,7 +180,7 @@ def _reverse(n, bpm, rate, key, cents, rng):
     swell = np.exp(-back / max(0.1, seconds / 4))
     root = _root(key, 57, cents)
     chord = _modes(t, rate, [(root * m, amp, np.inf) for m, amp in ((1, 0.5), (1.5, 0.3), (2, 0.25), (3, 0.12))])
-    noise = [_swept_noise(rng, n, rate, lambda s: 600 * (15000 / 600) ** s, lambda s: 200 + 500 * s) for _ in range(2)]
+    noise = _sides(lambda: _swept_noise(rng, n, rate, lambda s: 600 * (15000 / 600) ** s, lambda s: 200 + 500 * s))
     y += np.stack([(0.25 * noise[0] + 0.35 * chord) * swell, (0.25 * noise[1] + 0.35 * chord) * swell], axis=1)
     y *= np.minimum(1.0, t / min(0.05, 0.1 * seconds))[:, None]
     return _end(y, rate, 0.003)

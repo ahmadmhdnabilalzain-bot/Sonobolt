@@ -238,3 +238,35 @@ On 2 January all 33 style files on the builders' branches passed.
 - Not built: a look-ahead-free streaming form of the strips, a tape wow, a multiband master. Nothing asked for them.
 - The master measures the whole part it is given: a render of a few bars should get the whole remix's `report["gain_db"]`
   as `fixed_gain_db`.
+
+## Time (the lead's job after the devices): measured, 2 January
+
+Song 66, the craft builder's club draft written out (73 tracks, 148 bars), 4 cores, cold caches, train 3:
+
+| Stage | Before | After |
+| --- | --- | --- |
+| `draft` (craft branch) | 469 s | 194 s, same score (hash) |
+| first render | 445 s | 366 s, same mix (hash) |
+| the same render again (every track cached) | 170 s | 107 s |
+| `engineer.mend` (6 of the 8 renders above and below) | 1,377 s (23 min) | 996 s (16.6 min), same mixes and score (hashes). **The aim of 15 min is not met** |
+
+(996 s was measured without the memory commit `859325d6`: train 3 lacks the fade change it stands on. With it: not timed.)
+
+- **`voice.hush` was 381 of draft's 469 s:** the silence map of the whole voice, made again at every take. Read once now
+  (`voice.quiet_of`), with the cut points and `words.json`.
+- **The master chain** ran 8 times a render (the level loop) and redid its work before the gain each time. It keeps it
+  for the same part, and reads what is independent side by side.
+- **Filters and reverb in pieces** (`devices_moves`, `devices_space`): on an 85 MB part, highpass 1,856 -> 221 MB, reverb
+  1,286 -> 209 MB, level 508 -> 106 MB; within -100 dB of the whole-part working (`tests/test_lean_producer_devices_memory.py`).
+- **Song 99** (144 bars, 83 tracks, the render builder's `c3803ddd` with and without these commits): cold render 800 and 795
+  -> 691 and 716 s; largest difference in the whole mix -163 dBFS; peak of the run 3.74 -> 3.88 GB (it is in the mix
+  stage). One track built alone: the reverb-heavy ones 1.12 -> 0.66 and 0.93 -> 0.59 GB; the largest left is the singer's
+  take, 1.34 GB (its strip's eq and compressor take 0.35 and 0.42 GB over a 0.07 GB part).
+- **Not done, and what is not possible here:** the cold render still uses 2 workers on a long remix (`render._side`, the
+  render builder's memory cap); the send returns of different kinds could run side by side (`render_mix`); `standards.measure`
+  takes about 17 s a round (the checks builder's). The engineer makes one whole-song render a round: a round that changes
+  one track still redoes buses and master, and skipping that would change samples.
+- **The singer's dip** in the music now releases in 180 ms (was 200; the lead's ask, `187ef3a2`). The "pumping" row it was
+  to be held against is not in the repository; not run.
+- **Train 4 (`2d24ec3a`) has 176 failing tests** with or without these commits: `amapiano.toml` holds a `softer` key under
+  `[drum_bus]` that nothing reads, so the style does not load. With that line out, 175 pass (the other: a balafon pitch).

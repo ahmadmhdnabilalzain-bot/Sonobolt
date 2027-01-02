@@ -70,8 +70,8 @@ read riff; where none under the singer, a pad on the song's chords. Before = the
 | gate: lead over drums | +1 dB (pass) | +8, +7 dB | -1 dB (fault) | +6, +5 dB |
 | gate: peak over average | 8.39 (remark) | 12.16 | 9.36 | 10.83 |
 | gate: attack / loudest 8 bars | 7.1 dB / -10.0 | 6.8, 7.0 / -10.8 | 5.1 dB / -10.5 | 6.0 / -9.2 |
-| check faults | flam, tone, peaks, motif | none | old drums, pitch clash, tone | flam |
-| standards out | peaks, attack lost, lead, verse | verse 4.39 (1 to 4); drops -11.34 LUFS (warning) | attack lost, lead, verse, 63 Hz | drop over build 1.93 (3); voice under music -0.04 dB; 63 Hz +0.02 dB |
+| check faults | flam, tone, peaks, motif | none | old drums, pitch clash, tone | flam | beat steadiness; ghost hits loose |
+| standards out | peaks, attack lost, lead, verse | verse 4.39 (1 to 4); drops -11.34 LUFS (warning) | attack lost, lead, verse, 63 Hz | drop over build 1.93 (3); voice under music -0.04 dB; 63 Hz +0.02 dB | build 2 in mono, later drop |
 | room before the kick, all / 120-2000 / under 120 | -1.24 / +0.40 / -2.92 | -1.54 / -0.16 / -4.21 | -0.28 / +0.82 / -1.69 | -0.52 / +0.33 / -3.40 |
 | the riff | | its own recording (bars 46-50) in every drop | | the qanun, 90 % of its notes in place |
 | hook check | | ok, 7 times | | ok, 8 times |
@@ -91,20 +91,21 @@ levels.
 The draft (`draft.draft`, `afro_house`) and `engineer.mend`, no hand-set value. Run on this branch at b1ad0e8e merged with
 the other builders' heads of about 01:50 UTC. Nothing was listened to.
 
-| | 99 | 100 |
-|---|---|---|
-| loudest 8 bars, LUFS | -8.9 | -10.1 |
-| peak over average, dB | 10.3 | 10.4 |
-| attack, dB | 7.4 / 7.2 | 4.6 / 4.8 (fault) |
-| before each kick: all, 120-2000, under 120 Hz | -1.35, 0.12, -2.93 | 0.31, 0.82, -0.35 |
-| gate | 0 faults | 1 fault (attack) |
-| checks: ok, unsure, not measured, fault | 43, 14, 3, 2 | 44, 12, 3, 3 |
-| check faults | singer +2.4 dB over drums in drop 2; old drums in one take | flam at bar 9; tone; old drums in one take |
-| standards out | drop over build, later drop, lead over drums | lead over drums, drop over build, loudness (warning), tone, later drop |
-| largest loudness step between bars in a drop, dB | 2.3 | 3.9 |
-| tune check | 68% of 397 notes (unsure) | 84% of 288 notes |
-| hook heard | 11 times | 10 times |
+| | 99 | 100 | 66 |
+|---|---|---|---|
+| loudest 8 bars, LUFS | -8.9 | -10.1 | -10.1 |
+| peak over average, dB | 10.3 | 10.4 | 11.0 |
+| attack, dB | 7.4 / 7.2 | 4.6 / 4.8 (fault) | 5.5 / 7.8 |
+| before each kick: all, 120-2000, under 120 Hz | -1.35, 0.12, -2.93 | 0.31, 0.82, -0.35 | -0.63, 0.13, -2.99 |
+| gate | 0 faults | 1 fault (attack) | 0 faults |
+| checks: ok, unsure, not measured, fault | 43, 14, 3, 2 | 44, 12, 3, 3 | 46, 11, 3, 2 |
+| check faults | singer +2.4 dB over drums in drop 2; old drums in one take | flam at bar 9; tone; old drums in one take | beat steadiness; ghost hits loose |
+| standards out | drop over build, later drop, lead over drums | lead over drums, drop over build, loudness (warning), tone, later drop | build 2 in mono, later drop |
+| largest loudness step between bars in a drop, dB | 2.3 | 3.9 | 3.8 |
+| tune check | 68% of 397 notes (unsure) | 84% of 288 notes | 83% of 501 notes |
+| hook heard | 11 times | 10 times | 13 times |
 
+- 99's "old drums" is a false alarm (material: the drum stem is silent there). 66 was run after 99 and 100 on the same code.
 - 100's bar steps: drums and bass run through; the voice chop comes every other bar and the mend had raised it 7.6 dB.
   Production changed its lead level for this (a1a7270a); not run again here.
 - In both, the qanun plays a figure under `riff` that is not the sung tune; the lead has since ordered one fallback
