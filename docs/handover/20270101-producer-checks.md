@@ -158,6 +158,20 @@ Open: the refusing limits that a release does not pass are `build` (1 of 18 drop
 `peaks` (two releases at 8.9) and the mix rows taken together. `old_drums`, `singer`, `hook` and the energy lines read the owner's
 rules with limits of our own, so they only warn.
 
+## Old drums: one reading (2 January 2027)
+
+`old_drums` and `old_drums_quiet` call `take_clean.take_drums` (the material's reading): every take of the score against the song's
+drum part at the song's own tempo, through the track's high-pass, else raw and 170 Hz. The stretched audio of a remix read 0. Three
+renders, before and after:
+
+| Song and render | before (rendered audio) | after | Where |
+|---|---|---|---|
+| 66, craft's version 12A | 0 % (quiet 4 %) | 2 % in three takes, a warning (quiet 17 %) | the melody under the singer |
+| 99, house remix | 0 % | 3 % | one take of the music, song bars 5 to 13 |
+| 100, amapiano remix with 16-bar builds | 0 % | 3 % in four takes | the song's hook, song bars 45 to 61 |
+
+The figures of 99 and 100 are over the material's limit of 2 %. That limit is ours, so in a remix they warn and refuse nothing.
+
 ## How it was measured
 Numbers below are from 1 January 2027, on a 4-core session container.
 
