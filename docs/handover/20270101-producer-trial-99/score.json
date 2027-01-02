@@ -1026,8 +1026,8 @@
    ]
   },
   {
-   "name": "riq",
-   "sound": "perc.riq_jingle",
+   "name": "jingles",
+   "sound": "perc.jingles",
    "pan": 0.35,
    "level": -3,
    "play": [
@@ -4669,7 +4669,7 @@
     "darbuka doum",
     "darbuka tek",
     "hand claps",
-    "riq",
+    "jingles",
     "shaker"
    ],
    "strip": [

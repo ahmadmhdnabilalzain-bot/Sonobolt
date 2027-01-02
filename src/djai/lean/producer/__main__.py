@@ -23,12 +23,13 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 from types import SimpleNamespace
 
 from ..structure.dj_doors import USD_PER_M
-from . import agent, brief, packs
+from . import agent, brief, packs, sound_registry
 
 MODEL, VIA, PRICES, KEY = "DJAI_PRODUCER_MODEL", "DJAI_PRODUCER_VIA", "DJAI_PRODUCER_USD_PER_M", "ANTHROPIC_API_KEY"
 TASK = "Make a total remix of this song with more energy than the original. It must be recognised at once."
@@ -135,6 +136,12 @@ def estimate(cached: int, planning: int, revising: int, prices: tuple[float, flo
     return rows
 
 
+# where the two prices come from, said with every estimate: the built-in pair was read off the maker's page (it carries no date
+# of its own); cache reads stand there at a twentieth of the input price, so a tenth here errs on the dear side
+SOURCED = ("the list price on https://platform.claude.com/docs/en/about-claude/pricing, read 1 January 2027 (there, cache reads "
+           "cost a twentieth of the input price, not the tenth counted here: the estimate is a few cents high)")
+
+
 def money(rows: list[dict], prices: tuple[float, float]) -> str:
     said = "; ".join(f"{name}: {per_token:g} characters a token, {written:,} tokens written a call" for name, (per_token, written) in LEVELS.items())
     return "\n".join([
@@ -142,7 +149,10 @@ def money(rows: list[dict], prices: tuple[float, float]) -> str:
         *(f"  {r['calls']} calls: low {r['low']:.2f}, usual {r['usual']:.2f}, high {r['high']:.2f}; caching saves {r['saved']:.2f}" for r in rows),
         f"  assumed, ${prices[0]:g} in and ${prices[1]:g} out a million tokens, a one-hour cache (writing it twice the price, reading it a tenth), "
         f"{said}.", "  Sizes are estimated from characters, not counted by the model. What is written, thinking included, is the largest "
-        "term and is not measured: a real remix will say."])
+        "term and is not measured: a real remix will say.",
+        f"  The two prices: {'those given in ' + PRICES if os.environ.get(PRICES, '').strip() else SOURCED}.",
+        *(f"TOTAL THINKING for one remix: about ${r['usual']:.2f} (5 calls; ${r['low']:.2f} to ${r['high']:.2f}). Listening is extra."
+          for r in rows if r["calls"] == 5)])
 
 
 def _ears(out: Path, ears_cap: float):
@@ -191,6 +201,70 @@ def _outside_the_checkout(out: Path) -> None:
     root = Path(__file__).resolve().parents[4]
     if (root / ".git").exists() and out.resolve().is_relative_to(root):
         raise ValueError(f"--out {out} lies inside the checkout, which is public: it would hold lyrics and audio")
+
+
+# what a booth folder holds for the producer: its sheet, the sung words, and the parts of the song
+SONG_FILES = ("song.json", "words.json", "mix.npy", "drums.npy", "bass.npy", "vocals.npy", "other.npy", "instrumental.npy",
+              "beat_bass.npy")
+BUILD = "python -m djai.lean.booth.deck RECORDING STEMS OUT NO"
+
+
+def _studio_missing(folder: Path | None, style: str) -> list[str]:
+    """The synthesizer and the recordings the style needs that are not on this machine, with what brings them."""
+    out = []
+    if why := agent.surge_missing():
+        out.append(why)
+    names = [style]
+    if style == "any":
+        if not folder or not (styles := brief.optional("styles")):           # which styles it needs is read from the song
+            return out
+        try:
+            names = [name for name, _, _ in styles.fits(agent.load(folder))][:brief.FULL_STYLES]
+        except Exception as exc:  # noqa: BLE001 - a folder that cannot be read is the thing missing
+            return [*out, f"the song folder {folder} cannot be read ({type(exc).__name__}: {exc}): build it again with {BUILD}"]
+    examples, credits, known = brief.optional("examples"), brief.optional("credits"), sound_registry.sounds()
+    wanted = {n for n in known if n.startswith(tuple(f"kit.{name}_" for name in names))}
+    for name in names:
+        if examples and name in examples.names():
+            wanted |= {t.get("sound") for t in examples.example(name).get("tracks", [])}
+    away = sorted(n for n in wanted if n in known and not known[n].ready())
+    if needed := sorted({pack.name for n in away for pack, _ in (credits.sources(n) or [] if credits else [])}):
+        out.append(f"recordings the style ({', '.join(names)}) needs are not on this machine ({', '.join(away[:4])}): "
+                   f"python -m djai.lean.producer.packs fetch {' '.join(needed)}")
+    return out
+
+
+def missing(folder: Path, out: Path, style: str, hear: bool) -> list[str]:
+    """The start gate: every must-have that is not there, one line each with what cures it. Nothing paid is made before it."""
+    lines = []
+    try:
+        _outside_the_checkout(out)
+    except ValueError as exc:
+        lines.append(f"{exc}: give a folder outside it")
+    whole = folder.is_dir()
+    if not whole:
+        lines.append(f"no song folder at {folder}: build one with {BUILD}")
+    elif gone := sorted(n for n in SONG_FILES if not (folder / n).is_file()):
+        whole = False
+        lines.append(f"the song folder {folder} lacks {', '.join(gone)}: build it again with {BUILD} (without --no-sections)")
+    if not os.environ.get(MODEL, "").strip():
+        lines.append(f"no thinking model is named (none is built in): set {MODEL}")
+    via = os.environ.get(VIA, "client").strip().lower()
+    if via not in ("client", "api"):
+        lines.append(f"{VIA} is client or api, not {via!r}: set one of the two")
+    elif via == "api" and not os.environ.get(KEY, "").strip():
+        lines.append(f"{VIA} is api and there is no key: set {KEY}, or {VIA}=client")
+    elif via == "client" and not shutil.which("claude"):
+        lines.append(f"the client door needs the claude command, which is not here: install it and sign in, or set {VIA}=api "
+                     f"and {KEY}")
+    if hear:
+        from .. import listen_api      # deferred: only the ears need it
+
+        if not os.environ.get(listen_api.NAME_ENV, "").strip():
+            lines.append(f"--hear: no listening adapter is named: set {listen_api.NAME_ENV}, or leave --hear out")
+        elif not brief.optional("hearing"):
+            lines.append("--hear: the ears (producer/hearing.py) are not in this checkout: leave --hear out")
+    return [*lines, *_studio_missing(folder if whole else None, style)]
 
 
 def _plan(args, prices) -> str:
@@ -245,6 +319,9 @@ def main(argv: list[str] | None = None) -> int:
                            help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
     args = ap.parse_args(argv)
     try:
+        if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
+            sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")
+            return 2
         _outside_the_checkout(args.out)
         _say_what_is_missing()
         if args.what == "play":

@@ -291,8 +291,8 @@ DRUMS = {
     "tek": ("darbuka tek: bright ringing rim stroke", 500, 0.06, 0.0, (1.0, 0.9, 0.7, 0.5, 0.35), ((3000, 10000), 0.9, 0.007), None, 0),
     "ka": ("darbuka ka: the other hand's rim stroke, shorter and darker than tek", 540, 0.032, 0.0, (0.8, 0.6, 0.35),
            ((2500, 8000), 0.7, 0.005), None, 0),
-    "riq_doum": ("riq doum: low head stroke, jingles barely stirred", 118, 0.13, 0.08, (0.4, 0.2), ((800, 4000), 0.2, 0.005), None, 0.12),
-    "riq_tek": ("riq tek: rim stroke with the jingles ringing", 620, 0.035, 0.0, (0.7, 0.5), ((2500, 9000), 0.6, 0.006), None, 2.4),
+    "jingle_doum": ("frame drum with jingles, the low head stroke, jingles barely stirred", 118, 0.13, 0.08, (0.4, 0.2), ((800, 4000), 0.2, 0.005), None, 0.12),
+    "jingle_tek": ("frame drum with jingles, the rim stroke, jingles ringing", 620, 0.035, 0.0, (0.7, 0.5), ((2500, 9000), 0.6, 0.006), None, 2.4),
     "frame_doum": ("frame drum doum: soft, very deep and long", 74, 0.30, 0.06, (0.35, 0.18, 0.08), ((300, 1800), 0.25, 0.012), None, 0),
     "frame_tek": ("frame drum tek: dry edge stroke", 330, 0.045, 0.0, (0.8, 0.6, 0.4), ((1800, 7000), 0.8, 0.008), None, 0),
 }
@@ -317,7 +317,7 @@ def _drum(style, v, rate, rng, take):
     return _stereo(_end(y, rate, 0.015))
 
 
-def _riq_jingle(v, rate, rng, take):
+def _shaken_jingles(v, rate, rng, take):
     t = _t(0.35 * v["length"], rate)
     up = 2 ** (v["tune"] / 12)
     ring = [_jingles(t, rate, "riq", up, 0.06 * v["length"], rng) * np.minimum(1.0, t / 0.003) for _ in range(2)]
@@ -405,7 +405,7 @@ for _style, (_words, *_) in SHAKERS.items():
     _add(f"shaker.{_style}", "percussion" if _style == "tambourine" else "hats", _words, partial(_shaker, _style))
 for _style, (_words, *_) in DRUMS.items():
     _add(f"perc.{_style}", "percussion", _words, partial(_drum, _style))
-_add("perc.riq_jingle", "percussion", "riq jingles alone, shaken", _riq_jingle)
+_add("perc.jingles", "percussion", "frame-drum jingles alone, shaken", _shaken_jingles)
 _add("perc.woodblock", "percussion", "woodblock", _woodblock)
 _add("perc.clave", "percussion", "clave: a very short high wooden click", partial(_woodblock, f0=2450.0, tau=0.016))
 _add("perc.cowbell", "percussion", "cowbell", _cowbell)

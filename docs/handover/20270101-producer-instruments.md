@@ -281,3 +281,164 @@ The released remix of song 66 has music -3.7, drums -6.8, voice -9.9, bass -9.7 
 wants about +4 on its track (or the house lead balance raised: production's table). The bass over 150 Hz is about 6 dB short in
 all three.
 
+## The second way: the sung hook on a real instrument (1 January 2027, on train 2)
+
+For a song whose instrument has no figure (99, 100). The hook is the 4-bar sung loop the material marks, never the whole line
+(DJAI-702). `instrument_fit.sung(material)` gives candidates and refusals with reasons; `lead` plays it in bars where no voice
+is taken; `gaps` puts its notes only where the taken voice is silent (a sixteenth of air each side); `approaches` reads where
+the singer comes into a note from another pitch, and only there is a grace note written. No ornament is added. Implemented and
+measured; **nobody has heard it**, and the points say nothing about taste.
+
+Songs 99 and 100 (shortest notes 81 and 123 ms at the tenth percentile), the same list for both:
+
+| Candidate (points) | Octave | Speaks in (ms), 99 / 100 | Its recordings allow |
+|---|---|---|---|
+| `zither.qanun` (3.0) | +1 | 8 / 11 | grace notes, rolls, slides |
+| `strings.violin` (2.5) | +1 | 20 / 18 | grace notes, smooth joins, held |
+| `strings.violin_short` (2.0) | +1 | 9 / 8 | grace notes |
+| `organ.accordion` (1.5) | 0 | 17 / 23 | grace notes, held |
+| `wind.bamboo` (1.0) | +2 | 9 / 9 | grace notes, scoops, falls |
+| `zither.tranh` (1.0) | 0 | 12 / 5 | grace notes |
+
+Refused: `guitar.nylon`, `piano.house`, `mallet.marimba`, `mallet.balafon` (the hook has notes between semitones);
+`fiddle.erhu` on 99 (speaks in 394 ms).
+
+The singer comes into 9 of 27 notes (99) and 12 of 32 (100) from another pitch. A slide is written as a grace note: a score
+note cannot yet glide.
+
+Demo beat, drop without the singer, qanun leading with the hook, share of what lies over 150 Hz:
+
+| Song | Lead at level +0 / +4 / +6 | All music at +0 / +4 / +6 | Verse: gap notes on top of the singer |
+|---|---|---|---|
+| 99 | -7.2 / -4.3 / -3.2 | -3.2 / -2.2 / -1.7 | 0 of 7 |
+| 100 | -7.6 / -4.6 / -3.4 | -3.2 / -2.3 / -1.8 | 0 of 44 |
+
+### Wired in, the lead against the drums, and how much was recorded (1 January 2027)
+
+- A score plays it as `{"hook": "lead", "from", "to", "octave"}` or `{"hook": "gaps", "song": [a, b], "from", "to", "octave"}`;
+  the producer's brief lists the candidates and refusals only when the song's instrument has no figure
+  (`instrument_fit.said`). `score.py`, `render_parts.py`, `checks.py` and `brief.py` were edited; `agent.py` was not.
+- Each candidate's line now says its recordings: qanun 36 notes, violin 15, accordion 17, bamboo 12, tranh 16, all with
+  **one loudness layer and one take**; only `strings.violin_short` has 2 layers and 2 takes. A repeated note takes another
+  take or the neighbouring note's recording, strikes are at most 10 ms late, and the hook's beat notes are leant on.
+- Lead against the drums above 150 Hz, demo beat, qanun at level +4: **-0.1 dB** on 99 and 100 (the rule asks 3 to 7 over).
+  The drums there are 70 % kick, and 68 % of their power lies at 150 to 500 Hz, where the lead hardly plays; 2 to 5 kHz holds
+  11 %, so cutting it changes nothing. Kick -6 dB at 150 to 500 Hz: +2.3 (99), +1.9 (100); -9 dB: +2.9, +2.6. Drum bus
+  -4 dB: +3.9, +3.5. The drums are production's and the hits builder's; nothing was changed.
+
+### Second strengths and takes (looked once, 1 January 2027)
+
+| Instrument | Recorded now | Found | Made where not recorded |
+|---|---|---|---|
+| `strings.violin` | 15 notes, **2 strengths** (soft and loud added), 1 take | VSCO 2 CE, CC0, same commit; it also has a real tremolo set, not used yet | a repeated note from the neighbour's recording |
+| `zither.tranh` | 16 notes, **3 strengths** (f and ff added), 1 take | VCSL, CC0, same commit; tremolo, vibrato and glissando sets not used yet | as above |
+| `zither.qanun`, `lute.sitar` | 1 strength, 1 take | nothing further in the sources we may use | softer notes duller and up to 20 ms slower to speak, neighbour's recording on a repeat, timing within 10 ms, pitch within 4 cents |
+| `organ.accordion`, `wind.bamboo` | 1 strength, 1 take | nothing further (the accordion has release noises; the flute two trills) | as above, without the pitch and timing differences on the accordion |
+
+The usual fetch is now about 500 MB. Nothing of it has been heard.
+
+
+## Recorded tremolo, and fetching by need (the lead's request, 1 January; train 3)
+
+**Tremolo (implemented, measured; nobody has heard it).** The track value `tremolo_from` (seconds, 0 never) on
+`strings.violin` and `zither.tranh`: a note that long or longer plays the recorded tremolo, looped, instead of one bow or
+pluck. A beat is 60 / BPM, so ask for about a beat in a break or the last bars of a build. It is a recording, not
+repeated strikes (a test fails if a made roll is used). Violin: VSCO 2 CE, solo violin tremolo, CC0. Tranh: VCSL dan
+tranh tremolo, CC0. The violin takes open with a bow accent: the first 0.5 s is left out and the note is levelled by
+what follows. Measured by rendering every recorded note for 3 s at two velocities against the plain note:
+pitch within 0.3 cent; median level difference +1.0 to +1.4 dB (violin) and -0.3 to +1.1 dB (tranh), single notes
+-6 to +7 dB (violin) and -3 to +3 dB (tranh). The measurement does not say whether it sounds like good playing.
+
+**Fetch by need (implemented, tested).** `tools/ops/setup_env.sh` turns it on by default: it writes the file
+`fetch-by-need` in the sounds folder, and no longer fetches the instrument packs (`CORE_PACKS`). An instrument is
+fetched when something first plays it: a render fetches everything its score names before it starts (a tremolo set
+only when a track asks for it), and a choice or measurement that plays one instrument fetches that one. Every file is
+checked by its SHA-256. A pack that cannot be fetched stops the render with the pack's name; no made sound takes its
+place. `DJAI_PRODUCER_FETCH=all` (or any value but `need`) turns it off, `need` turns it on without the file.
+`DJAI_PRODUCER_PACKS=core` now means the drum hits only: drums and the other builders' recorded sounds are still
+fetched in advance, as by need covers the instruments of `sounds_instruments` alone. Checked once for real here: an
+empty folder, a score naming wind.bamboo and organ.accordion, 29 files and 6.4 MB in about 1 s, nothing on the second
+call. Not run as a whole set-up on a fresh server.
+
+MB downloaded per instrument (from the manifests; muted or slide versions share files with their parent):
+
+| instrument | MB | instrument | MB | instrument | MB |
+|---|---|---|---|---|---|
+| strings.section | 104 | piano.grand | 94 | piano.house | 84 |
+| strings.violin | 74 (+34 tremolo) | guitar.steel | 56 | mallet.balafon | 54 |
+| strings.stabs | 46 | epiano.fm | 45 | organ.pipe | 45 |
+| strings.pizz | 44 | mallet.vibes | 42 | bass.finger | 40 |
+| reed.oboe | 35 | zither.tranh | 34 (+25 tremolo) | zither.prime | 33 |
+| mallet.marimba | 32 | bass.upright | 29 | fiddle.erhu | 28 |
+| wind.flute | 26 | epiano.rhodes | 24 | reed.sax | 24 |
+| guitar.electric | 22 | zither.qanun | 21 | mallet.kalimba | 21 |
+| brass.stabs | 17 | reed.chanter | 15 | strings.violin_short | 13 |
+| mallet.balafon_muted | 12 | fiddle.erhu_short | 10 | lute.sitar | 8 |
+| guitar.muted | 7 | wind.flute_short | 7 | guitar.nylon | 5 |
+| organ.accordion | 4 | wind.bamboo | 3 | choir.ah | 3 |
+| epiano.wurli | 2 | lute.sitar_slide | 2 | all of them together | 1164 |
+
+`packs fetch` with no names still takes the whole of `CORE_PACKS` (498 MB, no tremolo), for a machine that wants it all at once.
+
+## Lead against drums with the hits builder's new kicks (1 January 2027; measured, nobody has heard it)
+
+First drop of the demo builder's beat with the kit kick the chooser picks (house and club), lead at track level +4,
+this branch with and without the hits builder's commit acec47b7. Lead minus drums, dB, house / club kick:
+
+| Song | Lead | Over 150 Hz, before -> after | Over 500 Hz, after | Over 500 Hz with the under instrument |
+|---|---|---|---|---|
+| 66 | recorded take | +0.6 / +0.0 -> +1.2 / +0.7 | +3.6 / +3.5 | +4.1 / +3.9 |
+| 99 | recorded take | +0.9 / +0.3 -> +1.4 / +0.9 | +2.7 / +2.6 | +3.6 / +3.5 |
+| 100 | sung hook on zither.qanun | -0.6 / -1.2 -> -0.0 / -0.5 | +4.3 / +4.2 | none |
+
+Read from 150 Hz, all six miss 3 dB; the kick is 66 to 72 % of the drum power there. **Since then** (the hits
+builder's report): the lead has taken the low-middle cut out (`dip_db` 0, d4a79653) and reads the rule from 500 Hz,
+at least 3 dB. The current kicks are therefore the "before" ones, whose from-500 figures are 66 +3.6 / +3.4,
+99 +2.6 / +2.6, 100 +4.3 / +4.2, and with the under instrument 66 +4.1 / +3.9, 99 +3.6 / +3.5. Measured without the
+later change of the kick's chord note. The figures say nothing about how it sounds.
+
+## The lead share as ruled (1 January 2027; implemented and tested; nobody has listened)
+
+Read above 500 Hz: at least 3 dB over the drums, else a fault; over 10 dB only a remark, and the engineer's loop moves
+nothing for it; no part louder than the leader. One number, `standards.LEAD_OVER_HZ`, used by the standards, the checks
+and the gate. What counts as the lead (`standards.lead_role`): a track with role lead; a take of the song's melody or
+music with no role; an instrument that plays the song's own tune (`under`, `hook` or `tune`), whatever its sound's
+role; a pad or chord sound in no other way, bass and drums never. The gate reads split stems and cannot tell an
+instrument from a pad inside "melody". By this reading the table above says: 66 and 100 pass, 99 passes with its
+under instrument counted. Lead levels stay at +4. The reading leaves out the kick's body, and the 3 and 10 dB are the
+lead's ruling, not measurements of releases.
+
+
+## `lead_level`: what to do about a drop's lead (1 January 2027; implemented and tested; nobody has listened)
+
+`producer/lead_level.py`. Called by craft's `draft` and production's engineer: `for_render(score, rendered, material)`
+gives one answer per drop; `apply(score, answer)` writes it. Read above 500 Hz; acts only under 3 dB, aims 3.5 so that
+the rendered file lands over 3. Order, as the lead set it:
+
+1. up to 2 dB out of the drums and chords where they cover the lead at its strongest band between 1 and 4 kHz;
+2. a thin lead (less than a quarter of its power above 500 Hz: this page's reading of "thin") gets a second instrument;
+3. the lead comes up, at most 4 dB on top of the level the score has (counted in the drop's level move);
+4. where that is not enough, the second instrument.
+
+The second instrument is a track of its own ("lead double ..."), in the drop only; 1.5 to 5 dB; rendered alone and
+measured before it is offered. It is chosen by what suits the song first (one the score already plays and the chooser
+offers, then `instrument_fit`'s order; Arabic words, a maqam or quarter tones make the chooser ask for the song's own
+family), and then the first of up to three that gets the drop over 3. Nothing is raised or added where the singer sings
+(the voice within 12 dB of the lead). A drop the singer leads is left alone. Still under 3: `fault` true.
+
+The limiter is judged after (the lead's decision): `settle(score, rendered, material)` writes the answers, renders again
+and keeps the change when the limiter takes no more than before or no more than 5.0 dB, whichever is larger; else it is
+undone and the answer says why (at the cap before: lower the drum peaks, then run it again). Order for the caller: drum
+peaks, then the lead, then loudness. Not in it yet: a made (synth) second sound; the synth builder's table was asked
+for. The 12 dB and the quarter are choices, not measurements.
+
+Proof with real renders, lead over drums from 500 Hz in the drops the lead track leads, before -> rendered after:
+
+| Song, score | Lead over drums, dB | Limiter, dB | Second instrument |
+|---|---|---|---|
+| 66, hand-written tool score | -3.6 / -3.7 -> +4.2 / +4.2 | 1.02 -> 0.59 | guitar.nylon |
+| 99, craft's draft | -2.6 / -2.7 -> +3.8 / +3.9 | 4.62 -> 4.54 | zither.qanun |
+| 100, craft's draft | -0.2 / -0.2 -> +3.5 / +3.5 | 5.01 -> 4.95 | none needed |
+
+The song folders used here hold no words, so the Arabic reading did not take part; with words, 66's chooser puts
+zither.qanun first (checked with a made word).

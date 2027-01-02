@@ -301,7 +301,7 @@ def line(name: str) -> str:
     sound = sound_registry.sounds().get(name.rstrip("*"))
     if sound is None or not sound.ready():
         raise ValueError(f"there is no sound {name!r}")
-    return next(x for x in sound_registry.manual().splitlines() if x.startswith(f"- {sound.name} ("))
+    return next(x for x in sound_registry.manual(everything=True).splitlines() if x.startswith(f"- {sound.name} ("))
 
 
 def main() -> None:

@@ -10,7 +10,8 @@ from djai.lean.producer import score as sc
 from djai.lean.producer.render import Cache, RenderError, render
 from test_lean_producer_render import RATE, SONG, sections, track
 
-stand_in_sounds, quick, only_master = standin.stand_in_sounds, standin.quick, standin.only_master
+stand_in_sounds, quick = standin.stand_in_sounds, standin.quick
+held_master, only_master = standin.held_master, standin.only_master
 
 
 def remix(**changes):
@@ -41,6 +42,15 @@ def test_the_voice_alone_and_the_rest_are_at_the_levels_of_the_mix(only_master):
     off = (voice.mix + rest.mix - full.mix)[sung]
     assert 20 * np.log10(standin.rms(off) / standin.rms(full.mix[sung])) < -15
     assert voice.report["master"]["gain_db"] == rest.report["master"]["gain_db"] == full.report["master"]["gain_db"]
+
+
+def test_a_stem_takes_the_mixs_gain_even_where_the_master_held_it(held_master):
+    cache, loud = Cache(), remix(master={"lufs": -6}, sections=sections(("drop", 1, 41)))     # no quiet part: the master holds
+    full = render(loud, SONG, cache=cache)
+    assert full.report["master"]["held_by_the_hits"]
+    for which in ("voice", "instrumental"):
+        got = versions.stem(loud, SONG, which, full, cache=cache).report["master"]
+        assert got["gain_db"] == full.report["master"]["gain_db"] and not got.get("held_by_the_hits")
 
 
 def test_a_stem_without_the_mix_given_renders_it_first(quick):
