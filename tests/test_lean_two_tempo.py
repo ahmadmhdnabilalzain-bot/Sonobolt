@@ -366,3 +366,127 @@ def test_nothing_is_stretched_or_moved_either_side_of_a_join_on_a_bar_line():
     assert abs(len(song.mix) - len(x)) <= RATE // 2
     shift = len(x) - len(song.mix)
     np.testing.assert_allclose(song.mix[34 * RATE - shift : 55 * RATE - shift], x[34 * RATE : 55 * RATE], atol=1e-3)
+
+
+# --------------------------------------------------------------------------- each part's lines lie on its kick
+def ticks(times, hz, gain, length_s, seconds=0.05):
+    x = np.zeros(int(length_s * RATE), np.float32)
+    n = int(seconds * RATE)
+    for t in times:
+        at = int(round(t * RATE))
+        piece = x[at : at + n]
+        piece += (gain * np.sin(2 * np.pi * hz * np.arange(n) / RATE) * np.hanning(n))[: len(piece)].astype(np.float32)
+    return x
+
+
+def straight_song(kick_late=0.025, bass_late=None, bars=24, bpm=120.0, first=1.0):
+    """A part as a build gives it: lines from ``first`` on, a hat on every line, the kick and the bass beside them."""
+    beat = 60.0 / bpm
+    lines = first + beat * np.arange(4 * bars)
+    length = lines[-1] + 2 * beat
+    hats = ticks(lines, 2500.0, 0.5, length)
+    drums = hats if kick_late is None else hats + ticks(lines + kick_late, 60.0, 1.0, length)
+    bass = np.zeros_like(hats) if bass_late is None else ticks(lines + bass_late, 80.0, 1.0, length)
+    mix = stereo(drums + bass)
+    source = 100.0 + beat * np.arange(4 * bars)                 # second of the recording at every line
+    return Built(mix, {"drums": stereo(drums), "bass": stereo(bass)}, bpm, int(round(first * RATE)), bars, RATE, {"source_s": list(source)})
+
+
+def kick_off_the_lines_ms(mono, beat0, bpm, late_s):
+    """The loudest place of each low hit against the nearest line, ms; ``late_s``: where the made-up hit was put."""
+    n = int(0.05 * RATE)
+    out = []
+    for k in range(1, 40):
+        line = beat0 / RATE + k * 60.0 / bpm
+        at = int(round(line * RATE))
+        piece = np.abs(mono[at - 2 * n : at + 2 * n])
+        first = np.flatnonzero(piece > 0.5 * piece.max())
+        out.append(((first[0] + first[-1]) / 2 - 2 * n - n / 2) * 1000 / RATE)
+    return np.array(out)
+
+
+def test_lines_early_of_a_steady_kick_are_moved_onto_it():
+    song = straight_song(kick_late=0.025)
+    moved, by, what = two_tempo.on_the_kick(song)
+    assert what == "kick" and by == pytest.approx(0.025, abs=0.004)
+    assert moved.beat0 == song.beat0 + round(by * RATE)
+    np.testing.assert_array_equal(moved.mix, song.mix)                                  # the lines move, not the sound
+    assert moved.report["source_s"][5] == pytest.approx(song.report["source_s"][5] + by, abs=1e-6)  # what plays on the line
+    kicks = stereo(ticks(1.0 + 0.5 * np.arange(96) + 0.025, 60.0, 1.0, 50.0))[:, 0]
+    assert np.abs(kick_off_the_lines_ms(kicks, moved.beat0, moved.bpm, 0.025)).max() < 5
+
+
+@pytest.mark.parametrize("case", [{"kick_late": 0.0}, {"kick_late": 0.003}, {"kick_late": None}, {"kick_late": 0.025, "bars": 6}])
+def test_lines_on_the_kick_and_a_part_without_a_steady_one_stay(case):
+    song = straight_song(**case)
+    moved, by, _ = two_tempo.on_the_kick(song)
+    assert by == 0 and moved is song
+
+
+def test_without_a_kick_the_bass_places_the_lines_and_no_part_moves_far():
+    moved, by, what = two_tempo.on_the_kick(straight_song(kick_late=None, bass_late=-0.02))
+    assert what == "bass" and by == pytest.approx(-0.02, abs=0.004)
+    _, far, _ = two_tempo.on_the_kick(straight_song(kick_late=0.055))
+    assert far == pytest.approx(two_tempo.MOVE_MOST_S)
+
+
+def test_a_kick_that_jumps_about_places_nothing():
+    song = straight_song(kick_late=None)
+    lines = 1.0 + 0.5 * np.arange(96)
+    late = np.repeat(np.resize([-0.03, 0.03, 0.0, 0.045, -0.045], 24), 4)             # a new place every bar
+    drums = song.stems["drums"][:, 0] + ticks(lines + late, 60.0, 1.0, len(song.mix) / RATE)
+    song.stems["drums"] = stereo(drums)
+    assert two_tempo.on_the_kick(song)[1] == 0
+
+
+def test_every_part_of_a_joined_song_has_its_lines_on_its_kick():
+    def early(mix, stems, beats_s, downs_s, rate, **kwargs):                              # a map whose lines lie 25 ms before the hits
+        song = straight(mix, stems, beats_s, downs_s, rate, **kwargs)
+        song.beat0 -= int(0.025 * rate)
+        song.report["source_s"] = [s - 0.025 for s in song.report["source_s"]]
+        return song
+
+    beats, downs = beat_times((24, 120.0), (24, 150.0))
+    x = stereo(played(beats + 0.05, claps=False))
+    song = two_tempo.make(early, x, {"drums": x}, beats[:-1] + 0.05, downs[:-1] + 0.05, RATE,
+                          heard(beats + 0.05, downs + 0.05))
+    assert len(song.report["lines_moved_ms"]) == 2 and min(song.report["lines_moved_ms"]) > 10      # both parts' lines lay early
+    assert np.max(off_grid_ms(song)) < 8
+
+
+def test_where_the_cap_bites_the_whole_figure_is_written():
+    """A part whose kick lies further off than the lines may go is not clean, and the report says by how much."""
+    moved, by, _ = two_tempo.on_the_kick(straight_song(kick_late=0.055))
+    assert by == pytest.approx(two_tempo.MOVE_MOST_S)
+    (remark,) = moved.report["reasons"]
+    assert "55 ms" in remark or "54 ms" in remark or "56 ms" in remark
+    assert "moved 40 ms" in remark and "left" in remark
+    assert two_tempo.on_the_kick(straight_song(kick_late=0.025))[0].report.get("reasons") in (None, [])
+
+
+def test_the_intro_is_laid_on_the_moved_lines_so_it_and_the_song_share_one_grid():
+    """Only the lines move. The intro is cut from the song at them, so its kicks and the song's lie on one grid."""
+    from djai.lean import groove_loop
+    from djai.lean.one_tempo import Song
+
+    rate, bpm, first = 44100, 120.0, 1.0
+    beat = 60.0 / bpm
+    lines = first + beat * np.arange(4 * 24)
+    x = np.zeros(int((lines[-1] + 2 * beat) * rate), np.float32)
+    n = int(0.05 * rate)
+    for t in lines + 0.025:                                            # every kick 25 ms after its line
+        a = int(round(t * rate))
+        x[a : a + n] += (np.sin(2 * np.pi * 60 * np.arange(n) / rate) * np.hanning(n)).astype(np.float32)[: len(x) - a]
+    mix = stereo(x)
+    silent = np.zeros_like(mix)
+    song = Song(mix=mix, stems={"drums": mix, "bass": silent, "other": silent, "vocals": silent}, bpm=bpm, beat0=int(first * rate), bars=24,
+                rate=rate, report={"source_s": list(100 + lines - first)})
+    moved, by, what = two_tempo.on_the_kick(song)
+    assert what == "kick" and by == pytest.approx(0.025, abs=0.004)
+    intro = groove_loop.render_loop(moved.mix, moved, 0, 4, 8)           # eight bars of the song's opening
+    file = np.concatenate((intro, moved.mix[moved.at(0) :]))[:, 0]
+    for k in range(1, 12 * 4):                                           # the intro's kicks and the song's after it
+        at = int(round(k * beat * rate))
+        piece = np.abs(file[at - 2 * n : at + 2 * n])
+        loud = np.flatnonzero(piece > 0.5 * piece.max())
+        assert abs((loud[0] + loud[-1]) / 2 - 2 * n - n / 2) < 0.006 * rate, k
