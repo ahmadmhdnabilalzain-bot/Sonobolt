@@ -42,7 +42,7 @@ PITCHED = ("bass", "chords", "lead", "texture")
 PHRASE = 4                                   # bars: as ``song_check`` counts phrases
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
-AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
+AUDIO_BYTES = 400_000_000                      # of tracks kept at once: a line reads all tracks in turn, so more only holds memory
 ATTACK_HITS = 24                               # hits played to learn how a drum sound comes in
 FETCHERS = 2                                   # stretches of the song made side by side: four at once peaked over 6 GB
 BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
@@ -818,16 +818,18 @@ def _low_runs(r: _Remix) -> Line:
             rows.append((s, under, SUB_DB if beat else SUNG_SUB_DB))
     if not rows:
         return Line("low_runs", MISSING, None, "No section with a beat or the singer was rendered.")
-    thin = [(s, under, floor) for s, under, floor in rows if under < floor]
+    judged = [row for row in rows if "no bass" not in str(row[0].get("why") or "").lower()]          # the form may leave a section without one
+    thin = [(s, under, floor) for s, under, floor in judged if under < floor]
     lowest = _lowest_partials(bass.mono, r.rate) if bass is not None else np.zeros(0)
     high = float(np.median(lowest)) if len(lowest) else 0.0
     said = [f"{s['name']} (bar {int(s['from'])}) {under:.0f} dB" for s, under, _ in sorted(thin, key=lambda x: x[1] - x[2])[:6]]
-    text = (f"The low end is missing in {len(thin)} of {len(rows)} sections with a beat or the singer: {', '.join(said)} under the whole"
-            if thin else f"The low end runs through all {len(rows)} sections with a beat or the singer, the thinnest {min(u for _, u, _ in rows):.0f} dB under the whole")
+    text = (f"The low end is missing in {len(thin)} of {len(judged)} sections with a beat or the singer: {', '.join(said)} under the whole"
+            if thin else f"The low end runs through all {len(judged)} sections with a beat or the singer, the thinnest {min(u for _, u, _ in judged):.0f} dB under the whole"
+            if judged else "The form leaves every section with a beat or the singer without bass")
     if high > BASS_TOP_HZ:
         text += f". The bass line sounds an octave too high: the lowest partial of its notes lies at {high:.0f} Hz in the middle, and above {BASS_TOP_HZ:.0f} Hz nothing is felt"
     kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
-    held = [s for s, _, _ in rows if "no bass" not in str(s.get("why") or "").lower()]          # the form may leave a section without one
+    held = [s for s, _, _ in judged]
     drops = [s for s in held if s["kind"] == "drop"]
     under, why = _room(r, bass, kick, drops, kicks) if drops else (None, [])
     near = under is not None and not why and under <= -gate.ROOM_REMARK_DB + 0.05
