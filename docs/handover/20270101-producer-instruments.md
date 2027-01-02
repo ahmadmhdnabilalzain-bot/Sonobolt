@@ -574,6 +574,10 @@ drop's sound on).
   from 0.50 or over to under it), and the part is 4 dB under the singer at 300 to 4000 Hz in every sung bar (a bar within
   15 dB of his loudest). What is then left of the hole is a remark. A first version without this took song 66's clarity from
   0.80 to 0.59 while lying 4 to 6 dB under him: a level rule alone does not keep him heard.
+* Estimates read before the master come out up to 0.04 kind (song 123's chopped drop lost 0.06 where 0.03 is allowed), so
+  `for_render` then renders the drop with the part in, takes singer, part and rest as stems, and lowers the part until both
+  bounds hold, or takes it out. The cost is one full render and three stems per drop with a part. The rows below other than
+  song 123's were measured before this step and are within the bound without it.
 * A drop that already has a struck chord part: that part is raised (at most 4 dB); a second one is added only if that is
   not enough. House: a drop the singer leads has the part even without a hole (house's rule).
 * Clicks (the lead's rule): a chord's strike (notes within 30 ms) has no sample more than 12 dB over its own loudest 10 ms.
@@ -590,12 +594,17 @@ finished singer and rest.
 
 | song, style | drop | clarity | `third_octaves` |
 |---|---|---|---|
+| 66 house | chopped / sung | 0.82->0.81 / 0.80->0.79 | 52.6->45.5 / 34.3->34.1 |
 | 66 club | chopped / sung | 0.80->0.78 / 0.77->0.76 | 38.5->28.4 / 23.1->23.0 |
 | 99 house | chopped / sung | 0.77->0.76 / 0.82->0.80 | 42.5->36.4 / 31.8->29.7 |
 | 99 club | chopped / sung | 0.82->0.79 / 0.78->0.76 | 27.6->26.2 / 28.0->26.6 |
 | 100 house | chopped / sung | 0.87->0.85 / 0.87->0.85 | 69.5->68.5 / 68.4->66.9 |
+| 100 club | chopped / sung | 0.82->0.79 / 0.82->0.80 | 54.3->50.7 / 57.9->53.4 |
 | 41 house | chopped / sung | 0.33->0.30 / 0.74->0.71 | 60.2->56.0 / 79.1->74.8 |
 | 41 club | chopped / sung | 0.30->0.28 / 0.66->0.64 | 56.9->44.4 / 73.4->65.1 |
 | 95 house | chopped / sung | 0.79->0.77 / 0.90->0.89 | 56.2->49.4 / 47.0->40.5 |
+| 95 club | chopped / sung | 0.77->0.76 / 0.88->0.86 | 55.8->49.3 / 52.9->49.0 |
+| 123 house | chopped / sung | 0.60->0.58 / 0.80->0.78 | 49.8->46.0 / 50.9->49.8 |
+| 123 club | chopped / sung | 0.65->0.63 / 0.81->0.79 | 40.1->37.4 / 27.9->28.1 |
 No row gained a gate fault. Where no part changed the figures much, the singer set the limit. Song 41's chopped drop is
 under 0.50 without the part (with style-house). The test scripts lie outside the repository (they read private songs).
