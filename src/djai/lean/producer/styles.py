@@ -455,7 +455,7 @@ RULES = {"drop_lead": _texts, "layer_under_db": lambda x: _num(x, 0, 30), "light
          and _num(x.get("most_ratio"), 1, 20) and _num(x.get("most_duck_db"), 0, 40), "under_singer_db": lambda x: _range(x, 0, 30),
          "new_chords": lambda x: _texts(x) and set(x) <= set(score.KINDS), "bass_line_match": lambda x: _num(x, 0, 1),
          "bass_with_beat": lambda x: isinstance(x, bool), "build_least_bars": lambda x: _num(x, 1, 64), "build_growing": lambda x: _num(x, 0, 6),
-         "lines_kept": lambda x: _num(x, 0, 1)}
+         "lines_kept": lambda x: _num(x, 0, 1), "first_drop_latest": lambda x: _num(x, 8, 128)}
 
 
 def _rules(data: dict) -> list[str]:
@@ -594,6 +594,9 @@ def _said(r: dict) -> list[str]:
         out.append(f"builds of {r['build_least_bars']:g} bars or more, 3 to 9 dB under their drop, not dry, with {r.get('build_growing', 0):g} "
                    "growing things or more; the bass leaves early, late or stays; no silence is asked, a hole is a bar at most; the "
                    "second build unlike the first")
+    if "first_drop_latest" in r:
+        out.append(f"the first drop at most {r['first_drop_latest']:g} bars after the DJ intro, as the latest of seven releases has it "
+                   f"(over {r['first_drop_latest'] + 16:g} is refused)")
     if "lines_kept" in r:
         out.append(f"the song's order; {r['lines_kept']:.0%} of its singing or more (sung seconds, a line that comes back once)")
     return out + ["no section doing an earlier one's job with nothing new"]
@@ -905,14 +908,20 @@ def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
         liked = sorted(liked, key=lambda n: forms.form(n).length != "radio")
     if getattr(material, "lyrics", None) is None:
         return liked[0]
-    grown = []
+    grown, passing = [], []
     for name in liked:
         made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
-            return name
+            intro, after = 0, next(s["from"] for s in made["sections"] if s["kind"] == "drop") - 1
+            for s in made["sections"]:
+                if s["job"] != "mix-in":
+                    break
+                intro += s["to"] - s["from"]
+            passing.append((abs(after - intro - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), len(passing), name))
         grown.append(((made["kept"] or 0) < forms.LINES_KEPT, longer, name))
-    return min(grown)[2]
+    # two forms that pass alike: the one whose first drop lies nearest the owner's release
+    return min(passing)[3] if passing else min(grown)[2]
 
 
 TIE = 0.02          # scores this near the first of their place share it: the rules cannot tell them apart (our judgement)

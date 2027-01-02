@@ -328,3 +328,17 @@ def test_a_pad_on_the_song_s_chords_may_carry_what_a_high_pass_cut_from_its_take
     assert "new harmony" not in faults(score_(tracks={"pad": pad, "music": cut}))
     low = {**cut, "strip": [{"kind": "eq", "highpass": 120}]}
     assert "new harmony" in faults(score_(tracks={"pad": pad, "music": low}))
+
+
+def test_a_first_drop_far_later_than_any_release_s_is_a_fault():
+    """The latest of seven releases waits 44 bars after its DJ intro; more than 16 bars beyond that is refused."""
+    def late(bars):
+        sections = [{"name": "intro", "kind": "intro", "from": 1, "to": 9, "energy": 0.7},
+                    {"name": "verse", "kind": "verse", "from": 9, "to": 9 + bars - 8, "energy": 0.4},
+                    {"name": "build", "kind": "build", "from": 9 + bars - 8, "to": 9 + bars, "energy": 0.7},
+                    {"name": "drop", "kind": "drop", "from": 9 + bars, "to": 17 + bars, "energy": 1}]
+        return {"style": "club", "bpm": 124, "bars": 16 + bars, "sections": sections, "tracks": [], "why": "measured"}
+
+    said = lambda bars: [f for f in style_rules.faults(late(bars), song()) if "first drop" in f]
+    assert said(40) == [] and said(44) == []
+    assert len(said(64)) == 1 and "64 bars" in said(64)[0]

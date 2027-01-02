@@ -22,6 +22,7 @@ REAL = ("strings.", "zither.", "wind.", "reed.", "lute.", "fiddle.", "guitar.", 
         "keys.", "epiano.", "rack.")
 NEVER_DB = 0.5                                # how far a level may miss its mark before it is said
 LOOP_BARS = 4                                 # a take this long is the song being sung, a shorter one a loop
+LATER_THAN_ANY = 16                           # bars beyond the latest release's first drop before it is a fault
 HOLE_MOST = 1.0                               # bars of silence before a drop at most; none is asked
 TONES_SHARE = 0.75                            # of a pad's note time on the song's own chord for it to be the song's harmony
 WRITTEN = ("bass line", "bass line top")      # the tracks the studio writes for "bass_line": the song's own by making
@@ -459,6 +460,16 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
         if after[0] < before[0]:
             out.append(f"remix bar {at:g} goes back to song bar {after[0]:g} after bar {before[0]:g}: keep the song's order")
     least = rules.get("build_least_bars")
+    drop = next((s["from"] for s in score["sections"] if s["kind"] == "drop"), None)
+    if (latest := rules.get("first_drop_latest")) and drop is not None:
+        intro = 0
+        for s in score["sections"]:
+            if s["kind"] != "intro":
+                break
+            intro += s["to"] - s["from"]
+        if (after := drop - 1 - intro) > latest + LATER_THAN_ANY:
+            out.append(f"the first drop comes {after:g} bars after the intro; in seven released remixes it comes 8 to {latest:g} after theirs, "
+                       f"and more than {latest + LATER_THAN_ANY:g} is refused")
     builds = [s for s in score["sections"] if s["kind"] == "build"]
     if least and not builds:
         out.append(f"the score has no build: a drop comes out of one, of {least:g} bars or more")
