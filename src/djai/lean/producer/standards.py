@@ -189,10 +189,10 @@ def measure(score: dict, rendered) -> dict:
 
 
 def leader(p: dict, roles: dict) -> str | None:
-    """Who leads this drop, as the score says it: its lead tracks when any sounds there, else the singer."""
-    if any(roles[n] == "lead" for n in p["tracks"]):
-        return "lead"
-    return "voice" if any(roles[n] == "voice" for n in p["tracks"]) else None
+    """Who leads this drop: the louder of its lead tracks and the singer, as the checks read it; None without either."""
+    power = {who: sum(b["over lead"] for n, b in p["tracks"].items() if roles[n] == who) for who in ("lead", "voice")}
+    who = max(power, key=power.get)
+    return who if power[who] > 0 else None
 
 
 def over_lead(p: dict, roles: dict) -> dict:

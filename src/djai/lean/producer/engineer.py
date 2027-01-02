@@ -13,10 +13,9 @@ import copy
 import json
 import sys
 from pathlib import Path
-from types import SimpleNamespace
 
-from . import devices_presets, passage, standards, styles
-from .render import VOICE_PARTS, _channel, render
+from . import devices_presets, passage, recorded, standards, styles
+from .render import render
 from .render_mix import BUSES
 
 ROUNDS = 4
@@ -45,60 +44,21 @@ def _track(score: dict, name: str) -> dict:
     return next(t for t in score["tracks"] if t["name"] == name)
 
 
-NEVER = ("saturation", "clip", "chorus", "doubler", "chain")   # on a recording, where the style names no list of its own
-
-
-def _never(score: dict) -> tuple[set, float]:
-    """What the score's style forbids on a recorded take, and the most a compressor on one may do."""
-    style = score.get("style")
-    light = (styles.style(style, score.get("variant")).rules.get("light") or {}) if style else {}
-    return set(light.get("never", NEVER)), float(light.get("most_ratio", 2.5))
-
-
-def _is_take(track: dict, role: str) -> bool:
-    """A recorded take of the song that is not the singer: kept clean apart from EQ and light compression."""
-    return "part" in track and role != "voice"
-
-
 def _device(score: dict, name: str, role: str, kind: str) -> dict:
     """The engineer's device of ``kind`` at the end of the track's strip; the usual chain is written out first, so that
     nothing else of the sound changes."""
     track = _track(score, name)
+    take = recorded.is_take(track, role)
     if "strip" not in track:
-        style = score.get("style")
-        widths = {"kick": 0.0, "bass": 0.0, **(styles.style(style, score.get("variant")).width if style else {})}
-        job = SimpleNamespace(role=role, part=track.get("part"), clock=SimpleNamespace(bpm=float(score.get("bpm") or 124.0)))
-        chain = [{"kind": k, **settings} for k, settings in _channel(track, job, style, widths)]
-        track["strip"] = _clean(score, chain) if _is_take(track, role) else chain
+        chain = recorded.usual_chain(score, track, role)
+        track["strip"] = recorded.clean(score, chain) if take else chain
+    if take and kind not in recorded.allowed(score)[0]:
+        return {"kind": kind}                   # a recording takes no such device: what is set on this goes nowhere
     for step in track["strip"]:
         if step.get("why") == MARK and step["kind"] == kind:
             return step
     track["strip"].append({"kind": kind, "why": MARK})
     return track["strip"][-1]
-
-
-def _clean(score: dict, chain: list) -> list:
-    """``chain`` as the style lets it stand on a recording."""
-    never, ratio = _never(score)
-    return [d | {"ratio": min(float(d["ratio"]), ratio)} if d["kind"] == "compressor" and "ratio" in d else d
-            for d in chain if d["kind"] not in never]
-
-
-def _clean_takes(score: dict) -> list[str]:
-    """Write a clean strip on every recorded take whose usual chain carries something its style forbids; what was done."""
-    style, told = score.get("style"), []
-    for track in score.get("tracks") or []:
-        role = track.get("role") or ("voice" if track.get("part") in VOICE_PARTS else "song")
-        if not _is_take(track, role) or "strip" in track or not style:
-            continue
-        widths = {"kick": 0.0, "bass": 0.0, **styles.style(style, score.get("variant")).width}
-        job = SimpleNamespace(role=role, part=track["part"], clock=SimpleNamespace(bpm=float(score.get("bpm") or 124.0)))
-        chain = [{"kind": k, **settings} for k, settings in _channel(track, job, style, widths)]
-        never = _never(score)[0]
-        if dirty := sorted({d["kind"] for d in chain if d["kind"] in never}):
-            track["strip"] = _clean(score, chain)
-            told.append(f"{track['name']}: a recording, its strip written without {', '.join(dirty)} (the style forbids it there)")
-    return told
 
 
 def _bell(score: dict, name: str, role: str, hz: float, db: float) -> None:
@@ -262,11 +222,8 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             continue                      # far over the drums is only a remark: nothing is moved for it
         elif kind in ("lead_over_drums", "leader_loudest") and p:
             who = f["leader"]
-            # a tune that leads under the drums: what covers it gives way, then it comes up (``lead_level``, above 500 Hz)
             if who == "lead" and (kind == "lead_over_drums" or f["rival"] == "drums"):
-                if (answer := got.get("lead_answers", {}).get(f["where"])) and answer["moves"]:
-                    add(("lead", f["where"]), f, answer["say"], lambda s, a=answer: _apply_lead(s, a))
-                continue
+                continue                  # a tune under the drums is ``lead_level``'s, after the peaks (see ``improve``)
             names = [n for n in p["tracks"] if roles[n] == who]
             if kind == "leader_loudest" and f["rival"] == "voice" and who == "lead":
                 names, db = [n for n in p["tracks"] if roles[n] == "voice"], -min(-f["off"] + 0.5, 4.0)
@@ -369,19 +326,6 @@ def _mono_move(score: dict, faults: list, got: dict, add) -> None:
                 break
 
 
-def _apply_lead(score: dict, answer: dict) -> None:
-    from . import lead_level                        # read here: ``lead_level`` itself reads this module
-
-    score.update(lead_level.apply(score, answer))
-
-
-def _lead_answers(score: dict, rendered, material) -> dict:
-    """``lead_level``'s answer for every drop of a render, by the drop's name."""
-    from . import lead_level
-
-    return {a["drop"]: a for a in lead_level.for_render(score, rendered, material if hasattr(material, "facts") else None)}
-
-
 def _drop_span(score: dict, where: str) -> tuple | None:
     return next(((s["from"], s["to"]) for s in score.get("sections") or []
                  if s["kind"] == "drop" and (s.get("name") or s["kind"]) == where), None)
@@ -451,7 +395,8 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
 
 
 FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gain elsewhere buys one of these
-CALMER = (("lead", "leader", "under"), ("tone",))                       # what is left out after a broken floor, and next
+CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
+PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
 
 
 def _floors_broken(before: list, after: list) -> list:
@@ -655,6 +600,13 @@ def build_step(score: dict, got: dict) -> tuple[dict, list[str]]:
 
 
 # ------------------------------------------------------------------------------------------------ the loop
+def _hurt(moves: list, first_attack: dict, got: dict) -> set:
+    """The softened tracks whose own hits lost their attack; one whose hits cannot even be found any more has lost all."""
+    now = _attack_of(got)
+    return {key[1] for key, *_ in moves if key[0] == "soften" and key[1] in first_attack
+            and now.get(key[1], -99.0) < first_attack[key[1]] - SOFTEN_ATTACK_LOST_DB}
+
+
 def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) -> dict:
     """``{"score", "notes", "faults", "weights", "report"}``: the best score found, what was changed and why, what is
     still off, and the fault weight after each render that was kept. ``render_it``: ``render.render`` or a stand-in."""
@@ -662,17 +614,48 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     def look(s):
         rendered = render_it(s, material)
         got = standards.measure(s, rendered)
-        got["lead_answers"] = _lead_answers(s, rendered, material)
         return got, standards.judge(s, got), rendered
 
     score = copy.deepcopy(score)
-    cleaned = _clean_takes(score)            # a style's do-not is law, whatever the weights say
+    cleaned = recorded.clean_takes(score)            # a style's do-not is law, whatever the weights say
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
     used = 0
     first_attack, blocked = _attack_of(got), set()
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
+    lead = []
+    # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
+    def under(faults):
+        return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" and f["off"] < 0 for f in faults)
+
+    if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]):
+        used += 1
+        changed = apply(score, peaks)
+        new_got, new_faults, new_rendered = look(changed)
+        hurt = _hurt(peaks, first_attack, new_got)
+        blocked |= hurt
+        if not hurt and not _floors_broken(faults, new_faults) and standards.penalty(new_faults) <= weights[-1] - BETTER:
+            score, got, faults, rendered = changed, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in peaks]
+    if used < trials and under(faults):
+        from . import lead_level                      # read here: ``lead_level`` itself reads this module
+
+        known = material if hasattr(material, "facts") else None
+        new, again, lead = lead_level.settle(score, rendered, known, render_it=lambda s, _: render_it(s, material))
+        if new is not score:
+            used += 1
+            if recorded.clean_takes(new):             # a layer it added may be a take
+                again = render_it(new, material)
+            new_got = standards.measure(new, again)
+            new_faults = standards.judge(new, new_got)
+            if broken := _floors_broken(faults, new_faults):
+                told.append(f"not kept: lead_level's lift would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})")
+            else:
+                score, got, faults, rendered = new, new_got, new_faults, again
+                weights.append(standards.penalty(faults))
+                told += [f"round {len(weights) - 1}: {a['say']}" for a in lead if a.get("kept")]
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
         left_out = [kind for kinds in CALMER[:calm] for kind in kinds]
@@ -688,11 +671,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             used += 1
             changed = apply(score, trial)
             new_got, new_faults, new_rendered = look(changed)
-            now = _attack_of(new_got)
-            # a track whose hits cannot even be found any more has lost all its attack
-            hurt = {key[1] for key, *_ in trial if key[0] == "soften" and key[1] in first_attack
-                    and now.get(key[1], -99.0) < first_attack[key[1]] - SOFTEN_ATTACK_LOST_DB}
-            if hurt:                          # softening took its hits: not that track, and the round is proposed anew
+            if hurt := _hurt(trial, first_attack, new_got):                          # softening took its hits: not that track, and the round is proposed anew
                 blocked |= hurt
                 break
             broken = _floors_broken(faults, new_faults)
@@ -734,7 +713,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     if told:
         score = copy.deepcopy(score)
         score.setdefault("master", {})["why"] = "; ".join(told)
-    return {"score": score, "notes": told, "faults": faults, "weights": weights, "report": report, "rendered": rendered, "measured": got}
+    return {"score": score, "notes": told, "faults": faults, "weights": weights, "report": report, "rendered": rendered, "measured": got,
+            "lead": lead}
 
 
 # ------------------------------------------------------------------------------------------------ the one call
@@ -783,7 +763,7 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
              else "no move a score can make brought it up within the floors")
     remarks = [f"remark: {r['mark']} is {r['after']} (aimed {r['asked']}); {cause}" for r in rows if r["met"] == "remark"]
     under_drums = {f["where"] for f in got["faults"] if f["id"] == "lead_over_drums"}        # the desk's reading decides
-    remarks += [f"remark: {a['say']}" for name, a in got["measured"].get("lead_answers", {}).items() if a["thin"] and name in under_drums]
+    remarks += [f"remark: {a['say']}" for a in got["lead"] if a.get("fault") and a["drop"] in under_drums]
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
     loudest = [p["lufs"] for p in got["measured"]["passages"] if p["kind"] == "drop"]
     if loudest:
