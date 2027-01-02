@@ -12,12 +12,18 @@ from __future__ import annotations
 import numpy as np
 
 from .bar_check import AGREE_S, BEATS, bar_lags, tracked_lags, verdict, witnesses
+from .one_tempo import drum_hits
 
 EASE_BEATS = 2          # beats either side over which the kept map is eased back into the later one
 BRIDGE_BEATS = 2 * BEATS  # kept stretches this close are one, where the followed map is not off between them
 BRIDGE_BEATS = 2 * BEATS  # kept stretches this close are one, where the followed map is not off between them
 BETTER = 0.5              # a first map off by less than this share of the later map's distance is the better of the two
 HALF_BEATS = 0.35         # maps this far apart differ by a half beat or more: the edit steps after the map decide it
+JOIN_BEATS = 8          # a join is looked for this far from where the bars put it, and each side of it read over this many beats
+SIDE_HITS = 3           # struck beats on one map that say so for a side
+ON_HIT_S, OFF_HIT_S = 0.015, 0.030     # a hit this near one map's beat and this far from the other's says which map holds the beat
+STRUCK_S = 0.030        # a beat with a hit this near it on either map is struck
+EASE_QUIET = 4          # beats the join is eased over where only the later side speaks and nothing is struck before it
 SAME_BEATS = 0.05       # the two maps lie this close beside a kept stretch: the difference is carried into it
 
 
@@ -80,6 +86,35 @@ def _centred(parts: dict[str, np.ndarray], rate: int, beat_t: np.ndarray, beat_s
     return out, sorted({*starts, int(changed[0])}) if len(changed) else starts
 
 
+def _join(hits: np.ndarray, earlier: np.ndarray, later: np.ndarray, edge: int, low: int, high: int) -> tuple[int, bool]:
+    """The beat where the drums' hits change from the map ``earlier`` to the map ``later``, near ``edge`` and between ``low`` and ``high``; ``edge``
+    where they do not say. With it: did the later side alone speak? Each side needs ``SIDE_HITS`` on its own map and none on the other; an earlier
+    side with fewer than that on either map says nothing, and the join then goes back to the first beat of a run of the later side's that begins
+    before it."""
+    if not len(hits):
+        return edge, False
+    def near(t: float) -> float:
+        i = int(np.searchsorted(hits, t))
+        return min(abs(hits[k] - t) for k in (max(i - 1, 0), min(i, len(hits) - 1)))
+    first, last = max(edge - 2 * JOIN_BEATS, 0), min(edge + 2 * JOIN_BEATS, len(earlier))
+    mark = np.zeros(len(earlier), int)
+    for j in range(first, last):
+        a, b = near(earlier[j]), near(later[j])
+        mark[j] = -1 if a <= ON_HIT_S and b > OFF_HIT_S else 1 if b <= ON_HIT_S and a > OFF_HIT_S else 0
+    both, alone = [], []
+    for c in range(max(edge - JOIN_BEATS, low), min(edge + JOIN_BEATS + 1, high)):
+        before, after = mark[max(c - JOIN_BEATS, 0):c], mark[c:c + JOIN_BEATS]
+        if mark[c] != 1 or np.sum(after == 1) < SIDE_HITS or np.any(after == -1):
+            continue
+        if np.sum(before == -1) >= SIDE_HITS and not np.any(before == 1):
+            both.append(c)
+        elif c < edge and np.sum(before == -1) < SIDE_HITS and np.sum(before == 1) == 0:      # a run that begins before the join: it came too late
+            alone.append(c)
+    if both:
+        return both[0], False
+    return (alone[0], True) if alone else (edge, False)
+
+
 def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarray, followed: np.ndarray,
                       moved: np.ndarray, beat_s: float,
                       half_beats: float = HALF_BEATS) -> tuple[np.ndarray, list[int]]:
@@ -108,19 +143,33 @@ def keep_where_played(parts: dict[str, np.ndarray], rate: int, tracked: np.ndarr
         if 1 < b - a <= BRIDGE_BEATS + 1 and not (wrong_before | righted)[a + 1 : b].any():
             kept[a + 1 : b] = True
     edges = np.flatnonzero(np.diff(np.r_[False, kept, False].astype(int)))
+    # the bars are read four beats at a time: each join goes to the beat where the drums' hits change maps
+    hits = np.sort(drum_hits(parts["drums"], rate)) if "drums" in parts else np.zeros(0)
+    eased = {}
+    for n, edge in enumerate(edges.tolist()):
+        if edge in (0, len(moved)):
+            continue
+        low, high = (edges[n - 1] + 1 if n else 1), (edges[n + 1] if n + 1 < len(edges) else len(moved))
+        ends = (followed, moved) if n % 2 else (moved, followed)       # what holds before the join, and after it
+        edges[n], quiet = _join(hits, *ends, edge, int(low), int(high))
+        before = range(max(edges[n] - EASE_QUIET, 0), edges[n])
+        if quiet and not any(np.any(np.abs(hits - m[j]) <= STRUCK_S) for j in before for m in ends):
+            eased[int(edges[n])] = EASE_QUIET
+    kept = np.zeros(len(moved), bool)
+    for a, b in zip(edges[::2], edges[1::2]):
+        kept[a:b] = True
     base = followed.copy()
     weight = kept.astype(float)
-    ramp = np.linspace(1.0, 0.0, EASE_BEATS + 2)[1:-1]
     for a, b in zip(edges[::2], edges[1::2]):
         beside = [i for i in (a - 1, b) if 0 <= i < len(moved)]
         apart = [moved[i] - followed[i] for i in beside
                  if abs(moved[i] - followed[i]) < SAME_BEATS * beat_s]
         if apart:
             base[max(a - EASE_BEATS, 0) : b + EASE_BEATS] = followed[max(a - EASE_BEATS, 0) : b + EASE_BEATS] + np.mean(apart)
-        for k, w in enumerate(ramp):
-            for i in (a - 1 - k, b + k):
-                if 0 <= i < len(weight):
-                    weight[i] = max(weight[i], w)
+        for edge, at, step in ((a, a - 1, -1), (b, b, 1)):
+            for k, w in enumerate(np.linspace(1.0, 0.0, eased.get(int(edge), EASE_BEATS) + 2)[1:-1]):
+                if 0 <= at + step * k < len(weight):
+                    weight[at + step * k] = max(weight[at + step * k], w)
     out = weight * base + (1 - weight) * moved
     return _centred(parts, rate, np.maximum.accumulate(out + np.arange(len(out)) * 1e-9), beat_s, [int(a) for a in edges[::2]],
                     heard)

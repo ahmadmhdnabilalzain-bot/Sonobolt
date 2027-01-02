@@ -74,3 +74,57 @@ def test_a_step_that_puts_bars_right_is_left_alone():
     wrong = as_a_slide_would()
     kept_map, kept = guard(wrong, BEATS)
     assert kept == [] and np.array_equal(kept_map, BEATS)
+
+
+STEP_AT = 69                                          # the map beat from which the recording lies ``STEP`` later: no bar line
+STEP = 0.3 * BEAT
+LINE, LATE = BEATS, BEATS + STEP                      # the map of before the step and the map of after it
+
+
+def stepped(monkeypatch, mute=(), middle=(), guard_joins=73):
+    """A recording that steps at ``STEP_AT``; no drums on the map beats of ``mute``; on those of ``middle`` the drums lie between both maps."""
+    played = np.where(np.arange(128) >= STEP_AT - 8, DRUMS + STEP, DRUMS)
+    struck = played.copy()
+    for j in middle:
+        struck[j - 8] = BEATS[j] + STEP / 2
+    _, stems = song(struck)
+    for j in mute:
+        stems["drums"][int((struck[j - 8] - 0.03) * RATE) : int((struck[j - 8] + 0.4) * RATE)] = 0.0
+    def read(heard, tracked, beat_t, phase, beat_s):                  # the guard's own reading, four beats late with the join
+        off = beat_t is LINE
+        return [{"state": "off", "off_ms": 150.0} if off and phase + 4 * bar >= guard_joins else {"state": "ok", "off_ms": 0.0}
+                for bar in range((len(beat_t) - phase) // 4)]
+    monkeypatch.setattr(map_guard, "_states", read)
+    return map_guard.keep_where_played(stems, RATE, played, LATE, LINE, BEAT)
+
+
+def joined_at(out):
+    """The first beat of the kept stretch that lies on the later map."""
+    return int(np.flatnonzero((np.abs(out - LATE) < 0.005) & (np.arange(len(out)) >= 40))[0])
+
+
+def unmoved(monkeypatch, **kw):
+    monkeypatch.setattr(map_guard, "_join", lambda hits, earlier, later, edge, low, high: (edge, False))
+    out, _ = stepped(monkeypatch, **kw)
+    monkeypatch.undo()
+    return out
+
+
+def test_the_join_goes_to_the_beat_where_the_hits_change_maps(monkeypatch):
+    assert joined_at(unmoved(monkeypatch)) == 73
+    out, kept = stepped(monkeypatch)
+    assert joined_at(out) == STEP_AT and STEP_AT in kept
+    assert np.abs(out[STEP_AT - 12 : STEP_AT - 2] - LINE[STEP_AT - 12 : STEP_AT - 2]).max() < 0.005
+
+
+@pytest.mark.parametrize("kw", [{"mute": range(STEP_AT - 12, STEP_AT + 12)}, {"middle": range(STEP_AT - 12, STEP_AT + 12)},
+                                {"mute": range(STEP_AT, STEP_AT + 16)}], ids=["silent", "undecided", "only the earlier map is struck"])
+def test_the_join_stays_where_the_hits_do_not_say(kw, monkeypatch):
+    before = unmoved(monkeypatch, **kw)
+    assert np.array_equal(stepped(monkeypatch, **kw)[0], before)
+
+
+def test_hits_on_the_later_side_alone_move_the_join_and_ease_it_over_four_quiet_beats(monkeypatch):
+    out, _ = stepped(monkeypatch, mute=range(STEP_AT - 16, STEP_AT))
+    assert joined_at(out) == STEP_AT
+    assert np.abs(out[STEP_AT - 4 : STEP_AT] - (LINE[STEP_AT - 4 : STEP_AT] + STEP * np.array([0.2, 0.4, 0.6, 0.8]))).max() < 0.005
