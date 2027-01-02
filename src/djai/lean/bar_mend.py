@@ -104,7 +104,10 @@ def nudge(verdicts: list[dict], source_s: list[float], beat_s: float) -> Nudge:
 
 def taken_back(clock: list, found: dict) -> Nudge:
     """The correction that puts the bar lines the map moves and the drummer does not (``uneven.moves``) back on the drummer: each line of such a
-    place goes where the straight line through the map about it, moved as the drummer moves there, lies."""
+    place goes where the straight line through the map about it, moved as the drummer moves there, lies.
+
+    REFUTED on 114 (2 January 2027), not to be merged: in busy sixteenths the drummer seems not to have moved. It took back bends of the followed
+    map that ``bar_check`` bears out, at song bars 6, 67-68, 141-142, 183-186 and 194: 5 bars off against none."""
     at = np.array([row[1] for row in clock], float)
     beat = float(np.median(np.diff(at))) / BEATS
     late = np.zeros(len(at))
