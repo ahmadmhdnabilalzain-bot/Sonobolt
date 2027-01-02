@@ -360,3 +360,24 @@ def test_a_consonant_at_the_very_start_of_a_take_keeps_its_attack_and_its_place(
     s.__dict__.pop("_producer_voice"), s.__dict__.pop("_producer_fine")
     assert voice.laid(s, "voice", 2.0, 3.0, 120)[1] == 0
 
+
+
+def test_a_take_that_is_stretched_and_moved_is_laid_to_the_sample_where_take_puts_it():
+    s = song(bpm=118, bars=8, notes=[(2, 1, 1.0, 262), (3, 1, 2.0, 294)])
+    for a, b in ((2.0, 3.0), (1.75, 5.25)):
+        plain = voice.take(s, "voice", a, b, 125)
+        got, lead = voice.laid(s, "voice", a, b, 125, play=lambda *x, **k: voice.take(s, *x, **k))
+        assert lead > 0 and len(got) > len(plain)
+        assert np.array_equal(got[lead + 600:lead + len(plain) - 2100], plain[600:len(plain) - 2100])
+
+
+def test_a_stand_in_song_or_reader_gets_its_plain_take():
+    class Stand:
+        pass
+
+    plain = np.ones((100, 2), np.float32)
+    got, lead = voice.laid(Stand(), "voice", 2.0, 3.0, 125, play=lambda *a, **k: plain)
+    assert got is plain and lead == 0
+    s = song(bpm=120, bars=6, notes=[(3, 1, 1.0, 262)])
+    got, lead = voice.laid(s, "voice", 3.0, 4.0, 120, play=lambda *a, **k: np.zeros((88200, 2), np.float32))
+    assert lead == 0 and not got.any()
