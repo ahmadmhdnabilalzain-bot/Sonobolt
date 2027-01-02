@@ -277,3 +277,11 @@ model is still answering is paid by the provider and asked again; a stage killed
 - The client door's output limit (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`) is untried with a paid call.
 - The steps 1 and 4 questions do not stop the run; whose permission the remix rests on is the person's to say before release.
 - Nothing has been heard by a person or by the ears.
+
+## No turn paid for a formal field or a rewrite (the lead, 2 January, after the first paid run on 66)
+- Steps not accounted for are a remark (`unsure`), asked with the next report; `out/steps.md` shows "not said".
+- A "why" the score form asks for and the score lacks is filled in (`agent.NOT_SAID`), said as a remark, and played.
+- `"on_last": true`: the score holds only what changes over the last one that could not be played, else the one he is told to
+  start from; `{"score": {}, "on_last": true, "content": true}` signs it. The recorded turns of a run are not re-read, so a
+  run started before resumes as it is (the new rule text costs one cache write).
+

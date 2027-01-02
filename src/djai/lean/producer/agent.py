@@ -28,6 +28,7 @@ Limits: "done" means he signed it and nothing measured was a fault; it does not 
 """
 from __future__ import annotations
 
+import copy
 import hashlib
 import inspect
 import json
@@ -84,6 +85,10 @@ ANSWER = f"""Answer with ONE JSON object and nothing else, in one of three forms
     "decisions": [{{"what": "...", "because": "...", "entries": ["topic.name"]}}],   # the choices that make this remix; [] where the pool has nothing
     "needs": ["..."],          # what you miss in the studio or in what you were told; [] if nothing
     "content": false}}          # true only when you would hand this to the owner as it is
+   PREFERRED once a score has been shown to you: send only what changes, with "on_last": true beside "score". It is laid over
+   the last score you sent that could not be played, else over the one you are told to start from: a top-level key replaces
+   that one ("sections" whole), in "tracks" a track replaces the one of its name, {{"name": "x", "remove": true}} takes it
+   out. To sign that score as it is: {{"score": {{}}, "on_last": true, "content": true}}. What you send is what costs most.
 2. REHEARSE before you decide: the same bars in 1 to {WAYS} ways, played and measured side by side. It costs no score.
    {{"rehearse": {{"from": 33, "to": 41,          # remix bars, "to" not included, at most {REHEARSED_BARS}
                   "ways": {{"dry": {{...}}, "wide": {{...}}}},
@@ -98,6 +103,7 @@ A score that cannot be played is said back to you in words and costs no score, b
 
 RULES_SAID = "The style's rules are not kept:\n"
 DRAFT_ROUNDS = 2                                    # ``engineer.mend`` on a draft: at most three renders; the kept score gets all
+NOT_SAID = "ask: the producer did not say why"
 NOT_MADE = "We could not make a remix of this song that passes our quality checks, so nothing has been delivered."
 READ_BACKS = 2                                      # scores said back for what they alone show, before any render
 WITHOUT_SURGE = "DJAI_WITHOUT_SURGE"                # "1": run with the older sounds where Surge XT is not installed
@@ -187,6 +193,7 @@ def read(answer: str) -> dict:
     out["needs"] = [str(x) for x in said.get("needs") or []] if isinstance(said.get("needs"), list) else []
     out["content"] = said.get("content") is True
     out["on_base"] = said.get("on_base") is True
+    out["on_last"] = said.get("on_last") is True
     return out
 
 
@@ -746,7 +753,8 @@ def _question(turns: list[dict], scores: int, style: str, order: bool = False) -
     out.append(f"LEFT: {left} score(s) to hand in, {max(REHEARSALS - _used(turns, 'rehearsal'), 0)} rehearsal(s), "
                f"{max(LOOKS - _used(turns, 'tools'), 0)} turn(s) of only looking, {MENDS - _mends(turns)} unusable answer(s)."
                + (" This is your last score: hand in the best you can." if left == 1 else "")
-               + (' Write the whole score again, better, or the same one with "content": true.' if last else
+               + (' Answer with what changes and "on_last": true (or the whole score); {"score": {}, "on_last": true, "content": '
+                  'true} signs it as it is.' if last else
                   " Your first answer is the PLAN of the whole song." if order and not plan else " Begin."))
     return "\n\n".join(x for x in out if x)
 
@@ -938,6 +946,42 @@ def _beside(material, s: dict, rendered) -> str:
     except Exception as exc:  # noqa: BLE001 - a comparison he can do without
         log.warning("the desk could not compare (%s)", type(exc).__name__)
         return ""
+
+
+def _shown(turns: list[dict]) -> dict | None:
+    """The score a patch ("on_last") is laid over: the last one he sent that was not played, else the one he is told to start
+    from."""
+    played = [t for t in turns if t["kind"] == "score"]
+    since = turns[turns.index(played[-1]) + 1:] if played else turns
+    if refused := next((t for t in reversed(since) if t["kind"] == "refused" and t.get("score")), None):
+        return refused["score"]
+    if not played:
+        return None
+    best = _best(turns)
+    return (best if best is not played[-1] else played[-1])["score"]
+
+
+def _with_whys(s: dict, material) -> tuple[dict, list[str]]:
+    """A "why" the form asks for and the score lacks is filled in, so that a formal field costs no turn: ``(the score, what
+    lacked one)``. The score as it was where that is not what is wrong with it."""
+    def wrong(score: dict) -> list[str]:
+        return remix_score.check(written_out({k: v for k, v in score.items() if k != "bass_line"}, material), material.facts())
+
+    try:
+        if not (before := wrong(s)):
+            return s, []
+        filled, said = copy.deepcopy(s), " ".join(before)
+        for section in filled.get("sections") or []:
+            if repr(section.get("name")) in said and not section.get("why"):
+                section["why"] = NOT_SAID
+        for track in filled.get("tracks") or []:
+            for play in track.get("play") or [] if repr(track.get("name")) in said else []:
+                if "take" in play and not play.get("why"):
+                    play["why"] = NOT_SAID
+        lacked = [x for x in before if x not in wrong(filled)]
+    except Exception:  # noqa: BLE001 - his JSON can have any shape: the check says so when it is played
+        return s, []
+    return (filled, lacked) if lacked else (s, [])
 
 
 def _as_asked(s: dict, style: str) -> dict:
@@ -1385,12 +1429,17 @@ class _Room:
                 return {**turn, "kind": "unreadable", "said": "a plan is not asked for here: hand in a score, rehearse or look"}
             return {**turn, "kind": "tools", "said": looked}
         s = said["score"]
-        if said["on_base"]:
+        if said["on_last"]:
+            if (shown := _shown(turns)) is None:
+                return {**turn, "kind": "unreadable", "said": "there is no score to change yet: write the score whole." + (
+                    f"\n\n{looked}" if looked else "")}
+            s = varied(shown, s)
+        elif said["on_base"]:
             if not (base := self.base()):
                 return {**turn, "kind": "unreadable", "said": "there is no base score: ask the studio for a draft, or write the "
                                                               "score whole." + (f"\n\n{looked}" if looked else "")}
             s = varied(base, s)
-        s = _as_asked(s, self.style)
+        s, lacked = _with_whys(_as_asked(s, self.style), self.material)
         turn["score"] = s
         turn["looked"] = looked
         turn["unknown"] = knowledge.entries([i for d in said["decisions"] for i in d.get("entries") or []], limit=1000)[1]
@@ -1419,6 +1468,10 @@ class _Room:
                         engineer=fix.get("engineer", ""),
                         reference=(mended and fix.get("report")) or reference)
         s = turn["score"]                            # what is kept: the engineer's where he mended it
+        if lacked:
+            turn["lines"] = [*[x for x in turn["lines"] if x["name"] != "formal"],
+                             {"name": "formal", "state": "unsure", "bar": None,
+                              "text": "filled in as not said; say why with your next answer: " + "; ".join(lacked)}]
         written = self.write(s)
         _write(folder / "score.json", _json(written))                           # playable as it stands
         if self.order:                               # measured anew each time: his account grows while a score may not

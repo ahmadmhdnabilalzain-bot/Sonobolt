@@ -989,7 +989,7 @@ def test_less_than_seventy_percent_of_the_lines_in_the_score_itself_is_a_fault(t
 
 
 def test_every_step_is_accounted_for_and_only_changes_are_said_again(tmp_path, keys):
-    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), content=True, steps=all_steps(1, 10)),
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), steps=all_steps(1, 10)),
                              hand_in(remix_sung(name="b"), content=True,
                                      steps=[[1, "ask", "who may release it?"], *all_steps(11, 50, "out")]))
     assert "steps 11, 12" in model.asked[2][1] and made["done"]
@@ -2379,3 +2379,52 @@ def test_a_run_that_played_nothing_asks_nobody_to_listen(tmp_path, keys, monkeyp
     wrong = hand_in(remix_sung(name="no"), content=True, steps=all_steps())
     made, _, _ = ordered(tmp_path, planned(), wrong, wrong, wrong, wrong, wrong, wrong)
     assert made["best"] is None and [n for n, _ in made["ask"]] == [1, 4]
+
+
+# ---- no turn is paid for a formal field or for a whole score where a patch says it (the lead, 2 January) -----------------------
+
+def test_steps_not_accounted_for_cost_no_turn_and_are_said_as_a_remark(tmp_path, keys):
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), content=True, steps=all_steps(1, 10)))
+    assert made["done"] and len(model.asked) == 2
+    steps = [x for x in made["turns"][-1]["lines"] if x["name"] == "steps"]
+    assert steps[0]["state"] == "unsure" and "steps 11, 12" in steps[0]["text"] and "next answer" in steps[0]["text"]
+    assert "not said" in (tmp_path / "out" / "steps.md").read_text()
+
+
+def test_a_missing_why_is_filled_in_and_said_so_the_score_is_played(tmp_path):
+    loud = remix(name="loud")
+    loud["sections"] = [{"name": "chorus", "kind": "chorus", "from": 1, "to": 17, "energy": 0.8, "level": 0}]
+    studio = Studio()
+    made = run(tmp_path, Model(hand_in(loud, content=True)), studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and studio.rendered
+    assert made["turns"][0]["score"]["sections"][0]["why"] == agent.NOT_SAID
+    formal = [x for x in made["turns"][0]["lines"] if x["name"] == "formal"]
+    assert formal and formal[0]["state"] == "unsure" and "chorus" in formal[0]["text"]
+
+
+def test_a_patch_over_the_last_score_is_played_and_signs_it_without_writing_it_again(tmp_path):
+    studio = Studio()
+    first = remix([(9, "muddy")], name="first")
+    patch = {"why": {"name": "second", "faults": [], "unsure": []}}
+    model = Model(hand_in(first), json.dumps({"score": patch, "on_last": True}),
+                  json.dumps({"score": {}, "on_last": True, "content": True}))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and made["turns"][1]["score"] == agent.varied(first, patch)
+    assert made["turns"][2]["score"] == made["turns"][1]["score"] and len(studio.rendered) == 2
+    assert '"on_last"' in model.asked[0][0] and "on_last" in model.asked[1][1]
+
+
+def test_a_patch_mends_a_score_that_could_not_be_played(tmp_path):
+    studio = Studio()
+    wrong = remix(name="wrong")
+    del wrong["sections"]
+    model = Model(hand_in(wrong), json.dumps({"score": {"sections": remix()["sections"]}, "on_last": True, "content": True}))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["refused", "score"]
+    assert made["turns"][1]["score"]["tracks"] == wrong["tracks"]
+
+
+def test_a_patch_with_nothing_before_it_is_said_back(tmp_path):
+    model = Model(json.dumps({"score": {"bpm": 120}, "on_last": True}), hand_in(remix(name="whole"), content=True))
+    made = run(tmp_path, model)
+    assert made["turns"][0]["kind"] == "unreadable" and "no score" in made["turns"][0]["said"] and made["done"]
