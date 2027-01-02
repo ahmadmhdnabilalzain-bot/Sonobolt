@@ -220,9 +220,12 @@ def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
     # as on a machine with its recordings: without an instrument that can be played no doubling is offered at all
     here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}
     monkeypatch.setattr(sound_registry, "sounds", lambda: here)
-    monkeypatch.setattr(draft.style_rules, "faults", lambda score, material: ["track 'hook doubling' is only 0 dB under the recorded hook"])
+    monkeypatch.setattr(draft.style_rules, "faults",
+                        lambda score, material, **more: ["track 'hook doubling' is only 0 dB under the recorded hook"])
+    added, real = [], draft._Said.add
+    monkeypatch.setattr(draft._Said, "add", lambda self, t: added.append(t["name"]) or real(self, t))
     got = drafted()
-    assert track(got["score"], "hook doubling") is None
+    assert track(got["score"], "hook doubling") is None and "hook doubling" not in added      # asked before, never built
     assert [x["why"] for x in got["not_known"] if x["what"] == "hook doubling"] == ["refused by style_rules: track 'hook doubling' is only 0 dB under the recorded hook"]
 
 
@@ -804,3 +807,12 @@ def test_the_kick_is_chosen_without_writing_the_bass_line_first(monkeypatch):
 
     draft.draft(song(), "club", FORM, kick=chooser, offers=proposer([]))
     assert written == [] and asked == [("bass.sub", None)]
+
+
+def test_the_style_s_rules_read_the_bass_once_and_the_last_step_asks_them_once(monkeypatch):
+    read, asked, real_bass, real = [], [], style_rules.bass_line, style_rules.faults
+    monkeypatch.setattr(draft.style_rules, "bass_line", lambda material: read.append(1) or real_bass(material))
+    monkeypatch.setattr(draft.style_rules, "faults", lambda score, material, **more: asked.append(more) or real(score, material, **more))
+    drafted("house")
+    assert read == [1] and len(asked) <= 4                 # the builds' harmony, the doubling, the pad, and once for the rest
+    assert all("line" in more for more in asked)

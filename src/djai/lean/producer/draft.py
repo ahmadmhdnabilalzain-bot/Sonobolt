@@ -46,6 +46,7 @@ class _Said:
 
     def __init__(self):
         self.choices, self.not_known, self.tracks = [], [], []
+        self.bass = False               # the song's bass as the style rules read it: not yet read
 
     def add(self, track: dict) -> str:
         name, k = track["name"], 2
@@ -410,7 +411,7 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         said.gap("builds", "buildups_fit", f"{len(offered)} of {len(builds)} build-ups has a kind that passes on this song")
 
 
-def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -> None:
+def _doubling(said: _Said, material, score: dict, table, hook_takes: list, chosen: str | None = None) -> None:
     if not hook_takes:
         return
     known = sound_registry.sounds()
@@ -420,7 +421,11 @@ def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -
                  else "none of the sounds the style lists can be played here")
         return
     plays = [{"under": "melody", "song": list(t["take"]), "from": t["at"], "to": t["at"] + t["take"][1] - t["take"][0]} for t in hook_takes]
-    name = said.add({"name": "hook doubling", "sound": sound, "role": "lead", "play": plays})
+    track = {"name": "hook doubling", "sound": sound, "role": "lead", "play": plays}
+    if line := _would_refuse(said, material, score, track):
+        said.gap("hook doubling", "style_rules", f"refused by style_rules: {line}")
+        return
+    name = said.add(track)
     said.chose("hook doubling", *(("tone_sets", f"{sound}: chosen for this song") if chosen else
                                  ("style", f"{sound}: the first the style lists")), [name])
 
@@ -482,7 +487,7 @@ def _song_harmony(said: _Said, material, score: dict) -> None:
     if not score["chords"]:
         return
     try:
-        wrong = [line for line in style_rules.faults(score, material) if "new harmony" in line]
+        wrong = [line for line in _rules(said, material, score) if "new harmony" in line]
     except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
         said.gap("harmony of the builds", "style_rules", exc)
         return
@@ -492,22 +497,33 @@ def _song_harmony(said: _Said, material, score: dict) -> None:
             said.chose(f"chords of {t['name']}", "style_rules", "its own chords were not the song's: it holds the song's", [t["name"]])
 
 
-def _refused(said: _Said, material, score: dict, name: str) -> None:
-    """A draft never offers what a check refuses: a track its style's rules will not have is taken out and said."""
-    if not any(t["name"] == name for t in said.tracks):
-        return
+def _rules(said: _Said, material, score: dict) -> list[str]:
+    """What the style's rules say of the score; the song's bass is read for them once a draft."""
+    if said.bass is False:
+        said.bass = style_rules.bass_line(material)
+    return style_rules.faults(score, material, line=said.bass)
+
+
+def _would_refuse(said: _Said, material, score: dict, track: dict) -> str:
+    """The first line the style's rules would say of ``track`` if it were added; "" when none, or when they cannot be read."""
     try:
-        wrong = [line for line in style_rules.faults(score, material) if repr(name) in line]
-    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the track stays, and that is said
-        said.gap(f"{name} against the style's rules", "style_rules", exc)
-        return
-    if wrong:
+        wrong = _rules(said, material, {**score, "tracks": [*said.tracks, track]})
+    except Exception as exc:  # noqa: BLE001 - the track is offered, and that the rules could not be read is said
+        said.gap(f"{track['name']} against the style's rules", "style_rules", exc)
+        return ""
+    return next((line for line in wrong if repr(track["name"]) in line), "")
+
+
+def _refused(said: _Said, wrong: list, name: str) -> None:
+    """A draft never offers what a check refuses: a track its style's rules will not have is taken out and said."""
+    lines = [line for line in wrong if repr(name) in line]
+    if lines and any(t["name"] == name for t in said.tracks):
         said.tracks[:] = [t for t in said.tracks if t["name"] != name]
         said.choices[:] = [c for c in said.choices if c["tracks"] != [name]]
-        said.gap(name, "style_rules", f"refused by style_rules: {wrong[0]}")
+        said.gap(name, "style_rules", f"refused by style_rules: {lines[0]}")
 
 
-def _pad_under(said: _Said, material, table, plan: dict, chords: list) -> None:
+def _pad_under(said: _Said, material, table, plan: dict, chords: list, score: dict) -> None:
     """Outside builds and drops the singer has the song's own instruments under them; where no take of them is clean, a pad
     holds the song's own chords (the style's ``chords.under_singer``, or its rule ``under_singer_db``)."""
     wanted = table.chords.get("under_singer") or "under_singer_db" in (table.rules or {})
@@ -529,7 +545,11 @@ def _pad_under(said: _Said, material, table, plan: dict, chords: list) -> None:
     if not plays:
         return
     sound = _sound(said, table.chords["sound"], "pad sound", scores.USUAL_NOTES["chords"])
-    track = said.add({"name": "pad under him", "sound": sound, "role": "chords", "play": plays})
+    pad = {"name": "pad under him", "sound": sound, "role": "chords", "play": plays}
+    if line := _would_refuse(said, material, score, pad):
+        said.gap("pad under him", "style_rules", f"refused by style_rules: {line}")
+        return
+    track = said.add(pad)
     said.chose("pad under the singer", "style", "the song's chords where no take of its instruments is clean", [track])
 
 
@@ -551,20 +571,12 @@ def _held(chords: list, a: float, b: float) -> list[dict]:
 LEVEL_LINE = re.compile(r"track '([^']+)' .*\(write \"level\": (-?\d+(?:\.\d+)?)\)")
 
 
-def _balance_levels(said: _Said, material, score: dict) -> None:
+def _balance_levels(said: _Said, wrong: list) -> None:
     """The style's balance lines that name a level are taken as they say (``style_rules``)."""
+    wanted = {m[1]: float(m[2]) for m in map(LEVEL_LINE.search, wrong) if m}
     taken = {}
-    for _ in range(3):                                          # one level moved can change what another line asks
-        try:
-            wrong = style_rules.faults(score, material)
-        except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
-            said.gap("levels of the balance", "style_rules", exc)
-            return
-        wanted = {m[1]: float(m[2]) for m in map(LEVEL_LINE.search, wrong) if m}
-        moved = [t for t in said.tracks if t["name"] in wanted and float(t.get("level", 0)) != wanted[t["name"]]]
-        if not moved:
-            break
-        for t in moved:
+    for t in said.tracks:
+        if t["name"] in wanted and float(t.get("level", 0)) != wanted[t["name"]]:
             t["level"] = taken[t["name"]] = wanted[t["name"]]
     if taken:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
@@ -659,16 +671,15 @@ def _joined(rows: list, named: set) -> tuple[list, dict]:
 
 
 def _as_one(said: _Said, material, score: dict) -> None:
-    """Alike tracks become one (``_joined``): the sound is the same, the render holds less. Left apart where the style's or
-    the forms' rules would then say something they did not."""
+    """Alike tracks become one (``_joined``): the sound is the same, the render holds less. Left apart where the forms' rules
+    would then say something they did not (the style's rules read a track's settings and plays, which joining keeps)."""
     named = {(t.get("duck") or {}).get("by") for t in said.tracks}      # a name something else points to is kept
     named |= {n for bus in (score.get("buses") or {}).values() for n in bus["tracks"]} | {x.get("track") for x in score.get("fx") or []}
     tracks, as_new = _joined(said.tracks, named)
     if len(tracks) == len(said.tracks):
         return
     try:
-        says = lambda rows: len(forms.faults({**score, "tracks": rows})) + len(style_rules.faults({**score, "tracks": rows}, material))
-        if says(tracks) > says(said.tracks):
+        if len(forms.faults({**score, "tracks": tracks})) > len(forms.faults({**score, "tracks": said.tracks})):
             return
     except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song: the tracks stay apart
         said.gap("tracks as one", "draft", exc)
@@ -797,7 +808,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         if t["name"] == "voice" and turns.get("voice_fx"):
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
-    _doubling(said, table, hook_takes, tones["lead"])
+    _doubling(said, material, score, table, hook_takes, tones["lead"])
     _something_leads(said, material, table, plan, score)
     for t in said.tracks:                                   # what the builds and the fallback cut, as the form's takes were
         if "part" in t:
@@ -805,14 +816,19 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.tracks[:] = [t for t in said.tracks if t.get("play")]
     taken = [{**p, "part": t["part"]} for t in said.tracks if "part" in t for p in t["play"] if "take" in p]
     score["chords"] = _chords(said, material, {"bars": plan["bars"], "sections": [{"takes": taken}]})    # the fallback's too
-    _pad_under(said, material, table, plan, score["chords"])    # after every take is written, the hook's fallback too
+    _pad_under(said, material, table, plan, score["chords"], score)    # after every take is written, the hook's fallback too
     _song_harmony(said, material, score)
     _chords_alone(score, plan, tones["chords_db_alone"], tones["pad_alone"], said)
     _voice_sends(said, table)
     _playable(said)
-    for name in ("hook doubling", "pad under him", "hook on an instrument", "instrument answering him", "sung hook again"):
-        _refused(said, material, score, name)
-    _balance_levels(said, material, score)
+    try:
+        wrong = _rules(said, material, score)                # asked once for all that follows
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
+        said.gap("the style's rules on the draft", "style_rules", exc)
+        wrong = []
+    for name in ("hook on an instrument", "instrument answering him", "sung hook again"):
+        _refused(said, wrong, name)
+    _balance_levels(said, wrong)
     if own:
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
