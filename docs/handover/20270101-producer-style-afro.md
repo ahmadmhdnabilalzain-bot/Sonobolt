@@ -146,6 +146,24 @@ Then with hits' cure (631b5a06, `groove_maker`), the two drop blocks; onsets at 
 The fault is cleared, but the cured beat reads above all seven releases and its in-between hats are far quieter than the
 release's. One song; the released figure is one release.
 
+## Loudness, and the beds that were tried (2 January 2027)
+
+The lead read the one released Afro house remix: loudest 8 bars -11.1 LUFS, drops -11.1 to -12.7, whole -12.4. So the aim
+stays -9, but -9 to -11.5 is accepted in Afro house, and loudness is never paid for with the singer or the attack. One
+release is thin evidence. The desk's table and remarks still say -11 (production's files; asked).
+
+A held pad in the three hook drops of song 99 was tried and not adopted (it was ducked 5 dB under the kick, as the style
+ducks all chords):
+
+| bed | LUFS | attack, dB | between the kicks, dB | singer clarity |
+|---|---|---|---|---|
+| none | -11.2 | 5.06 | -2.46 | 0.595 |
+| 4 dB under the singer | -9.4 | 4.41 | -1.5 | 0.522 |
+| 7 dB under the singer | -9.6 | 4.48 | -1.9 | 0.543 |
+
+About 1.8 LU gained for 0.65 dB of attack and 0.07 of the singer. One song; nothing listened. The release holds +0.9 dB
+between the kicks (the lead's reading); that aim is printed for Afro only.
+
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
 balance is our judgement, the loudness is quoted).
