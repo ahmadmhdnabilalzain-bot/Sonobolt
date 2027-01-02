@@ -25,7 +25,7 @@ from scipy.signal import butter, sosfilt
 from .bass_dsp import Line, high_pass, hz, osc, sine
 
 TOP_HZ = 6000.0                 # no harmonic of the driven part above this
-DONK_TOP_HZ = 350.0
+DONK_TOP_HZ = 320.0
 OCTAVES_AND_FIFTHS = (2, 3, 4, 6, 8, 12, 16)     # the harmonics that are no third and no seventh over the note
 CYCLE = 4096
 _TABLES: dict[tuple, np.ndarray] = {}
