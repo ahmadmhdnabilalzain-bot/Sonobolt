@@ -7,7 +7,7 @@ import shutil
 import pytest
 from test_lean_producer_voice import song
 
-from djai.lean.producer import score, voice_plan
+from djai.lean.producer import score, voice, voice_plan
 
 needs_rubberband = pytest.mark.skipif(not shutil.which("rubberband"), reason="the rubberband tool is not here")
 TUNES = {"a": (262, 294, 330), "b": (392, 349, 330), "c": (220, 247, 208), "d": (440, 466, 415)}
@@ -47,15 +47,34 @@ def test_the_reading_nearest_the_singers_speed_comes_first_and_says_what_happens
 def test_every_plan_keeps_enough_in_order_and_goes_into_a_score():
     m = Material()
     made = voice_plan.plans(m, 124)
-    assert [p["name"] for p in made] == ["A", "B", "C"]
+    assert [p["name"] for p in made][:2] == ["A", "B"]
     for p in made:
         assert p["share"] >= voice_plan.KEEP and voice_plan.check(p, m.song) == []
-        builds = [s["loop"]["start"] for s in p["sections"] if s["kind"] == "build"]
-        assert len(builds) == 2 and builds[0] != builds[1]
+        for kind in ("build", "drop"):                                           # no loop is used twice for the same job
+            loops = [s["loop"]["start"] for s in p["sections"] if s["kind"] == kind and s.get("loop")]
+            assert len(loops) == len(set(loops))
+        assert not any(s.get("loop") and s.get("lines") for s in p["sections"])
+        kinds = [s["kind"] for s in p["sections"]]
+        assert all(kinds[k - 1] == "build" for k, kind in enumerate(kinds) if kind == "drop")      # every drop has its build
         frag = voice_plan.fragments(m, p)
         whole = {"bpm": 124, "bars": p["sections"][-1]["to"] - 1, "sections": frag["sections"], "chops": frag["chops"], "tracks": frag["tracks"]}
         assert score.check(whole, {"bars": m.song.bars, "parts": ["voice"], "tunes": []}) == []
-    assert made[0]["share"] > 0.99 and made[2]["share"] <= made[0]["share"]
+    assert made[0]["share"] > 0.99 and made[-1]["share"] <= made[0]["share"]
+    assert all(p["bars"] * 240 / 124 <= voice_plan.RADIO_S for p in made[1:])
+
+
+@needs_rubberband
+def test_the_faults_of_a_plan_are_measured_on_the_rendered_voice():
+    m = Material()
+    m.rate, m.bpm, m.bars, m.parts = 44100, 120.0, 20, ["voice"]
+    m.cents, m.groove = 0, None
+    m.facts = lambda: {"bars": 20, "parts": ["voice"], "tunes": []}
+    m.take = lambda part, a, b, bpm, stretch=1, pitch=0: voice.take(m.song, part, a, b, bpm, stretch, pitch)
+    plan = voice_plan.plans(m, 124)[0]
+    assert "strip" in voice_plan.fragments(m, plan)["tracks"][0]
+    got = voice_plan.faults(m, plan, 124)
+    assert got["takes"] >= 1 and got["clicks"] == 0 and got["words_cut"] == 0 and got["breaths_cut"] == 0
+    assert got["placed_ms"] is not None and got["placed_ms"] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
 
 
 def test_a_plan_under_seventy_percent_is_refused_with_a_sentence():
@@ -74,3 +93,19 @@ def test_the_agents_tool_says_the_plans_and_gives_one():
     assert json.loads(voice_plan.tool(m, bpm=124, plan="b"))["tracks"][0]["part"] == "voice"
     with pytest.raises(ValueError):
         voice_plan.tool(m)
+
+
+def test_the_chorus_is_sung_on_a_drop_and_a_form_is_told_which_lines_go():
+    m = Material()
+    lines = voice_plan.song_lines(m.song)
+    m.sections = [{"kind": "chorus", "from": lines[1]["from"], "to": lines[1]["to"]}]
+    full = voice_plan.plans(m, 124)[0]
+    drop = next(s for s in full["sections"] if s["kind"] == "drop")
+    assert 2 in drop["lines"] and "loop" not in drop                           # line 2 is the chorus
+    assert [no for s in full["sections"] for no in s.get("lines", [])] == [1, 2, 4, 5]      # the song's order
+    every = voice_plan.choose(m, 64, 124)
+    assert every["lines"] == [1, 2, 4, 5] and every["left_out"] == [] and every["share"] == 1.0
+    few = voice_plan.choose(m, 7, 124)
+    assert len(few["lines"]) == 3 and few["share"] >= voice_plan.KEEP and few["bars"] < every["bars"]
+    none = voice_plan.choose(m, 1, 124)
+    assert none["share"] >= voice_plan.KEEP and none["bars"] > 1                 # never under the owner's share

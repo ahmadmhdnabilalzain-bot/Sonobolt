@@ -1,9 +1,8 @@
 """The build judge: a build swapped into a whole remix, and measured the way the released ones were."""
-import json
-
 import numpy as np
+import pytest
 
-from djai.lean.producer import buildups as bu, buildups_judge as judge, score
+from djai.lean.producer import buildups as bu, buildups_judge as judge, checks, score
 
 RATE = 44100
 SONG = {"bars": 80, "parts": ["voice", "music", "melody"], "tunes": ["hook", "riff"]}
@@ -51,9 +50,9 @@ def test_the_figures_follow_the_released_ones_and_name_what_leaves_the_range():
     assert -7 < got["hole_db"] < -5
     assert got["drop_jump_db"] > 5
     said = judge.outside(got)
-    assert any("centre" in line for line in said) is (abs(got["centroid_hz"][1] - 1600) > 500)
+    assert not any("centre at the end" in line for line in judge.outside({**got, "centroid_hz": [300, 400]}))
     assert not any("hole" in line for line in said)
-    assert any("under 120 Hz at the start" in line for line in said)
+    assert not any("bass" in line for line in said)
 
 
 def test_the_drop_s_low_end_is_reported_beside_the_build_s():
@@ -64,42 +63,68 @@ def test_the_drop_s_low_end_is_reported_beside_the_build_s():
     assert got["lows_db"][1] < -25 and got["lows_drop_db"] > -4
 
 
-def test_the_listening_set_is_at_one_loudness_with_every_pair_in_both_orders(tmp_path):
-    import soundfile as sf
-
-    noise = np.random.default_rng(0).standard_normal((RATE * 4, 2)) * 0.1
-    for name, gain in (("toms", 1.0), ("loop", 0.2)):
-        sf.write(tmp_path / f"{name}.wav", noise * gain, RATE, subtype="PCM_24")
-    sf.write(tmp_path / "released.wav", noise * 0.5, RATE)
-    listed = judge.listening_set(tmp_path, ["toms", "loop"], [tmp_path / "released.wav"])
-    assert listed == json.loads((tmp_path / "clips.json").read_text(encoding="utf-8"))
-    assert {(p["first"], p["second"]) for p in listed["pairs"]} == {
-        ("toms.wav", "reference_1.wav"), ("reference_1.wav", "toms.wav"), ("loop.wav", "reference_1.wav"), ("reference_1.wav", "loop.wav")}
-    assert "pull" in listed["ask"] and "second" in listed["ask"]
-    levels = [np.sqrt(np.mean(sf.read(tmp_path / f)[0] ** 2)) for f in ("toms.wav", "loop.wav", "reference_1.wav")]
-    assert max(levels) / min(levels) < 1.02
-    assert "missing" in judge.listening_set(tmp_path, ["toms"], [])
-
-
 def test_the_quiet_build_is_not_held_against_the_driving_builds_ranges():
-    found = {"lows_db": [-3, -4], "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
+    found = {"lows_db": [-3, -4], "bass_under_drop_db": 2, "mid_rise_db": 1, "centroid_hz": [300, 400], "level_span_db": 1, "hole_db": 1, "drop_jump_db": 8}
     assert judge.outside(found) and judge.outside(found, "widen_then_alone") == []
     assert judge.outside(found, "toms") == judge.outside(found)
 
 
-def test_a_known_bad_passage_is_heard_against_the_released_ones_and_against_every_build(tmp_path):
-    import soundfile as sf
+def test_a_build_whose_bass_stays_is_not_asked_to_lose_it():
+    found = {"lows_db": [-3, -4], "bass_under_drop_db": 2, "mid_rise_db": 4, "centroid_hz": [300, 1600], "level_span_db": 1, "hole_db": -6, "drop_jump_db": 8.5}
+    assert judge.outside(found)
+    assert judge.outside(found, "toms", ["toms", "lows_stays"]) == []
 
-    noise = np.random.default_rng(1).standard_normal((RATE * 4, 2)) * 0.1
-    for name in ("toms", "loop", "released", "refused"):
-        sf.write(tmp_path / f"{name}.wav", noise, RATE, subtype="PCM_24")
-    listed = judge.listening_set(tmp_path, ["toms", "loop"], [tmp_path / "released.wav"], [tmp_path / "refused.wav"])
-    assert listed["bad"] == ["bad_1.wav"] and (tmp_path / "bad_1.wav").is_file()
-    asked = {}
-    for pair in listed["pairs"]:
-        asked.setdefault(pair["against"], []).append((pair["first"], pair["second"]))
-    assert len(asked["released"]) == 4 and len(asked["bad"]) == 4 and len(asked["bad_against_released"]) == 2
-    for pairs in asked.values():                                        # every pair once each way round
-        assert sorted(pairs) == sorted((b, a) for a, b in pairs) and len(set(pairs)) == len(pairs)
-    assert ("toms.wav", "bad_1.wav") in asked["bad"] and ("bad_1.wav", "reference_1.wav") in asked["bad_against_released"]
-    assert not judge.listening_set(tmp_path, ["toms"], [tmp_path / "released.wav"])["bad"]
+
+def test_the_bass_is_measured_against_the_drop_s():
+    bar = 240 / 128
+    body = np.concatenate([tone(6 * bar, 1600, 0.3) + tone(6 * bar, 60, 0.03), tone(bar, 1600, 0.15),
+                           tone(bar, 60, 0.3) + tone(bar, 1600, 0.3), np.zeros(RATE // 10)])
+    got = judge.figures(np.stack([body, body], axis=1).astype(np.float32), RATE, 128, bars=7, hole=1, after=1)
+    assert 18 < got["bass_under_drop_db"] < 22                                   # a tenth of the drop's low tone: 20 dB
+    assert not any("bass" in line for line in judge.outside(got))
+    assert any("bass" in line for line in judge.outside({**got, "bass_under_drop_db": 2.0}))
+    assert not any("bass" in line for line in judge.outside({**got, "bass_under_drop_db": 2.0}, "toms", ["lows_stays"]))
+
+
+def test_the_style_may_be_left_to_the_chooser(monkeypatch):
+    from djai.lean.producer import styles
+
+    monkeypatch.setattr(styles, "fits", lambda material: [("reggaeton", 0.9, "tempo"), ("club", 0.5, "")])
+    assert judge.chosen_style(object(), "auto") == "reggaeton" and judge.chosen_style(object(), "house") == "house"
+
+
+# ---------------------------------------------------------------- every check over every offer
+
+
+def test_the_trial_without_its_build_plays_the_drop_s_beat_through_those_bars():
+    trial = {"sections": [{"kind": "build", "from": 5, "to": 13}, {"kind": "drop", "from": 13, "to": 17}],
+             "tracks": [{"name": "sketch kick", "sound": "kick.house", "play": [{"pattern": "X...", "from": 13, "to": 17}]},
+                        {"name": "sketch music", "part": "music", "play": [{"take": [9, 13], "at": 1}, {"take": [29, 33], "at": 13}]},
+                        {"name": "b5 roll", "sound": "snare.tight", "why": "build@5 snare | snare: x", "play": []}],
+             "fx": [{"kind": "riser", "why": "build@5 snare | noise_riser: x"}, {"kind": "crash", "at": 13}],
+             "chops": {"b5l": {}}}
+    bare = judge.plain(trial, 5)
+    kick, music = bare["tracks"]
+    assert [t["name"] for t in bare["tracks"]] == ["sketch kick", "sketch music"] and "chops" not in bare
+    assert kick["play"][0] == {"pattern": "X...", "from": 5, "to": 13}
+    assert music["play"][0] == {"take": [21, 29], "at": 5}                   # the song's eight bars before the drop's
+    assert bare["fx"] == [{"kind": "crash", "at": 13}] and trial["tracks"][-1]["name"] == "b5 roll"      # the trial is left as it was
+
+
+def test_only_the_faults_a_build_brought_are_said():
+    def line(name, state, bar, text="t"):
+        return checks.Line(name, state, bar, text)
+
+    without = [line("tone", "fault", 13), line("motif", "fault", 13), line("drums_time", "ok", None)]
+    with_ = [line("tone", "fault", 13), line("motif", "fault", 7), line("drums_time", "fault", 11, "b5 roll drifts. Measured: x"),
+             line("clicks", "unsure", 6)]
+    assert judge.refused(with_, without, 5, 13) == ["motif (bar 7): t", "drums_time (bar 11): b5 roll drifts."]
+
+
+@pytest.mark.parametrize("style", ("club", "house", "afro_house", "amapiano", "reggaeton", "future_rave"))
+def test_a_build_carries_on_the_drum_section_of_every_style(style):
+    beat = judge.style_beat(style)
+    built = bu.build("tease", 9, 8, style, "A minor", beat=beat, voice_bar=17)
+    played = {t["sound"] for t in built["tracks"] if " beat " in t["name"]}
+    assert {t["sound"] for t in beat} <= played
+    assert not [t for t in built["tracks"] if t["sound"].startswith("bass.") and t.get("role") != "fx"]
