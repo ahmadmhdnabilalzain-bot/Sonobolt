@@ -2509,3 +2509,91 @@ def test_the_api_door_marks_the_history_for_its_cache_and_the_client_door_sends_
     monkeypatch.setattr(dj, "closed_book", lambda model, used=None: lambda before, q: heard.append(q) or "{}")
     command.ClientDoor("the-pinned-one", (4.0, 20.0))("the brief", question)
     assert heard == [question]
+
+
+# ---- a refusal of pure form is repaired by code, never paid for with a turn (the lead, 2 January, turn 8 of song 66) ----------
+
+def _form(score=None, **top):
+    return json.dumps({**({"score": score} if score is not None else {}), **top})
+
+
+STEPS = [[1, "did", "x"]]
+
+
+@pytest.mark.parametrize("answer, score, top", [
+    (_form({**remix(), "steps": STEPS, "content": True, "decisions": [], "needs": ["n"], "said": "x"}), remix(),
+     {"steps": STEPS, "content": True, "needs": ["n"]}),                                                # fields inside the score
+    (_form({"bpm": 120, "on_last": True}), {"bpm": 120}, {"on_last": True}),                            # the flag inside the patch
+    (_form({"score": remix()}), remix(), {}),                                                            # wrapped twice
+    (_form(json.dumps(remix())), remix(), {}),                                                           # as a string
+    (json.dumps(remix()), remix(), {}),                                                                  # with no "score" round it
+    ('{"score": {"bpm": 120,}, // the tempo\n "content": true,}', {"bpm": 120}, {"content": True}),      # commas and comments
+    ('{"score": {"why": "a // b, ]"}, "content": "true", "on_last": "True"}', {"why": "a // b, ]"}, {"content": True, "on_last": True}),
+    (_form(remix(), decisions=["a plain sentence"]), remix(), {"decisions": [{"what": "a plain sentence", "because": "", "entries": []}]}),
+])
+def test_an_answer_out_of_form_is_read_as_what_it_means(answer, score, top):
+    got = agent.read(answer)
+    assert got["score"] == score and {key: got[key] for key in top} == top
+
+
+def test_a_rehearsal_and_tools_out_of_form_are_read_as_what_they_mean():
+    got = agent.read(json.dumps({"rehearse": {"from": "5", "to": 9.0, "ways": [{"name": "a", "bpm": 120}, {"name": "b"}]},
+                                 "tools": {"tool": "tune"}}))
+    assert got["rehearse"] == {"from": 5, "to": 9, "ways": {"a": {"bpm": 120}, "b": {}}} and got["tools"] == [{"tool": "tune"}]
+
+
+def _with(**section):
+    s = remix(name="his")
+    s["sections"] = [{**s["sections"][0], **section}]
+    return s
+
+
+@pytest.mark.parametrize("wrong, said", [
+    (_with(energy="0.9", **{"from": "1", "to": "17"}), ""),                                              # numbers as strings
+    ({**remix(name="his"), "bars": "16", "bpm": "124"}, ""),
+    (_with(kind="Drop"), ""),                                                                            # a capital
+    ({**remix(name="his"), "style": "House"}, ""),
+    ({**remix(name="his"), "master": None}, ""),
+    ({**remix(name="his"), "mood": "warm"}, "mood"),                                                     # a key of his own
+    (_with(comment="the drop"), ""),                                                                     # prose beside a field
+    ({**remix(name="his"), "tracks": {"kick": {k: v for k, v in remix()["tracks"][0].items() if k != "name"}}}, ""),
+])
+def test_a_score_out_of_form_is_played_and_costs_no_turn(tmp_path, wrong, said):
+    studio = Studio()
+    made = run(tmp_path, Model(hand_in(wrong, content=True)), studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and len(studio.rendered) == 1
+    remarks = [x for x in made["turns"][0]["lines"] if x["name"] == "formal"]
+    assert (said in remarks[0]["text"]) if said else not remarks
+
+
+def test_the_paid_turn_of_song_66_would_have_been_played(tmp_path):
+    studio = Studio()
+    model = Model(hand_in(remix([(9, "muddy")], name="first")),
+                  json.dumps({"score": {"why": {"name": "second"}, "steps": STEPS}, "on_last": True, "content": True}))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score", "score"]
+    assert made["turns"][1]["steps"] == STEPS and "steps" not in made["turns"][1]["score"]
+
+
+@pytest.mark.parametrize("change", [
+    {"lead_why": ""}, {"tune": ["41", "45"]}, {"loop": ["2", "4"]}, {"lines": [["1", "9"], ["2", "17"], ["3", "25"]]},
+    {"lead": ["test.lead", "own", "test.bell"]},
+])
+def test_a_plan_out_of_form_holds_without_a_turn(tmp_path, keys, change):
+    made, model, _ = ordered(tmp_path, planned(**change), hand_in(remix_sung(name="a"), content=True, steps=all_steps()))
+    assert [t["kind"] for t in made["turns"]] == ["plan", "score"] and made["done"]
+
+
+def test_one_thing_where_a_list_is_written_and_a_track_with_no_name_are_mended():
+    kick = remix()["tracks"][0]
+    got = agent.answer_form.score({"tracks": [{**{k: v for k, v in kick.items() if k != "name"}, "play": kick["play"][0],
+                                               "strip": {"kind": "eq"}}]})
+    assert got["tracks"] == [{**kick, "name": "test.kick 1", "strip": [{"kind": "eq"}]}]
+    assert agent.answer_form.plan({"lines": {"1": "9", "2": 17}, "tune": None}, "own")["lines"] == [[1, 9], [2, 17]]
+
+
+@pytest.mark.parametrize("flag", ["on_last", "on_base"])
+def test_a_whole_score_sent_as_a_patch_over_nothing_is_taken_whole(tmp_path, flag):
+    studio = Studio()
+    made = run(tmp_path, Model(json.dumps({"score": remix(name="whole"), flag: True, "content": True})), studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and len(studio.rendered) == 1
