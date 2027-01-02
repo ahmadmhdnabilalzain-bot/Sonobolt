@@ -1274,7 +1274,8 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     before_is, after_is = f"{material.key}  {float(material.bpm):g} BPM", f"{score.get('key')}  {bpm:g} BPM"
     listed = [f"{stem}.mp3  {_clock(len(x) / (remix_rate if stem == '1_remix' else rate))}  {before_is if stem.endswith('_before') else after_is}"
               for stem, x in sorted(files.items())]
-    listed += [f"{m.name}  {after_is if m.stem in ('4_new_parts', '4_melody_remix') else before_is}" for m in sorted(work.glob("*.mid"))]
+    listed += [f"{stem}.mid  {after_is if stem in ('4_new_parts', '4_melody_remix') else before_is}"
+               for stem in sorted({m.stem for m in work.glob("*.mid")} | {"4_melody_remix"})]    # that one is written just below
     # the melody's notes over the eight bars heard: the song's as read, the remix's as written (a recording's are the song's)
     song_side = song_spans(new_track, None if recorded else tune, m_first, m_last)
     long_of = sum(b - a for a, b in song_side) or 1.0

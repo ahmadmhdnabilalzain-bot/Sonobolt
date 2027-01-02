@@ -524,6 +524,7 @@ def test_the_page_compares_the_hook_with_what_leads_the_strongest_drop(tmp_path,
     assert "Drop 1: a new instrument plays the tune." in page and "In drop 1" in page
     assert seconds(folder / "3_melody_before.mp3") > 6 and seconds(folder / "3_melody_after.mp3") > 6        # never a snippet
     assert page.count('class="note"') > 4 and read_midi((folder / "4_melody_remix.mid").read_bytes())[1]
+    assert "4_melody_remix.mid  A minor  120 BPM" in (folder / "5_key_and_tempo.txt").read_text()    # every file is listed
 
 
 def test_the_singer_s_own_hook_alone_is_delivered_and_said_so(tmp_path, song):
