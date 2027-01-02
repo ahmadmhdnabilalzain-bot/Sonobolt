@@ -73,11 +73,11 @@ its beginning, highest note and end: first one telling's surely read notes (`who
 chopped or looped comes from the most sung line (the melody where none repeats), what an instrument plays from the melody (the lead's rule).
 
 One case goes another way (`hooks["sound"]`): where a most sung line was read, a two-bar passage sung at least four times, and more often than
-that line, whose own words were mostly not read. That is then what is chopped, and what an instrument plays where the melody is sung only once. Passages are compared by their
+that line, whose own words were mostly not read. At least four of its returns must also be witnessed as sung (the lead's rule, against a leak
+of another instrument into the voice stem): 60 % of the passage voiced, its level within 12 dB of the song's middle sung level. That is then what is chopped, and what an instrument plays where the melody is sung only once. Passages are compared by their
 pitches a sixteenth, half of the sung sixteenths alike. Measured: 66 gives bars 83, 91, 99, 106, 113, 115, 117, 119 (the lead's ears named 83, 91
 and 99). The count is loose (without words, 41, 95, 99, 100 and 123 each show a passage returning 10 to 14 times), which is why it needs a
-read line to beat. Not run with words on 41, 99 or 100. It cannot tell a sung hook from a leak of another
-instrument into the voice stem that comes back as often.
+read line to beat. A leak as loud as the singing and as clearly pitched would still pass.
 
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.

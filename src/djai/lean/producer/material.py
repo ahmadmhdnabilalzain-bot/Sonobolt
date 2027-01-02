@@ -43,7 +43,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, take_clean, tunes
 
-VERSION = 16                      # raise it when a reading changes: kept ones are made again
+VERSION = 17                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -169,7 +169,7 @@ class Material:
             size = self.returning["bars"]
             unread = [sum(w - 0.125 <= x["from"] < w + size for x in self.words) < max(self.pitched[(w - 1) * 16:(w - 1 + size) * 16]
                       .count("x") / 16, 0.25) for w in self.returning["where"]]
-            if sum(unread) * 2 > len(unread):
+            if sum(unread) * 2 > len(unread) and len(self.returning["heard"]) >= SOUND_TIMES:    # and sung, no leak
                 sound = {"bars": size, "where": self.returning["where"]}
         return {"words": words, "melody": melody, "same": same, "sound": sound}
 
@@ -657,7 +657,7 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
         loop["beat"] = reading.off_note(beat_line, loop["bar"], loop["bars"])
     cover = np.array([c == "x" for c in read["pitched"]]).reshape(song.bars, -1).mean(axis=1)
     sung_bars = [[k + 1, k + 2] for k in range(song.bars) if cover[k] >= 0.25]
-    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "degrees": read["degrees"], "returning": tunes.most_sung(read["sung"]), "key": _key_of_mode(found, key), "phrases": phrases,
+    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "degrees": read["degrees"], "returning": _returning(song, read["sung"]), "key": _key_of_mode(found, key), "phrases": phrases,
            "clean": _clean(song, phrases), "cents": read["cents"], "tunes": _with_figure(read["tunes"], figure), "range": read["range"],
            "pitched": read["pitched"], "figure": figure, "loops": loops, "beat_line": beat_line,
            "bass": reading.bass_line(song, read["cents"]), "peak": reading.peak(song, words, sections), "dips": reading.dips(song),
@@ -680,6 +680,17 @@ def song_of(folder: str | Path) -> tuple[deck_song.DeckSong, dict]:
     if grid["applied"]:
         song = replace(song, beat0=max(0, song.beat0 + int(round(grid["shift_ms"] * song.rate / 1000))))
     return song, grid
+
+
+def _returning(song: deck_song.DeckSong, sung: list) -> dict | None:
+    """The passage sung most often (``tunes.most_sung``) with ``heard``: the returns the voice stem witnesses as sung."""
+    got = tunes.most_sung(sung)
+    if not got:
+        return None
+    voice = song.read("vocals", 0, len(song.audio["vocals"]))
+    edge = [min(max(int(round(song.at(1 + k / tunes.STEPS))), 0), len(voice)) for k in range(len(sung) + 1)]
+    level = [10 * np.log10(float(np.mean(np.square(voice[a:b]))) + 1e-12) if b > a else -120.0 for a, b in zip(edge, edge[1:])]
+    return {**got, "heard": tunes.witnessed(got, sung, level)}
 
 
 def load(folder: str | Path) -> Material:

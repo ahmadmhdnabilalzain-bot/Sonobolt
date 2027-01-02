@@ -43,6 +43,7 @@ SCALE_SHARE = 0.025                        # a note of the song's scale holds th
 SNAP_CENTS = 50.0
 LINE_SR = 22050
 SAME_PITCH = 0.8                           # semitones: two steps of two passages carry the same note
+WITNESS_VOICED, WITNESS_DB = 0.6, 12.0     # a return is surely sung: this voiced, this near the middle sung level
 SAME_LINE = 0.5                            # share of sounding steps that must, for one passage to be a return of another
 COVER = 0.3                                # a passage with less singing than this is no sung tune
 STEPS = BEATS * 4                          # sixteenths a bar
@@ -542,6 +543,24 @@ def most_sung(sung: list, length: int = 2) -> dict | None:
         if len(where) > 1 and (best is None or len(where) > len(best)):
             best = where
     return {"bars": length, "where": best} if best else None
+
+
+def witnessed(returning: dict, sung: list, level_db: list) -> list[int]:
+    """The returns of a passage (``most_sung``) that are surely sung and no leak of another instrument: voiced in at
+    least ``WITNESS_VOICED`` of it, and within ``WITNESS_DB`` of the song's middle sung level. ``level_db``: the voice
+    stem's level a sixteenth."""
+    size = returning["bars"] * STEPS
+    on = np.array([v is not None for v in sung], bool)
+    level = np.asarray(level_db, float)[:len(on)]
+    if not on.any():
+        return []
+    middle, out = float(np.median(level[on])), []
+    for w in returning["where"]:
+        a = (w - 1) * STEPS
+        voiced = on[a:a + size]
+        if voiced.sum() >= WITNESS_VOICED * size and abs(float(np.median(level[a:a + size][voiced])) - middle) <= WITNESS_DB:
+            out.append(w)
+    return out
 
 
 def repeat_worth(alike: list[float]) -> float:
