@@ -205,7 +205,14 @@ def stubs(monkeypatch):
     sheet = types.ModuleType("djai.lean.song_check.sheet")
     sheet.bars_off_check = lambda rep, track=None: {"name": "bars_off", "passed": True, "value": 0, "limit": 0, "judged": True,
                                                     "advisory": True}
-    monkeypatch.setitem(sys.modules, "djai.lean.song_check.sheet", sheet)
+    # and the map retry's reading of a straight grid on the finished file (``map_retry._drawn``): nothing to tell of a stub's file
+    sheet._elsewhere = lambda rep, path, until_s=None: []
+    plain = types.ModuleType("djai.lean.song_check.plain")
+    plain.OFF_S = 0.025
+    from djai.lean import song_check
+    for name, stub in (("sheet", sheet), ("plain", plain)):
+        monkeypatch.setitem(sys.modules, f"djai.lean.song_check.{name}", stub)
+        monkeypatch.setattr(song_check, name, stub, raising=False)   # ``from .song_check import x`` reads this
     return s
 
 
