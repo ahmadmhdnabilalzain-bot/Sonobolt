@@ -11,6 +11,7 @@ Nothing here is a listening verdict. The lines marked LEAD in the handover page 
 """
 from __future__ import annotations
 
+import importlib
 import json
 import math
 import os
@@ -245,6 +246,7 @@ def _apart(a: float, b: np.ndarray) -> np.ndarray:
 class _Remix:
     def __init__(self, rendered, score: dict, material):
         self.score, self.material, self.rate = score, material, int(rendered.rate)
+        self.rendered = rendered
         self.raw = rendered.tracks or {}
         self.versions = getattr(rendered, "versions", None)                # {"extended" | "radio" | "instrumental" | "a_cappella": audio}
         self.told = (getattr(rendered, "report", None) or {}).get("tracks") or {}
@@ -1464,6 +1466,38 @@ def _old_drums_quiet_takes(r: _Remix) -> Line:
     share = got["quiet_share"]
     return Line(name, UNSURE if share > 0.18 else OK, bar if share > 0.18 else None, f"In the quiet places of the takes the most of the song's drums is "
                 f"{100 * share:.0f} %, in the take at bar {bar} (track {t['name']!r}, song bars {a:g} to {b:g}). Measured: {how}.")
+
+
+def _voice_out():
+    """The voice builder's reading of the finished singer (``voice_out``); None where it is not in this checkout."""
+    try:
+        return importlib.import_module(".voice_out", __package__)
+    except ImportError:
+        return None
+
+
+def _singer_clear(r: _Remix) -> Line:
+    """The singer as the whole chain puts it out, line by line against the same line of the song: ``voice_out``'s own reading."""
+    name = "singer_clear"
+    if "voice" not in r.material.parts:
+        return Line(name, MISSING, None, "The song has no singer.")
+    if not (reader := _voice_out()):
+        return Line(name, MISSING, None, "The reading of the finished singer (voice_out) is not in this checkout.")
+    try:
+        rows = reader.measure(r.score, r.material, full=r.rendered)
+    except TypeError:                                   # a reading that renders for itself
+        rows = reader.measure(r.score, r.material)
+    if not rows:
+        return Line(name, MISSING, None, "The singer is in no take of this score.")
+    found = reader.worst(rows, 99)
+    how = ("the remix played twice more, the singer alone and everything else, each line against the same line of the song; the limits of the words "
+           "and of the s sounds are five released remixes', split by one splitter, the others our own")
+    if not found:
+        return Line(name, OK, None, f"The words stand over the rest and no line is cut, doubled or hissing. Measured: {how}.")
+    refusing = [w for w in found if w["fault"] and w["what"] in ("clear", "s_rise", "s_over")]
+    shown = (refusing + [w for w in found if w not in refusing])[:3]
+    text = "; ".join(f"bar {w['remix'][0]:g}: {w['said']} (mends: {w['hand']})" for w in shown)
+    return Line(name, FAULT if refusing else UNSURE, int(shown[0]["remix"][0]), f"{text}. {len(found)} place(s) in all. Measured: {how}.")
 
 
 def _lyrics_kept(r: _Remix) -> Line:
@@ -2709,7 +2743,7 @@ _LINES: dict[str, Callable[[_Remix], Line]] = {f.__name__[1:]: f for f in (
     _energy_loud, _energy_low, _energy_hits, _energy_bright, _energy_pulse, _energy_sections, _drop_strongest, _breaks_lower, _energy_curve,
     _voice_bare, _low_steady, _low_runs, _singer, _old_drums_trace, _voice_present, _hook, _tune, _old_drums_takes, _old_drums_quiet_takes, _flam, _voice_time, _drums_time, _tuning, _pitch_clash,
     _voice_masked, _kick_bass, _kick_key, _kick_sound, _kick_phase, _phone, _low_mono, _peaks_kept, _limiter, _singer_key, _lead_share, _width, _tone, _sibilance, _loudness, _true_peak, _clipping, _clicks, _gaps, _balance,
-    _tempo, _phrases, _mix_ends, _tension, _builds, _second_drop, _unchanged, _lyrics_kept, _melody_notes, _singer_level)}
+    _tempo, _phrases, _mix_ends, _tension, _builds, _second_drop, _unchanged, _lyrics_kept, _melody_notes, _singer_level, _singer_clear)}
 _LINES["peaks"] = _LINES.pop("peaks_kept")     # ``_peaks`` reads spectral peaks, so the line's function has another name
 for _name in ("old_drums", "old_drums_quiet"):                  # ``_old_drums`` grades readings, for ``take_clean`` too
     _LINES[_name] = _LINES.pop(f"{_name}_takes")
@@ -2771,6 +2805,7 @@ SOURCES: dict[str, tuple[str, str]] = {
     "peaks": (RELEASES, "peak over average under 9 in a drop (two releases read 8.9)"),
     "old_drums": (OWNER, "the song's drum part played as a track, or old hits of it heard in a take"),
     "old_drums_quiet": (GUESS, "a look only"),
+    "singer_clear": (RELEASES, "the words under the beat in a verse or chorus, and the s sounds (five released remixes)"),
     "lyrics_kept": (OWNER, "under 70 % of the song's singing kept (over 80 % is remarked)"),
     "melody_notes": (OWNER, "a lead said to carry the song's melody whose notes are mostly not the song's"),
     "singer_level": (GUESS, "the singer under the beat, from two split releases only"),

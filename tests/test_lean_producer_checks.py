@@ -342,7 +342,7 @@ def test_a_sound_remix_passes_every_line(sound):
     # and the made-up drums repeat, so they cannot be traced
     wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone", "lyrics_kept")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
-             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", *checks.checks_steps.LINES)]   # own tests; no master report
+             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", "singer_clear", *checks.checks_steps.LINES)]   # own tests; no master report
     assert not wrong, "\n".join(wrong)
 
 
@@ -1936,3 +1936,26 @@ def test_the_score_alone_shows_the_songs_drums_in_a_take(no_render, monkeypatch)
     got = _from(score)["old_drums"]
     assert got.state == "fault" and got.bar == 21 and "break loop" in got.text, got
 
+
+
+def test_the_finished_singer_is_read_by_the_voices_own_measure(monkeypatch):
+    """``voice_out.measure``: its limits from released remixes refuse (words, s sounds); the others are ours and only warn."""
+    asked = []
+
+    def measure(score, material, full=None):
+        asked.append(full is not None)
+        return ["rows"]
+
+    def fake(found):
+        return SimpleNamespace(measure=measure, worst=lambda rows, n: [{"remix": [a, a + 2], "song": [1, 3], "what": what, "said": said,
+                               "hand": "mix", "fault": bad} for a, what, said, bad in found])
+    monkeypatch.setattr(checks, "_voice_out", lambda: fake([(9, "edge", "the voice starts dead", True), (21, "clear", "words of drop 1 0.30", True)]))
+    got = lines(_score(), ("singer_clear",))["singer_clear"]
+    assert got.state == "fault" and got.bar == 21 and "words of drop 1" in got.text and asked == [True], got
+    monkeypatch.setattr(checks, "_voice_out", lambda: fake([(9, "edge", "the voice starts dead", True)]))
+    got = lines(_score(), ("singer_clear",))["singer_clear"]
+    assert got.state == "unsure" and got.bar == 9, got
+    monkeypatch.setattr(checks, "_voice_out", lambda: fake([]))
+    assert lines(_score(), ("singer_clear",))["singer_clear"].state == "ok"
+    monkeypatch.setattr(checks, "_voice_out", lambda: None)
+    assert lines(_score(), ("singer_clear",))["singer_clear"].state == "not measured"
