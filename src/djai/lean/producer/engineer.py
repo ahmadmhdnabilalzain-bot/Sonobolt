@@ -451,6 +451,7 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
 
 
 FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gain elsewhere buys one of these
+CALMER = (("lead", "leader", "under"), ("tone",))                       # what is left out after a broken floor, and next
 
 
 def _floors_broken(before: list, after: list) -> list:
@@ -670,12 +671,12 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     weights, told = [standards.penalty(faults)], list(cleaned)
     used = 0
     first_attack, blocked = _attack_of(got), set()
-    calm = False                             # a round broke a floor: from then on no lift of the lead and no tone move
+    calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked})
-        if calm:
-            moves = [m for m in moves if _kind(m[0]) not in ("lead", "leader", "under", "tone")]
+        left_out = [kind for kinds in CALMER[:calm] for kind in kinds]
+        moves = [m for m in moves if _kind(m[0]) not in left_out]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
@@ -696,8 +697,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 break
             broken = _floors_broken(faults, new_faults)
             if broken:
-                if not calm:                  # proposed anew, without what lifts and colours
-                    calm = True
+                if calm < len(CALMER):        # proposed anew, without what lifts, then without what colours
+                    calm += 1
                     told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
                     break
                 continue

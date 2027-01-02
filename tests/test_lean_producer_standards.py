@@ -660,3 +660,26 @@ def test_a_loss_the_tracks_do_not_hold_is_called_so_and_no_track_is_narrowed_for
     faults = [f for f in standards.judge(score, got) if f["id"] == "third_mono_loss"]
     assert faults and engineer.propose(score, faults, got) == []
     assert "not from a track" in standards.line(faults[0])
+
+
+def test_after_a_broken_floor_the_lifts_go_first_and_the_tone_moves_stay_if_they_can(monkeypatch):
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [{"id": "tone", "where": "drop", "severity": 1.0 if "tone" in marks else 9.0},
+               {"id": "slope", "where": "drop", "severity": 0.0 if "lift" in marks else 1.0}]
+        if "lift" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -1.7})
+        return out
+
+    def move(key, mark):
+        return (key, 1.0, mark, lambda s: s.setdefault("marks", []).append(mark))
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "_lead_answers", lambda *a: {})
+    monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move((("tone", "x"), "drops"), "tone")]
+                        if "tone" not in s.get("marks", []) else [])
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["tone"], got["report"]
