@@ -246,3 +246,15 @@ def test_a_four_to_the_floor_kick_whose_body_is_gone_by_200_ms_is_a_fault(style)
 @pytest.mark.parametrize("style", ("afro_house", "amapiano", "reggaeton", "afro"))
 def test_a_broken_beat_style_asks_nothing_of_the_body_until_a_released_kick_of_it_is_read(style):
     assert C.judge_body(-30.0, style) == (None, None)
+
+
+@pytest.mark.parametrize("style", ("club", "house", "future_rave"))
+def test_the_chosen_kick_of_a_four_to_the_floor_style_keeps_its_body_to_200_ms(style):
+    kit = R.sounds().get(f"kit.{C.KIT.get(style, 'club')}_kick")
+    if kit is None or not kit.ready():
+        pytest.skip("the kit's recordings are not on this machine: the made stand-ins ring differently")
+    for key in ("F minor", "G minor", "A minor", "D minor"):
+        got = C.choose(key, bpm=124, style=style)
+        sound = R.sounds()[got["sound"]]
+        x = sound.make([R.Event(0.0, 60 / 124, 0.0, 1.0, 0)], 44100, sound.values(got["values"]))
+        assert C.judge_body(C.body_at_200(x, 44100), style)[0] is None, key
