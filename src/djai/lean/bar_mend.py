@@ -212,17 +212,20 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
     steady_beats, steady_downs, heard = steadied(stems, rate, beats_s, downbeats_s)
 
     builders: dict[int, Callable] = {}
+    bends: dict[int, tuple[Callable, tuple[Nudge, ...]]] = {}      # how each song was made: its builder and nudges
     builds = 0
 
     def made(beats: np.ndarray, downs: np.ndarray, line: bool, other: float | None = None, held: tuple[Nudge, ...] = ()) -> Song:
-        def build(nudges: tuple[Nudge, ...]) -> Song:
+        def build(nudges: tuple[Nudge, ...], spread: bool = True) -> Song:
             nonlocal builds
             builds += 1
             forced = {"bpm": other or bpm} if other or bpm else {}
             song = remake(mix, stems, beats, downs, rate, extra=extra, nudges=(*held, *nudges), clock=True, **forced,
                           guard=None if line else keep_where_played, one_line=line, wanders=not heard["steady"],
-                          **({"splice": True} if held and line and not nudges else {}))     # splices alone: cut, not stretched
+                          **({"splice": True} if held and line and not nudges else {}),     # splices alone: cut, not stretched
+                          **({} if spread else {"spread": False}))
             song.report["nudges"] = nudges           # what this build was bent by, for one more correction on top
+            bends[id(song)] = build, nudges
             return song
 
         rounds = min(ROUNDS, max(MAX_BUILDS - builds - 1, 0))
@@ -295,7 +298,10 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             song.report["confidence"] = "low"
         if unsized := [v["bar"] for v in song.report["bar_check"]["off"] if v.get("off_ms") is None]:
             song.report["reasons"].append(f"how far {bar_names(unsized)} lie off the grid is not known: counted as no wrong bar when the map was chosen")
-        if _speed(song) > MAX_SPEED_PCT and any(_speed(other) <= MAX_SPEED_PCT for other in built.values()):
+        if name.endswith("_step") and _speed(song) > MAX_SPEED_PCT:
+            song.report["reasons"].append(f"a correction of the map is taken in one beat, {_speed(song):.0f} % off its pace: spread over the beats "
+                                          "before, the finished file read worse")
+        elif _speed(song) > MAX_SPEED_PCT and any(_speed(other) <= MAX_SPEED_PCT for other in built.values()):
             song.report["reasons"].append(f"every build within {MAX_SPEED_PCT:g} % of speed change has a bar more than a quarter beat off: one without was kept")
         if _speed(song) > MAX_SPEED_PCT:
             where = f" in {bar_names(jumps)}" if jumps else ""
@@ -330,9 +336,26 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
             song.report["bar_check"]["verdict"] = "off"
         return song
 
+    def step_of(n: str) -> list:
+        """``n`` again with its nudges' steps in one beat, where they were spread over the beats before: the same correction's second map. Which of
+        the two lies right is read from the finished file (``map_retry``); equal keeps the spread one."""
+        if not built[n].report.get("spread") or id(built[n]) not in bends:
+            return []
+        again, nudges = bends[id(built[n])]
+        rounds = built[n].report.get("bar_check", {}).get("mended_rounds", 0)
+
+        def make() -> Song:
+            step = f"{n}_step"
+            song = mend(lambda _: again(nudges, spread=False), lambda done: checked(done, track), 0, keep_source=True)
+            song.report["bar_check"]["mended_rounds"] = rounds
+            built[step], counts[step] = song, seen(song)
+            return finish(step)
+
+        return [(f"{n}_step", make)]
+
     if others is not None:
         ranked = sorted(sorted(built, key=ORDER.index), key=counts.__getitem__)
-        others.extend((n, partial(finish, n)) for n in ranked if n != name)
+        others.extend(x for n in ranked if n != name for x in ((n, partial(finish, n)), *step_of(n)))
         found = None if line is None else line_fit.fitted(line_fit.heard(stems, rate), line_grid[0])
         if found is not None:
             bent, cuts = found
@@ -345,6 +368,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
                 return finish("fitted")
 
             others.insert(0, ("fitted", fitted))
+        others[:0] = step_of(name)          # the chosen map itself comes first: it differs in the one correction only
     return finish(name)
 
 

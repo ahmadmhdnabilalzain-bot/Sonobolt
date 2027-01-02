@@ -1932,6 +1932,7 @@ def remake(
     extra: dict[str, np.ndarray] | None = None,
     nudges: tuple[tuple[np.ndarray, np.ndarray], ...] = (),
     clock: bool = False,
+    spread: bool = True,
     guard: Callable | None = None,
     one_line: bool = False,
     wanders: bool = False,
@@ -1941,7 +1942,8 @@ def remake(
     ``stems`` too; nothing is measured on them. ``nudges``: ``(source times s, beats late)`` corrections of the time
     map, applied in turn (``bar_mend``). ``guard``: ``map_guard.keep_where_played``, which keeps the followed map where
     a later step would lay bars beside what is played. ``one_line``: ``beats_s`` is a steady grid (``pulse``): the map is
-    the straight line through it and no step bends it. ``clock``: report ``source_s``, the source time of every beat of every bar.
+    the straight line through it and no step bends it. ``clock``: report ``source_s``, the source time of every beat of every bar. ``spread``: a nudge asking for more than ``NUDGE_SPEED`` is
+    taken over the beats before it (``report["spread"]`` where that changed the map); off, its step stays in one beat.
     ``wanders``: the song holds no one pulse (``number_beats``). ``splice``: the ``nudges`` are the recording's own splices (steps, ``line_fit``): a
     straight map is played as one resampling and cut again at each, so nothing is stretched for them.
 
@@ -2058,9 +2060,12 @@ def remake(
         wide_t = np.concatenate([[beat_t[0] - 8 * first], beat_t, [beat_t[-1] + 8 * last]])
         beat_t = np.maximum.accumulate(np.interp(moved_j, wide_j, wide_t) + j * 1e-9)
         straight = False
-    if nudges and base_t is None:      # (a splice of the recording is cut, not stretched: nothing runs fast for it)
+    spread_out = False
+    if spread and nudges and base_t is None:      # (a splice of the recording is cut, not stretched: nothing runs fast for it)
         ones = np.round(np.interp(downbeats, unbent, np.arange(len(unbent)))).astype(int) % 4
+        stepped = beat_t
         beat_t = spread_steps(beat_t, unbent, out_beat, NUDGE_SPEED, int(np.bincount(ones, minlength=4).argmax()) if len(ones) else None)
+        spread_out = not np.array_equal(beat_t, stepped)
     arrays = {"mix": mix, **{name: stems[name] for name in STEMS}, **(extra or {})}
     before = stem_residual_db(mix, {n: stems[n] for n in STEMS})
     if base_t is None:
@@ -2213,6 +2218,8 @@ def remake(
         "confidence": "low" if reasons else "ok",
         "reasons": reasons,
     }
+    if spread_out:      # there is a second map, the step in one beat: ``bar_mend`` offers it where the file reads off
+        report["spread"] = True
     if clock:
         at = beat0 + np.arange(BEATS * bars) * (out_beat * rate)
         report["source_s"] = done["clock"][np.clip(at.astype(int), 0, len(done["clock"]) - 1), 0].astype(float).tolist()
