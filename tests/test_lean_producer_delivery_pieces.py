@@ -3,6 +3,7 @@ melody before and after. Scores only, nothing rendered."""
 import json
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import delivery
@@ -117,3 +118,23 @@ def test_every_real_instrument_of_the_registry_has_its_own_words():
 
     real = [n for n in sound_registry.sounds() if n.partition(".")[0] in delivery.REAL_FAMILIES]
     assert real and not [n for n in real if delivery._instrument({"sound": n}) == "a new instrument"]
+
+
+def heard_as(*pitches):
+    """A pitch reader that hears ``pitches`` (None: nothing), each for half a second."""
+    midi = np.array([np.nan if p is None else p for p in pitches for _ in range(50)], float)
+    return lambda audio, rate: (midi, None, 0.01)
+
+
+def struck(*pitches):
+    return [SimpleNamespace(start=int(k * 0.5 * 1000), length=0.4, pitch=p) for k, p in enumerate(pitches)]
+
+
+def test_a_plucked_string_still_ringing_over_the_next_note_is_not_a_wrong_note():
+    audio = np.zeros(3000, np.float32)                                   # rate 1000: six half-second notes
+    notes = struck(57, 61, 64, 62, 60, 59)
+    assert delivery.notes_heard(audio, 1000, notes, 0, heard_as(57, 57, 64, 62, 62, 59)) == (4, 4, 6)
+    # a pitch nobody just struck is still wrong, and a line stuck on one pitch does not pass
+    assert delivery.notes_heard(audio, 1000, notes, 0, heard_as(57, 61, 68, 62, 60, 59)) == (5, 6, 6)
+    right, heard, _ = delivery.notes_heard(audio, 1000, notes, 0, heard_as(57, 57, 57, 57, 57, 57))
+    assert right < delivery.NOTE_SHARE * heard

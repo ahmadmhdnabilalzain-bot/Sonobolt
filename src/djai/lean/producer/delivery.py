@@ -42,6 +42,7 @@ from . import listen_page, owner_page
 
 BEAT_MS, BEAT_HITS = 5.0, 8
 NOTE_SEMITONES, NOTE_SHARE = 0.5, 0.85
+RING_S = 1.0                                       # a plucked string is still heard this long over the notes after it
 TEMPO_SHARE = 0.01
 WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
@@ -429,18 +430,26 @@ def placing(rendered_voice: np.ndarray, window: dict, score: dict, material) -> 
 
 def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_track) -> tuple[int, int, int]:
     """``(right, heard, written)``: of the notes written for the instrument, how many a pitch could be read in, and how many of
-    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins."""
+    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins. A reading that is the
+    pitch of a note struck just before, not the written one, is that string still ringing: nothing was read of the note."""
     midi, _, step = pitch_track(audio, rate)
     spans = [((n.start - start) / rate, (n.start - start) / rate + n.length, n.pitch) for n in notes]
     alone = [(a, b, p) for i, (a, b, p) in enumerate(spans)
              if 0 <= a < len(audio) / rate and not any(j != i and c < b - 0.02 and d > a + 0.02 for j, (c, d, _) in enumerate(spans))]
     right = heard = 0
+    def same(x: float, y: float) -> bool:
+        return abs((x - y + 6) % 12 - 6) <= NOTE_SEMITONES
+
     for a, b, pitch in alone:
         inside = midi[int((a + 0.02) / step):max(int((b - 0.01) / step), int((a + 0.02) / step) + 1)]
         inside = inside[np.isfinite(inside)]
-        if len(inside) >= 3:
-            heard += 1
-            right += abs((float(np.median(inside)) - pitch + 6) % 12 - 6) <= NOTE_SEMITONES
+        if len(inside) < 3:
+            continue
+        read = float(np.median(inside))
+        if not same(read, pitch) and any(c < a and d > a - RING_S and same(read, before) for c, d, before in spans):
+            continue
+        heard += 1
+        right += same(read, pitch)
     return right, heard, len(alone)
 
 
