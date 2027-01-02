@@ -196,17 +196,19 @@ pattern = "...X..x....X.gxg"         # S4: a short roll ends each bar
 role = "snare"
 name = "clap on 4 and 12"
 sound = "kit.reggaeton_clap"
-want = "bright clap on top of the snare, starting with it, 4.5 dB under the snare"   # S2, S9
+want = "bright clap on top of the snare, starting with it"   # S2, S9
 energy = [0.6, 1.0]
 pattern = "...X.......X...."         # S2
+level = -4.5        # dB: it held two thirds of the drums' 0.5 to 4 kHz on song 44 (the instruments builder)
 
 [[drums]]
 role = "snare"
 name = "clap on the dembow"
 sound = "kit.reggaeton_clap"
-want = "bright wide clap; moombahton: two claps 5 ms apart, 4.5 dB under the snare"   # S7, S13
+want = "bright wide clap; moombahton: two claps 5 ms apart"   # S7, S13
 energy = [0.6, 1.0]
 pattern = "...X..x....X..x."         # S7
+level = -4.5        # dB: it held two thirds of the drums' 0.5 to 4 kHz on song 44 (the instruments builder)
 
 [[drums]]
 role = "snare"

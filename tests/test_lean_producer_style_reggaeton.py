@@ -176,5 +176,5 @@ def test_the_clap_lies_under_the_snare_in_the_file_and_in_the_draft():
     from djai.lean.producer import reggaeton_draft as draft
 
     rows = [p for p in STYLE.drums if p.sound == "kit.reggaeton_clap"]
-    assert len(rows) == 2 and all("4.5 dB under the snare" in p.want for p in rows)   # a row has no level of its own yet
+    assert len(rows) == 2 and all(p.level == -4.5 for p in rows)
     assert draft.CLAP_DB == -4.5
