@@ -1160,3 +1160,22 @@ def test_a_tune_with_nothing_in_the_cut_band_has_nothing_to_uncover():
     assert engineer.uncover(SECTIONED, faults, got) == []
     got["passages"][0]["tracks"]["hook"] = silent
     assert engineer.uncover(SECTIONED, faults, got) == []
+
+
+def test_a_mono_track_beside_a_stereo_one_goes_through_the_whole_mend():
+    """The full mend of song 99 died on "operands could not be broadcast together with shapes (16384,2) (16384,)"."""
+    from djai.lean.producer import lead_level
+
+    score = {"style": "club", "bpm": 120, "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -9.0},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"}]}
+    material = {"kick": _noise_of(MIDDLE, 3, 16) * 0.5, "hook": _noise_of(MIDDLE, 4, 16) * 0.2}
+
+    def mono_hook(s, m):
+        out = _desk(s, m)
+        out.tracks["hook"] = out.tracks["hook"][:, 0]                            # one part arrives mono
+        return out
+
+    got = engineer.mend(score, material, rounds=3, render_it=mono_hook)
+    assert got["table"] and "next" in got
+    stereo = _noise_of(MIDDLE, 5, 16)
+    assert lead_level._tone(stereo) == pytest.approx(lead_level._tone(stereo[:, 0]), abs=0.5)

@@ -1049,7 +1049,7 @@ def low_before_kicks(score: dict, rendered) -> str | None:
     """The devices part's reading of the 100 ms before each kick of the drops; a line when the low end is gone there."""
     from . import devices_room
 
-    kicks = [rendered.tracks[n] for n in rendered.tracks if rendered.report["tracks"][n]["role"] == "kick"]
+    kicks = [standards.both(rendered.tracks[n]) for n in rendered.tracks if rendered.report["tracks"][n]["role"] == "kick"]
     spans = [(a, b) for kind, _, a, b in standards.sections(score, rendered) if kind == "drop"]
     if not kicks or not spans:
         return None
