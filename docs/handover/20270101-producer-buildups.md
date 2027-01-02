@@ -97,29 +97,28 @@ remix with it and without it (a plain beat in those bars), and reads every check
 The trial is 4 bars of verse, the 8 bar build and an 8 bar drop; each style's drum section is its first pattern of each
 family on its kit.
 
-Songs 66, 99 and 100, six styles, two builds each (36 offers, at 2613c7c5; the club offers again at 66083ba4, six):
+**The final run: songs 66, 99 and 100, six styles, two builds each, 36 offers** (train 3 merged, 34be4695, and the
+three styles of song 66 that had too few builds were run again at be112978):
 
 | what the run said | in how many of 36 | what it is |
 |---|---|---|
-| `builds`: level falls, lows never leave or stop at once | 22 | faults in train 3's `checks.py`; the checks branch holds them as worth a look (four cases run on it: ok) |
-| `kick_sound` | 18 | the kit kick's note does not fit the song's chord; it faults in the trial without a build too (checked on 66 and 100). The thinned kicks of a build also move this reading, as the trial has as many of them as drop kicks |
-| `energy_hits` | 3 | the quiet build: 8 bars with no beat out of 20, against the whole song |
-| `low_runs` at bar 1 | 3 | the trial's verse has no bass |
-| style rules, "new chords only in the drops" | 3 | the quiet build on a pad, club only; **fixed** |
-| `score.check` | 0 | |
+| nothing | 16 | |
+| `kick_sound` | 17 | the kit kick's note or click does not fit; the trial without a build faults it too (checked on 66 and 100, on the earlier code). The thinned kicks of a build also move this reading, as the trial has as many of them as drop kicks |
+| `flam` at bar 13 | 2 | the song's own music in the trial's drop, not the build (song 99) |
+| `energy_hits` | 2 | the quiet build: 8 bars with no beat out of 20, against the whole song |
+| `old_drums` at bar 1 | 1 | the song's own music in the trial's verse |
+| style rules, `score.check` | 0 | |
 
-Found and fixed by earlier passes of this run: a club build lacked the silent end its rules then asked (train 3 has since
+Found by earlier passes of this run and fixed: a club build lacked the silent end its rules then asked (train 3 has since
 dropped that ask; the build writes a silent last beat only where a style names `build_bars`); the song's music under a
 build brought old drums (2 to 3 % of a take, heard as a flam; clean without the build); the printed `build_up` call left
-out the key and the chords.
-
-After the fixes the **club** style offers two builds on each of the three songs with no fault from the style rules or
-`score.check`. What remains there is `kick_sound` and, on three second builds, lows that stop at once.
+out the key and the chords; the quiet build on a pad broke the club's "new chords only in the drops"; the proposer ran
+every style rule on each trial, which re-plans every style's form (467 s for one trial on song 66, a whole call now
+79 s); it refused a fall of level that the checks only remark on (4.5 to 10 dB), which left three styles of song 66 with
+one build or none.
 
 **What the proposer does now.** It refuses what the `builds` line, the old-drum lines or the style rules refuse in the
-build's bars. Old drums: the same kind is tried on the chords alone; new chords refused: with no bed at all. In the club
-style that leaves out the quiet build wherever its music is dirty or absent, and `chord_pulse` and `swell`, which are
-made of chords, until the rule takes the song's own chords in builds.
+build's bars. Old drums: the same kind is tried on the chords alone; new chords refused: with no bed at all.
 
 ## The quiet kind
 
@@ -180,6 +179,12 @@ The four bars each build gained are the last of the sung chorus before it (64–
 build. Build 2 stays 0.4 dB short of 3: its level is the singer's (the build's own parts 6 dB lower change nothing), so it
 needs a drop a little louder or the voice a little lower there.
 
+**The same score on train 3** (2 January, 34be4695 merged with it; asked for again on the lead's word). The proposer was
+given craft's own drum tracks as `beat` and offered `hand_drums` (64–72) and `widen_then_alone` (109–117); they were
+written into the score, the song's own takes and drums cut where they begin. `builds` is ok. Step into the drop 6.4 and
+7.6 dB (3.1 and 2.6 before), level fall inside each 5.8 and 5.9 dB (a remark starts at 4.5, refusal at 10), bass 27.6 and
+28.5 dB under the drop's. The 0.4 dB the second build lacked is no longer missing.
+
 ## Where it misses
 
 - Nobody has heard any of it.
@@ -188,5 +193,5 @@ needs a drop a little louder or the voice a little lower there.
 
 ## Tests
 
-Whole producer suite on join/train 2 (about 21:20 UTC): 2,095 passed, 39 skipped, 8 failed, the same 8 as without this
-work. After it, the build, turn and writing-tool tests: 232 passed.
+Whole producer suite on this branch at be112978, with train 3 merged (2 January): 2,753 passed, 112 skipped (no Surge XT
+here, and other things this machine lacks), none failed; 66 minutes.

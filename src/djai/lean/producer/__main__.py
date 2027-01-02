@@ -336,9 +336,9 @@ def _check(args) -> int:
         score = agent.written_out(json.loads(args.score.read_text(encoding="utf-8")), material)
         lines, faults = checks.report(score, material, args.file)
     except (OSError, ValueError) as exc:
-        print(f"producer: {exc}", file=sys.stderr)
+        sys.stderr.write(f"producer: {exc}\n")
         return 2
-    print(checks.said(lines))
+    sys.stdout.write(checks.said(lines) + "\n")
     if args.json:
         args.json.write_text(json.dumps({"faults": faults, "lines": [asdict(x) for x in lines]}, indent=1), encoding="utf-8")
     return 1 if faults else 0
@@ -417,6 +417,8 @@ def main(argv: list[str] | None = None) -> int:
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
     if left := made.get("left_out"):
         print("left out so that it passes: " + "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in left))
+    if cure := made.get("cured"):
+        print(f"the quiet lead was cured: {cure}")
     if said := made.get("customer"):
         print(f"for the customer: {said}")
     if made.get("ask"):

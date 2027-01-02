@@ -245,9 +245,10 @@ def on_beat(song, a: float, b: float) -> bool:
 
 def pieces(song, line: dict, n: int = 3, material=None) -> list[dict]:
     """Up to ``n`` one-bar pieces: first the best inside ``line``, then the best elsewhere that do not overlap it; two-bar
-    ones where the singer never stops within a bar. Only pieces that start on a beat (``on_beat``)."""
+    ones where the singer never stops within a bar. Only pieces that start on a beat (``on_beat``) and are cut at word edges
+    (``voice.cut_clean``)."""
     ranked(song, material, n=1)                                                       # reads the lines once
-    every = [p for p in song.__dict__["_producer_lines"] if on_beat(song, p["from"], p["to"])]
+    every = [p for p in song.__dict__["_producer_lines"] if on_beat(song, p["from"], p["to"]) and voice.cut_clean(song, p["from"], p["to"])]
     longest = next((most for most in PIECE if any(p["to"] - p["from"] <= most for p in every)), 0)
     short = sorted((p for p in every if p["to"] - p["from"] <= longest),
                    key=lambda p: (not p["from"] >= line["from"] - 0.05 or not p["to"] <= line["to"] + 0.05, -p["score"], p["from"]))

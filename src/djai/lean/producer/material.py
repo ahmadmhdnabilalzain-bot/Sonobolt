@@ -139,6 +139,10 @@ class Material:
         """The song bars to take instead of ``a`` to ``b`` so the check does not refuse them; None where no repeat is clean."""
         return take_clean.clean_take(self, part, a, b, highpass)
 
+    def voice_take(self, a: float, b: float) -> dict:
+        """The singer's take as it may be played (``take_clean.voice_take``): cleaned, moved to a return, or None."""
+        return take_clean.voice_take(self, a, b)
+
     def _drums_said(self, part: str, a: float, b: float) -> str:
         got = self.take_drums(part, a, b)
         if got["state"] in ("ok", "not read"):

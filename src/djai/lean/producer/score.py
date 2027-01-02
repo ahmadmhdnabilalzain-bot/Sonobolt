@@ -25,7 +25,7 @@ in words he can act on.
         "moves": {"highpass": [[45, 30], [48, 900], [49, 30, "hold"]]}}],
      "buses": {"drums": {"tracks": ["kick", "hats"], "strip": [{"kind": "glue"}]}},
      "fx": [{"kind": "riser", "from": 45, "to": 49, "level": -3}, {"kind": "impact", "at": 49}],
-     "master": {"lufs": -8.5}}
+     "master": {"lufs": -9.0}}
 
 **Style.** ``style``: one of the studio's styles. ``variant``, optional: one of that style's variants. An unknown name of either is refused.
 
