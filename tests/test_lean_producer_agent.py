@@ -1744,6 +1744,7 @@ def _delivers(monkeypatch) -> list:
 
     def make(out, folder):
         made.append(label(json.loads((Path(out) / "best_score.json").read_text())))
+        (Path(out) / "delivery").mkdir(exist_ok=True)
         return {"ok": True, "folder": str(out), "checks": []}
 
     monkeypatch.setattr(brief, "optional", lambda name: SimpleNamespace(make=make) if name == "delivery" else real(name))
@@ -1830,3 +1831,47 @@ def test_a_language_said_by_hand_is_on_the_material_the_choosers_read(tmp_path):
     studio = Studio()
     run(tmp_path, Model(hand_in(remix(), content=True)), studio)
     assert studio.song.language == "Arabic"
+
+
+# --------------------------------------------------------------------------- before giving up: the faulty part is taken away
+
+def _takes_away(monkeypatch, result: str | Exception = "cut", calls=None):
+    """``_both_dirty`` with an engineer who can also take a part away: ``result`` names the score that gives."""
+    delivered = _both_dirty(monkeypatch)
+    engineer = brief.optional("engineer")
+
+    def take_away(s, material, lines):
+        (calls if calls is not None else []).append((label(s), [(x["name"], x["bar"]) for x in lines]))
+        if isinstance(result, Exception):
+            raise result
+        faults = [] if result == "cut" else [[3, "muddy still"]]
+        return {"score": {**s, "why": {"name": result, "faults": faults}}, "out": [{"track": "layer", "from": 3, "to": 7, "why": "low end"}]}
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=engineer.mend, improve=engineer.improve, take_away=take_away))
+    return delivered
+
+
+def _stands(tmp_path):
+    return run(tmp_path, Model(*[hand_in(remix(name="his"), content=True)] * 3))
+
+
+def test_when_he_cannot_clean_it_the_faulty_part_is_taken_away_and_named(tmp_path, monkeypatch):
+    calls = []
+    delivered = _takes_away(monkeypatch, calls=calls)
+    made = _stands(tmp_path)
+    assert delivered == ["cut"] and _kept(tmp_path / "out") == "cut" and made["delivery"]["ok"] and "faults" not in made
+    assert made["left_out"] == [{"track": "layer", "from": 3, "to": 7, "why": "low end"}]
+    assert calls == [("full", [("low end", 3)])]                     # only after he was sent back, on the version that was kept
+    assert "layer, bars 3 to 7" in (tmp_path / "out" / "delivery" / "LEFT_OUT.txt").read_text()
+    again = run(tmp_path, Model())
+    assert len(calls) == 1 and again["left_out"] == made["left_out"] and _kept(tmp_path / "out") == "cut"
+
+
+@pytest.mark.parametrize("result", ["still", RuntimeError("no such track")])
+def test_when_taking_away_does_not_clean_it_the_customer_gets_one_sentence_and_we_get_everything(tmp_path, monkeypatch, result):
+    delivered = _takes_away(monkeypatch, result)
+    made = _stands(tmp_path)
+    assert delivered == [] and "left_out" not in made and _kept(tmp_path / "out") != "still"
+    assert made["customer"] == agent.NOT_MADE and made["customer"].count(".") == 1
+    why = " ".join(made["delivery"]["why"])
+    assert "low end, bar 3: muddy" in why and ("muddy still" in why if result == "still" else "RuntimeError" in why)
