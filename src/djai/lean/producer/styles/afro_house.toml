@@ -57,6 +57,7 @@ sources = [
   "S28 docs/research/PRODUCTION-CRAFT.md (branch claude/producer-production-20270101 at 1d4442d8): our studio's Afro house example measured against four human club remixes",
   "S29 the lead's reading of the drop groove of example set 5 (bars 49 to 64) from split parts on a 16-step grid, 1 January 2027; not listened to",
 ]
+forms = ["verses held back", "built drops"]    # the first is the released Afro house remix of an Arabic song, read bar by bar (DJAI-712)
 
 [tempo]
 low = 118              # S2, S3, S4
@@ -531,6 +532,7 @@ fill = true
 
 # ---- bass ----
 [bass]
+out_before_drop = 4    # bars: the bass leaves before every drop (set 5; the lead: out 5 dB or more before a drop)
 sound = "bass.sub"
 words = """Deep, round, mono: a sine or filtered saw with a short decay, roots between F1 and A2 (S3). Short notes in the gaps
 between the kicks, one figure repeated for many bars; it takes the chord's root when the chord changes and moves at most at the
@@ -597,6 +599,7 @@ notes = [[1, 4, 2, "1", 0.8], [1, 7, 2, "1", 0.9], [1, 11, 1, "1", 0.8], [1, 12,
 
 # ---- chords ----
 [chords]
+under_singer = true    # where no take of the song is clean under the singer, a pad on its chords
 sound = "pad.warm"
 words = """A warm pad, soft electric piano or organ. Minor keys, Dorian is at home (S4). Leave the root to the bass and voice
 3-5-7-9 between C3 and C5 (MIDI 48 to 72): Am7 as C-E-G, Am9 as C-E-G-B; keep common tones from chord to chord (our judgement,
@@ -638,6 +641,8 @@ notes = [[1, 3, 1, 0.8], [1, 7, 1, 0.7], [1, 11, 1, 0.8], [1, 15, 1, 0.7]]    # 
 
 # ---- hook ----
 [hook]
+recorded = ["zither.qanun", "mallet.kalimba", "mallet.marimba", "strings.violin", "wind.flute"]    # the instrument on the tune, first that is here
+arabic = ["zither.qanun", "strings.violin"]    # a song known to be Arabic
 sounds = ["synth.pluck_wood", "zither.qanun", "strings.violin", "mallet.marimba", "mallet.made_marimba", "mallet.kalimba", "mallet.made_kalimba", "wind.flute", "lead.flute"]    # S3, S5, S6
 octave = [0, 1]
 words = """The song's own tune, cut down to its long and strong notes ("simple"), on a wooden or plucked sound or a flute (for
