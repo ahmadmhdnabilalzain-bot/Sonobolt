@@ -1166,6 +1166,9 @@ def all_sung(monkeypatch):
     from djai.lean.producer import hook_part
 
     monkeypatch.setattr(hook_part, "sung_there", lambda material, a, b: True)
+    from djai.lean.producer import voice_loops
+
+    monkeypatch.setattr(voice_loops, "_cuts", lambda song_, a, b: {"start": "silent", "end": "gap", "fade": [0.0, 0.0]})
 
 
 def verse_loop(monkeypatch, clean=lambda a, b: True):
@@ -1711,3 +1714,23 @@ def test_from_bar_9_and_until_8_before_the_end_the_bass_plays_whatever_the_secti
                                                     for n, k, a, b in rows]}
     said = [x for x in forms.faults(score) if "no bass" in x]
     assert len(said) == 1 and "'hook'" in said[0], said
+
+
+def test_every_chop_of_a_drop_cut_inside_sound_is_faded_however_it_was_picked(monkeypatch):
+    """Song 41: a chop the forms picked themselves started mid-sound with no fade, and the check heard it start dead."""
+    from djai.lean.producer import voice_loops
+
+    all_sung(monkeypatch)
+    for bpm, stretch in ((124.0, 1), (64.0, 2)):
+        material = verse_loop(monkeypatch, lambda a, b: (a, b - a) in ((27, 1), (53, 2)))     # at half time bar 27 is 53
+        material.song.audio["mix"] = None
+        material.bpm = bpm
+        monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: [])
+        monkeypatch.setattr(voice_loops, "_cuts", lambda song_, a, b: {"start": "faded", "end": "fall", "fade": [0.1, 0.0]})
+        plan = forms.plan(HELD, material, bpm=128, measure=False)
+        first = next(s for s in plan["sections"] if s["job"] == "drop-chops")
+        cut = [t for t in first["takes"] if t["part"] == "voice"]
+        # voice reads the cut on the song as the remix counts it, so its beats are the remix's at either speed
+        assert cut and all(t.get("stretch", 1) == stretch and t["fade"] == [0.1, 0.25] for t in cut), (bpm, cut)
+        sung = [t for s in plan["sections"] if s["kind"] != "drop" for t in s["takes"] if t["part"] == "voice"]
+        assert not any("fade" in t for t in sung)

@@ -44,6 +44,7 @@ FIRST_DROP_READ = ("n = 7 released remixes, bars from 0 at each release's own te
 BUILD_LEAST = 8                             # bars: the owner's least for a build (1 January 2027)
 PIECE_BARS = 4                              # a long take is judged for old drums in stretches of this
 CUTS = (120, 180, 250)                      # Hz: the high-passes tried on a dirty take, the lowest that reads clean is used
+STOP_BEATS = 0.25                           # the way down of a chop that stops in a vowel, remix beats
 DJ_BARE = 8                                 # bars a way in may open with no bass, and a way out may end with none
 CARRIED_FROM = 180                          # Hz: from this cut the take has lost its body: our bass and a pad carry it
 BREATH_REACH = 2.0                          # bars a stretch of singing may grow to end at a breath
@@ -1376,7 +1377,7 @@ def _recounted(material, k: float):
     loops = [{**x, "bar": on(x["bar"]), "bars": x["bars"] * k, "where": [on(w) for w in x.get("where") or []]}
              for x in getattr(material, "loops", None) or []]
     view = SimpleNamespace(
-        bpm=material.bpm * k, bars=bars, parts=material.parts, tunes=tunes, lyrics=lyrics, loops=loops, song=song,
+        recount=k, bpm=material.bpm * k, bars=bars, parts=material.parts, tunes=tunes, lyrics=lyrics, loops=loops, song=song,
         sections=[{**x, "from": on(x["from"]), "to": on(x["to"])} for x in material.sections],
         phrases=[(on(a), on(b)) for a, b in material.phrases],
         kept=lambda ranges: material.kept([(back(a), back(b)) for a, b in ranges]))
@@ -1674,13 +1675,30 @@ def _other_cut(song: _Song, s: dict, theirs: set, led: bool) -> list[dict]:
 
 
 def _fade_chops(song: _Song, sections: list[dict]) -> None:
-    """A chop cut inside sound carries the fade voice gives that piece (the take's ``fade``, beats in and out)."""
-    fades = {(round(p["from"], 2), round(p["to"], 2)): p["fade"] for p in song.ranked() if any(p["fade"])}
-    for s in sections if fades else []:
-        if s["kind"] == "drop":
-            for t in s["takes"]:
-                if t["part"] == "voice" and (fade := fades.get((round(t["take"][0], 2), round(t["take"][1], 2)))):
-                    t["fade"] = list(fade)
+    """A chop of a drop cut inside sound is faded, however it was picked: in as voice reads that cut (over the vowel before
+    its syllable), out over ``STOP_BEATS`` where it stops in a vowel rather than a gap. The take's ``fade`` is counted in
+    the song's beats here; a half or double time plan scales it (``_in_song_bars``)."""
+    ranked = {(round(p["from"], 2), round(p["to"], 2)): p for p in song.ranked()}
+    real = song.heard and "mix" in song.material.song.audio
+    k = getattr(song.material, "recount", 1)
+    for s in sections:
+        if s["kind"] != "drop":
+            continue
+        for t in s["takes"]:
+            a, b = t["take"]
+            if t["part"] != "voice" or b - a > 2.02:
+                continue
+            got = ranked.get((round(a, 2), round(b, 2)))
+            if got is None and real:
+                from . import voice_loops
+
+                read = voice_loops._cuts(song.material.song, a, b)          # voice's reading of the two cuts, as for its list
+                got = {**read, "fade": [read["fade"][0] / k, 0.0]}          # read on a re-counted song: back to its own beats
+            if got is None:
+                continue
+            fade = [got["fade"][0], STOP_BEATS / k if got.get("end") in ("fall", "through") else got["fade"][1]]
+            if any(fade):
+                t["fade"] = [round(float(x), 3) for x in fade]
 
 
 def _why_chopped(song: _Song, s: dict) -> None:
