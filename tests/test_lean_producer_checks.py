@@ -2141,3 +2141,20 @@ def test_a_song_with_no_drums_of_its_own_is_said_and_not_passed(monkeypatch):
         assert x.state == "not measured" and "no drums of its own to hear" in x.text, x
     written = {x.name: x for x in checks.from_score(score, song)}["old_drums"]
     assert written.state == "not measured" and "no drums of its own to hear" in written.text, written
+
+
+def test_the_rows_of_a_rehearsal_read_eight_bars_of_a_drop():
+    """The agent auditions up to 8 bars of a drop (``only=checks.REHEARSAL_ROWS``): rows that need the whole remix are not asked, and
+    every row that is asked answers."""
+    score = _score()
+    full = render(score)
+    a, b = (int(round(_bar_s(x) * RATE)) for x in (21, 29))
+    part = SimpleNamespace(rate=RATE, mix=full.mix[a:b], tracks={n: x[a:b] for n, x in full.tracks.items()},
+                           at=lambda bar: int(round(_bar_s(bar) * RATE)) - a, report={})
+    got = checks.check(part, score, MATERIAL, only=checks.REHEARSAL_ROWS)
+    assert [x.name for x in got] == list(checks.REHEARSAL_ROWS)
+    broken = [x for x in got if "could not be measured" in x.text]
+    assert not broken, broken
+    whole = {"builds", "lyrics_kept", "mix_ends", "second_drop", "unchanged", "tension", "phrases", "versions", "voice_present", "singer_clear",
+             "drop_strongest", "breaks_lower", "energy_curve"}
+    assert not whole & set(checks.REHEARSAL_ROWS) and {"kick_sound", "low_runs", "old_drums", "tone", "lead_share"} <= set(checks.REHEARSAL_ROWS)

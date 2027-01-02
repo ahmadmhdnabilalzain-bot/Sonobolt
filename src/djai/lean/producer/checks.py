@@ -2925,6 +2925,15 @@ SOURCES: dict[str, tuple[str, str]] = {
 WARNS = " (Our own limit: a warning, it refuses nothing.)"
 
 
+# The rows that mean something on up to 8 bars of a drop, for an audition (``check(..., only=REHEARSAL_ROWS)``). Rows that read
+# the whole remix (its sections against each other, its builds, what it keeps of the song, the finished singer) are left to a
+# full play, which asks every row.
+REHEARSAL_ROWS = ("low_runs", "low_steady", "hook", "tune", "motif", "old_drums", "flam", "voice_time", "drums_time", "tuning",
+                  "pitch_clash", "voice_masked", "melody_notes", "singer_key", "kick_sound", "kick_key", "kick_bass", "kick_phase",
+                  "energy_hits", "energy_pulse", "lead_share", "balance", "tone", "sibilance", "width", "low_mono", "phone", "limiter",
+                  "peaks", "loudness", "true_peak", "clipping", "clicks", "gaps")
+
+
 def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) -> list[Line]:
     """Every line about this remix, in the order of ``NAMES``; ``only``: some of them. A line that cannot be read says
     ``not measured`` and why, and never counts as passed."""
