@@ -28,7 +28,7 @@ import sys
 import time
 from pathlib import Path
 
-from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
+from . import agent, bass_line, buildups_fit, checks, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
 BOUND_S = 600.0                   # the time a draft may take; over it is a named fault, never a different score
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
@@ -246,6 +246,66 @@ def _heard_in_key(said: _Said, material):
     return own
 
 
+def _in_key(said: _Said, material):
+    """The song with no chord note the checks would refuse: a tone outside the key that the song does not sound in that bar
+    (the checks' own reading) is not written. Such a third leaves an open fifth, another such tone the triad, such a bass
+    none. Held chords, pads, drop chords and build pulses are all written from these."""
+    rows = sorted(material.chords or [], key=lambda c: c[0])
+    inside = checks.key_pcs(material) if rows else None
+    if inside is None:
+        return material
+    # the song played straight through, a remix bar a song bar, so that the checks' one reading can be asked
+    straight = {"tracks": [{"name": "song", "part": "music", "play": [{"take": [1, material.bars + 1], "at": 1}]}]}
+    read, unread = {}, []
+
+    def there(pc: int, bar: float) -> bool:
+        if pc in inside:
+            return True
+        try:
+            return checks._the_songs_own(straight, material, bar, pc, read)
+        except Exception as exc:  # noqa: BLE001 - not read is not shown: the note is left out, and that is said
+            if not unread:
+                said.gap("chords in key", "checks", exc)
+                unread.append(1)
+            return False
+
+    def mended(name: str, bar: float) -> str:
+        try:
+            root, steps, low = pattern_tools._chord(name)
+        except ValueError:
+            return name
+        head, _, over = name.partition("/")
+        letter, tones = re.match(r"[A-G][#b]?", head)[0], {s % 12 for s in steps}
+        out = {t for t in tones if not there((root + t) % 12, bar)}
+        if out & {3, 4}:
+            head = f"{letter}5"
+        elif out and not out & {0, 6, 7, 8}:                # an added tone: the triad under it stays
+            head = letter + ("m" if 3 in tones else "" if 4 in tones else "5")
+        return f"{head}/{over}" if low is not None and there(low, bar) else head
+
+    ends = [where for where, _ in rows[1:]] + [material.bars + 1]
+    out, changed = [], {}
+    for (where, name), end in zip(rows, ends):
+        at = where
+        while at < end - 1e-6:
+            stop = min(end, math.floor(at) + 1)
+            here = mended(name, (at + stop) / 2)
+            if here != name:
+                changed.setdefault((here, name), []).append(at)
+            if at == where or out[-1][1] != here:
+                out.append([at, here])
+            at = stop
+    if not changed:
+        return material
+    said.chose("chords in key", "checks", "; ".join(
+        f"{new} for {name} at song bar{'s' if len(bars) > 1 else ''} {', '.join(f'{b:g}' for b in bars[:8])}"
+        f"{f' and {len(bars) - 8} more' if len(bars) > 8 else ''}" for (new, name), bars in changed.items())
+        + ": the note left out lies outside the key and is not heard there")
+    own = copy.copy(material)
+    own.chords = out
+    return own
+
+
 def _chords(said: _Said, material, plan: dict) -> list:
     """The song's own chord where each take lies, half a bar at a time; where nothing of the song plays, the last is held."""
     if not material.chords:
@@ -275,6 +335,8 @@ def _degree(chord: str, degree: str) -> int:
     minor = rest.startswith("m") and not rest.startswith("maj")
     root = LOWEST + (scores.midi(f"{named}2") - LOWEST) % 12
     step = degree.removeprefix("-")
+    if rest.startswith("5") and step in ("3", "b3"):        # an open fifth has no third to play
+        step = "5"
     step = "3" if step == "b3" and not minor else "7" if step == "b7" and "maj7" in rest else step
     note = root + styles.DEGREES.index(step)
     return note - 12 if degree.startswith("-") and note - 12 >= LOWEST else note
@@ -976,7 +1038,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
     there is no such style or form."""
     said = _Said()
-    material = _heard_in_key(said, material)
+    material = _in_key(said, _heard_in_key(said, material))
     if variant is None:                                 # the style tool's pick of its own kinds, where it has any
         try:
             variant, why = styles.propose_variant(style, material)[0]

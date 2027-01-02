@@ -6,6 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from test_lean_producer_checks import _keyed
 from djai.lean.producer import agent, draft, engineer, material as material_module, forms, gate, hook_part, instrument_fit, score as scores, sound_registry, style_rules, styles
 
 FORM = "built drops"
@@ -945,6 +946,27 @@ def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
     assert [x["why"] for x in got["not_known"] if x["what"] == "chords"] == [
         "song bar 33.5 reads Dbm, outside G minor and seldom heard: taken as misread, the chord before it is held"]
     assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
+
+
+def test_a_chord_note_out_of_key_that_the_song_does_not_sound_is_not_written():
+    """Held chords, pads and build pulses are all written from these: an open fifth where the third is out and unheard."""
+    said = draft._Said()
+    material = _keyed(chords=[[1, "Am"], [5, "D"], [9, "Am6"], [13, "E/F#"], [15, "G7"], [17, "Am"]])
+    got = draft._in_key(said, material)
+    assert got.chords == [[1, "Am"], [5, "D5"], [9, "Am"], [13, "E"], [15, "G7"], [17, "Am"]]
+    assert material.chords[1] == [5, "D"]                                              # the song's own reading is left
+    assert any("D5 for D" in c["answer"] for c in said.choices)
+
+
+def test_a_chord_note_out_of_key_stays_in_the_bars_the_song_really_sounds_it():
+    material = _keyed(sung={5: (62, 66, 69), 6: (62, 66, 69)}, chords=[[1, "Am"], [5, "D"], [9, "Am"]])
+    got = draft._in_key(draft._Said(), material)
+    assert got.chords == [[1, "Am"], [5, "D"], [7, "D5"], [9, "Am"]]
+
+
+def test_chords_are_left_where_no_twelve_note_key_is_read():
+    material = _keyed(chords=[[1, "D"]], maqam="bayati")
+    assert draft._in_key(draft._Said(), material).chords == [[1, "D"]]
 
 
 def test_a_chord_outside_the_key_that_the_song_holds_is_kept():
