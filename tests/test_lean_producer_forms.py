@@ -1661,3 +1661,11 @@ def test_a_take_under_the_singer_is_read_as_it_is_laid_and_filtered_higher_or_le
     assert forms.clear_under(under(lambda a, b, hz: True), voice) == [voice]              # the singer has his own rule
     half = {"part": "music", "take": [25, 33], "at": 41, "stretch": 2}
     assert [x["at"] for x in forms.clear_under(under(lambda a, b, hz: a < 28 < b, hits=(27.5,)), half)] == [41, 47]
+
+
+def test_no_dj_way_in_or_out_is_without_bass_for_more_than_eight_bars():
+    """Songs 95 and 100: a 16-bar mix-in and mix-out with no bass failed the gate's bass row (running_bass)."""
+    for name in forms.names():
+        for job in ("mix-in", "mix-out"):
+            bare = sum(s.bars for s in forms.form(name).sections if s.job == job and "bass" not in s.plays)
+            assert bare <= 8, (name, job, bare)
