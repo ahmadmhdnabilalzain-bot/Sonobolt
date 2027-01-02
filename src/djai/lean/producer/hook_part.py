@@ -18,7 +18,9 @@ from __future__ import annotations
 
 import math
 
-from . import instrument_fit, sound_registry, styles, tunes
+import numpy as np
+
+from . import instrument_fit, sound_registry, styles, tunes, voice_loops
 from . import score as scores
 
 LEAST_BARS = 1.0                           # less than a bar with no melody is the air before a drop, not a hole
@@ -128,10 +130,39 @@ def _instrument(material, score: dict, wanted: dict | None = None) -> tuple[str,
     return next((n for n in names if n in known and known[n].ready()), scores.USUAL_NOTES["lead"]), {}, 0
 
 
+WITNESS_VOICED, WITNESS_DB = 0.6, 12.0          # material's witness of a sung passage (``tunes.witnessed``)
+
+
+def sung_there(material, a: float, b: float) -> bool:
+    """Whether he surely sings from song bar ``a`` to ``b``: heard in 60 % of it or more, within 12 dB of his middle sung
+    level. True where there is no audio to say."""
+    song = getattr(material, "song", None)
+    if song is None or not hasattr(song, "audio"):
+        return True
+    from . import voice
+
+    quiet = voice.quiet_of(song, "voice")
+    level = voice._blocks(voice._kept(song, "voice")[0].mean(axis=1), voice._s(0.01))
+    n = min(len(quiet), len(level))
+    quiet, level = quiet[:n], level[:n]
+    at = lambda bar: int(song.at(bar)) // voice._s(0.01)
+    here = ~quiet[at(a):at(b)]
+    if not here.size or here.mean() < WITNESS_VOICED or quiet.all():
+        return False
+    middle = float(np.median(level[~quiet]))
+    return abs(20 * np.log10((float(np.median(level[at(a):at(b)][here])) + 1e-12) / (middle + 1e-12))) <= WITNESS_DB
+
+
 def _voice(material) -> tuple[float, float, str] | None:
-    """``(from, to, what)`` of the singer's own recording that can carry a drop: the sung hook, at the first of its returns
-    that can be taken cleanly, else the best loop."""
+    """``(from, to, what)`` of the singer's own recording that can carry a drop: the sung hook, cleanest return first, else
+    the best loop; only from bars he surely sings in (``sung_there``); None where none serves."""
     wanted = []
+    order = getattr(voice_loops, "hook_order", None)
+    if order is not None and getattr(material, "song", None) is not None and "voice" in material.parts:
+        try:
+            wanted += [(float(x["from"]), float(x["to"]), "the singer's own hook") for x in order(material)]
+        except Exception:  # noqa: BLE001 - no order for this song: the hook's returns as they are
+            pass
     if (hook := material.tunes.get("sung")) is not None and hook.part == "voice":
         places = dict.fromkeys(float(w) for w in [hook.from_, *(getattr(hook, "where", None) or [])])
         wanted += [(w, w + float(hook.bars), "the singer's own hook") for w in places]
@@ -141,7 +172,7 @@ def _voice(material) -> tuple[float, float, str] | None:
     if "voice" not in material.parts:
         return None
     for a, b, what in wanted:
-        if clean := material.clean_take("voice", a, b):
+        if (clean := material.clean_take("voice", a, b)) and sung_there(material, *clean):
             return clean[0], clean[1], what
     return None
 
@@ -268,8 +299,8 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
                 plays.setdefault(ANSWERS, []).extend(answered)
                 why, used, played = f"{why}, and {sound} answers in his gaps", [SUNG, ANSWERS], True
         else:
-            why, used = (f"{bars}, {not_sure}, the sung hook is not surely read and there is no clean voice loop: "
-                         "nothing leads there"), []
+            why, used = (f"{bars}, {not_sure}, the sung hook is not surely read and there is no clean voice loop: no bar of "
+                         "his singing is sure enough to loop, so nothing leads there"), []
         said.append((what, why, used))
 
     tune_in_a_drop = any(a < s["to"] and b > s["from"] for s in sections if s["kind"] == "drop" for a, b in melody)
