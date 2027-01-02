@@ -243,3 +243,45 @@ def test_another_song_gets_other_log_drum_phrases(monkeypatch):
         return [[(n[0], n[1]) for n in p["notes"]] for p in log[0]["play"]]
 
     assert rhythms(0) != rhythms(1)
+
+
+def test_under_the_singer_the_log_drum_keeps_a_verse_phrase_not_the_tease(monkeypatch):
+    from djai.lean.producer import draft, forms
+
+    real = forms.plan
+
+    def quiet(*a, **k):
+        made = real(*a, **k)
+        for s in made["sections"]:
+            s["energy"] = 0.2                                      # a break as the forms write it: very quiet, still sung
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", quiet)
+    from test_lean_producer_draft import drafted
+
+    got = drafted("amapiano", mix=lambda *a: None)
+    assert "tease" not in next(c["answer"] for c in got["choices"] if c["what"] == "bass")
+
+
+def test_the_draft_levels_the_log_drum_from_the_low_end(monkeypatch):
+    from djai.lean.producer import bass_line, draft
+
+    asked = []
+
+    def measured(score, material, render=None, names=bass_line.OWN):
+        asked.append(names)
+        tracks = [{**t, "moves": {"level": [[1, 2.0]]}, "why": "set from the low end"} if t["name"] in names else t
+                  for t in score["tracks"]]
+        return {**score, "tracks": tracks}, ["verse: +2 dB"]
+
+    monkeypatch.setattr(draft.bass_line, "levelled", measured)
+    score, log = _log(mix=lambda *a: None)
+    assert asked == [(log[0]["name"],)] and log[0]["moves"] == {"level": [[1, 2.0]]}
+
+
+def test_the_bass_tool_levels_a_track_of_another_name():
+    from djai.lean.producer import bass_line
+
+    score = {"tracks": [{"name": "log drum", "play": [{"from": 1}]}], "sections": []}
+    assert bass_line.levelled(score, None, names=("log drum",), render=lambda *a: (_ for _ in ()).throw(RuntimeError("no audio")))[1] \
+        == ["bass not levelled: RuntimeError: no audio"]

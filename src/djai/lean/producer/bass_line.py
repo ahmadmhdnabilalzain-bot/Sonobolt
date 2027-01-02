@@ -461,12 +461,12 @@ def _solved(score: dict, rendered, section: dict, beat: bool, at: float, aim: fl
     return (low + high) / 2
 
 
-def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
+def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[dict, list[str]]:
     """The written score with the level of its bass set section by section from one measuring render, and what was set in
     words: each section with a kick is turned toward ``TARGET_DB`` between the kicks; one without is read whole and turned
-    toward ``CLAPS_DB`` where other drums play, ``SINGER_DB`` where the singer stands alone. The two bass tracks take the
-    same level moves, and their "why" says them."""
-    bass = [t for t in score["tracks"] if t.get("name") in OWN]
+    toward ``CLAPS_DB`` where other drums play, ``SINGER_DB`` where the singer stands alone. The bass tracks (``names``: the
+    two the tool writes, or the draft's phrased bass) take the same level moves, and their "why" says them."""
+    bass = [t for t in score["tracks"] if t.get("name") in names]
     if not bass:
         return score, []
     starts = {p["from"] for p in bass[0]["play"]}
@@ -491,7 +491,7 @@ def levelled(score: dict, material, render=None) -> tuple[dict, list[str]]:
     if not points:
         return score, []
     why = f"level set from the low end (aim {TARGET_DB:g} dB under the whole between the kicks). " + "; ".join(said)
-    return {**score, "tracks": [{**t, "moves": {"level": points}, "why": why} if t.get("name") in OWN else t
+    return {**score, "tracks": [{**t, "moves": {"level": points}, "why": why} if t.get("name") in names else t
                                 for t in score["tracks"]]}, said
 
 

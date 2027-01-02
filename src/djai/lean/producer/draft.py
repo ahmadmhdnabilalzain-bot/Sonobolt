@@ -24,10 +24,11 @@ import re
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, bass_line, buildups_fit, drum_sets, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles
 
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
+SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
 DRUM_NAMES = {"kick": "kick", "snare": "clap"}
@@ -158,7 +159,8 @@ def _phrased_bass(said: _Said, table, material, plan: dict, chords: list) -> str
     heard = [(at, name) for at, name in chords if name != "N"] or [(1, "C")]
     plays, used = [], []
     for k, s in enumerate(played):
-        found = table.patterns("bass", s["energy"]) or table.patterns("bass", 0.6)
+        energy = max(s["energy"], SUNG_ENERGY)          # a quiet break still has the singer over it: a verse phrase, no tease
+        found = table.patterns("bass", energy) or table.patterns("bass", 0.6)
         solo = [c for c in found if s is last and c.name.startswith("last drop")]
         rest = [c for c in found if not c.name.startswith("last drop")] or found
         clip = solo[0] if solo else rest[(number + k) % len(rest)]
@@ -179,6 +181,24 @@ def _phrased_bass(said: _Said, table, material, plan: dict, chords: list) -> str
     name = said.add({"name": "log drum" if sound.startswith(PHRASED) else "bass", "sound": sound, "role": "bass", "play": plays})
     said.chose("bass", "style", "; ".join(used), [name])
     return name
+
+
+def _level_bass(said: _Said, material, score: dict, name: str) -> None:
+    """The phrased bass is levelled section by section from the low end between the kicks, as the studio's own bass is."""
+    try:
+        made, done = bass_line.levelled(agent.written_out(score, material), material, names=(name,))
+    except Exception as exc:  # noqa: BLE001 - no render, no level from it
+        said.gap("bass level", "bass_line", exc)
+        return
+    got = next((t for t in made["tracks"] if t["name"] == name and "moves" in t), None)
+    if got is None:
+        said.gap("bass level", "bass_line", "; ".join(done) or "nothing to level")
+        return
+    next(t for t in said.tracks if t["name"] == name).update(moves=got["moves"], why=got["why"])
+    said.chose("bass level", "bass_line", "; ".join(done), [name])
+
+
+LEVEL = _level_bass
 
 
 def _sound(said: _Said, name: str, what: str, usual: str) -> str:
@@ -588,6 +608,8 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     for name in ("hook doubling", "pad under him", "hook on an instrument", "sung hook again"):
         _refused(said, material, score, name)
     _balance_levels(said, material, score)
+    if own:
+        LEVEL(said, material, score, own)
     (mix or MIX)(said, material, score)
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
