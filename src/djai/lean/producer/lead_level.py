@@ -7,14 +7,18 @@ the rendered file lands over 3, over 10 only a remark. Under 3:
 3. the lead comes up, at most 4 dB on top of the level the score has;
 4. where that is used up and it is still under 3, the second instrument, if it did not come before.
 
-The second instrument is one ``instrument_fit`` offers for the song, adds 1.5 to 5 dB, and is a track of its own in the
-drop. Nothing is raised or added where the singer sings, or where the master's limiter already takes what it may. A drop
-the singer leads is left alone. Still under 3 after all of it: an open fault.
+The second instrument is chosen by what suits the song first (one the score already plays, then ``instrument_fit``'s
+order), and only then by whether it does the job; it adds 1.5 to 5 dB and is a track of its own in the drop. Nothing is
+raised or added where the singer sings. A drop the singer leads is left alone. Still under 3 after all of it: an open fault.
+
+The limiter is judged after: ``settle`` renders again and keeps the change when the limiter takes no more than before or
+no more than 5.0 dB, whichever is larger; else it is undone and says why. The order for whoever calls it: drum peaks
+first, the lead second, loudness last.
 
 ``lead_level`` answers for one drop from its parts (each track's audio before the buses); ``for_render`` for every drop of
-a render; ``apply`` writes an answer into a score. The second instrument is rendered and measured before it is offered; the
-rest is figured by filtering and scaling the parts, and a render after ``apply`` is the proof. Nothing here says how it
-sounds."""
+a render; ``apply`` writes an answer into a score; ``settle`` does all of it. The second instrument is rendered and
+measured before it is offered; the rest is figured by filtering and scaling the parts, and the render after is the proof.
+Nothing here says how it sounds."""
 from __future__ import annotations
 
 import copy
@@ -31,6 +35,8 @@ RAISE_MOST_DB = 4.0                    # on top of the level the score has, in t
 DOUBLE_DB = (1.5, 5.0)                 # what a second instrument may add to the lead
 THIN_DB = -6.0                         # a lead with less of its power above 500 Hz than this is thin
 SINGS_DB = 12.0                        # the singer sings in a drop where the voice is no more than this under the lead
+TRIED = 3                              # second instruments heard alone before the most suiting one is taken anyway
+AT_CAP = "the limiter was at the cap before I came: lower what drives it (the drum peaks), then run lead_level again"
 CENTRES = (1000.0, 1250.0, 1600.0, 2000.0, 2500.0, 3150.0, 4000.0)
 BELL_Q = 1.0
 COVER_DB = 10.0               # a track covers the lead where it is no more than this under it in the bell's band
@@ -91,19 +97,19 @@ def _level_now(track: dict, bar: float) -> float:
     return float(track.get("level", 0.0)) + held
 
 
-def _partner(score: dict, lead: list[dict], drop: dict, material) -> dict | None:
-    """The second instrument for the lead tracks of this drop as a track of its own: the song's instrument under a take of
-    its melody, or playing the same notes as a lead with notes. None where the chooser offers none."""
+def _partners(score: dict, lead: list[dict], drop: dict, material) -> list[dict]:
+    """Second instruments for the lead tracks of this drop, each a track of its own, the most suiting first: what the
+    score already plays elsewhere and the chooser offers, then the chooser's order. A take of the song's melody gets an
+    instrument under it; a lead with notes gets the same notes."""
     if material is None:
-        return None
+        return []
     used = {t.get("sound") for t in lead}
-    for found in instrument_fit.best(material):
-        if found["sound"] in used:
-            continue
-        first, end = drop["from"], drop["to"]
-        notes = [p for t in lead if "sound" in t for p in t.get("play") or [] if "under" not in p]
+    chosen = {t.get("sound") for t in score.get("tracks") or [] if t.get("play")} - used
+    offered = [c for c in instrument_fit.best(material) if c["sound"] not in used]
+    first, end, out = drop["from"], drop["to"], []
+    for found in sorted(offered, key=lambda c: c["sound"] not in chosen):
         plays = []
-        for p in notes:
+        for p in (p for t in lead if "sound" in t for p in t.get("play") or [] if "under" not in p):
             a, b = max(p.get("from", first), first), min(p.get("to", end), end)
             if b > a and "take" not in p:
                 plays.append(dict(p, **{"from": a, "to": b}))
@@ -111,9 +117,9 @@ def _partner(score: dict, lead: list[dict], drop: dict, material) -> dict | None
             if not any(t.get("part") in ("melody", "music") for t in lead):
                 continue
             plays = [dict(found["play"], **{"from": first, "to": end})]
-        name = f"{DOUBLE} {drop.get('name') or first}"
-        return {"name": name, "sound": found["sound"], "role": "lead", "values": dict(found.get("values") or {}), "play": plays}
-    return None
+        out.append({"name": f"{DOUBLE} {drop.get('name') or first}", "sound": found["sound"], "role": "lead",
+                    "values": dict(found.get("values") or {}), "play": plays})
+    return out
 
 
 def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
@@ -125,13 +131,11 @@ def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
     return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
 
 
-def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *, limiting: float | None = None,
-               play_alone=None) -> dict:
+def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *, play_alone=None) -> dict:
     """``{"drop", "from", "to", "leader", "share_db", "want_db", "moves", "after_db", "thin", "fault", "double", "say"}``
     for one drop. ``parts``: ``{track name: its audio in this drop, before the buses}``. ``moves``: ``{"track", "bell":
     {"hz", "db", "q"}}``, ``{"track", "level_db"}`` (added in this drop) and ``{"add": track}`` (the second instrument,
-    also named in ``double``). ``limiting``: what the master's limiter took off in the render, dB. ``play_alone(track)``:
-    the second instrument's audio in the drop (rendered when not given)."""
+    also named in ``double``). ``play_alone(track)``: a second instrument's audio in the drop (rendered when not given)."""
     name, first, end = str(drop.get("name") or drop.get("kind")), drop["from"], drop["to"]
     tracks = {t["name"]: t for t in score.get("tracks") or [] if t["name"] in parts}
     groups: dict = {}
@@ -182,9 +186,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         said.append(f"{depth:g} dB out of {', '.join(covers)} at {centre:g} Hz")
     drum_power = _above(sum(drums.values()), rate)
     voice = power.get("voice", 0)
-    held_back = ("the singer sings here" if voice > power["lead"] * 10 ** (-SINGS_DB / 10) else
-                 f"the limiter already takes {limiting:.1f} dB" if limiting is not None
-                 and limiting >= standards.standard("limiting")["high"] else None)
+    held_back = "the singer sings here" if voice > power["lead"] * 10 ** (-SINGS_DB / 10) else None
     of_all = _db(power["lead"], float(np.mean(total ** 2)))
     answer["thin"] = of_all < THIN_DB
 
@@ -195,24 +197,26 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
 
     def double() -> None:
         nonlocal second, now
-        track = _partner(score, [tracks[n] for n in lead], drop, material)
-        if track is None:
+        ours, tried = _above(sum(lead.values()), rate), []
+        for track in _partners(score, [tracks[n] for n in lead], drop, material)[:TRIED]:
+            x = _mono((play_alone or (lambda t: _play_alone(score, t, material, drop)))(track))[:len(total)]
+            x = np.pad(x, (0, len(total) - len(x)))
+            if (theirs := _above(x, rate)) <= 1e-12:
+                continue
+            adds = float(np.clip(WANT_DB - now, *DOUBLE_DB))
+            level = round(float(np.clip(10 * np.log10(ours * (10 ** (adds / 10) - 1) / theirs), -40, 12)), 1)
+            heard = x * 10 ** (level / 20)
+            tried.append((_db(_above(sum(lead.values()) + heard, rate), drum_power), track | {"level": level}, heard))
+            if tried[-1][0] >= low:
+                break
+        if not tried:
             said.append("the chooser offers no second instrument")
             return
-        x = _mono((play_alone or (lambda t: _play_alone(score, t, material, drop)))(track))[:len(total)]
-        x = np.pad(x, (0, len(total) - len(x)))
-        theirs, ours = _above(x, rate), _above(sum(lead.values()), rate)
-        if theirs <= 1e-12:
-            said.append(f"{track['sound']} gives nothing over 500 Hz")
-            return
-        adds = float(np.clip(WANT_DB - now, *DOUBLE_DB))
-        level = round(float(np.clip(10 * np.log10(ours * (10 ** (adds / 10) - 1) / theirs), -40, 12)), 1)
-        second = x * 10 ** (level / 20)
-        before, now = now, _db(_above(sound(), rate), drum_power)
-        track = track | {"level": level}
+        before = now
+        now, track, second = next((found for found in tried if found[0] >= low), tried[0])
         answer["moves"].append({"add": track})
         answer["double"] = track["sound"]
-        kind = "a recording" if not sound_registry.sounds()[track["sound"]].licence == "own synth" else "made by computer"
+        kind = "made by computer" if sound_registry.sounds()[track["sound"]].licence == "own synth" else "a recording"
         said.append(f"{track['sound']} ({kind}) plays with the lead, {now - before:+.1f} dB")
 
     # 2, 3, 4: a thin lead is doubled first; then the level; then the second instrument if still short
@@ -244,17 +248,48 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
     return answer | {"say": say}
 
 
-def for_render(score: dict, rendered, material=None) -> list[dict]:
+def for_render(score: dict, rendered, material=None, *, play_alone=None) -> list[dict]:
     """One answer per drop of a finished render."""
     out = []
-    limiting = ((getattr(rendered, "report", None) or {}).get("master") or {}).get("max_limiting_db")
     for kind, name, a, b in standards.sections(score, rendered):
         if kind != "drop":
             continue
         drop = next(s for s in score["sections"] if s["kind"] == "drop" and (s.get("name") or s["kind"]) == name)
         parts = {n: x[a:b] for n, x in rendered.tracks.items()}
-        out.append(lead_level(score, parts, rendered.rate, drop, material, limiting=limiting))
+        out.append(lead_level(score, parts, rendered.rate, drop, material, play_alone=play_alone))
     return out
+
+
+def _limiting(rendered) -> float | None:
+    return ((getattr(rendered, "report", None) or {}).get("master") or {}).get("max_limiting_db")
+
+
+def limiter_allows(before: float | None, after: float | None) -> bool:
+    """Whether a change is kept: the limiter takes no more than before, or no more than the cap, whichever is larger."""
+    if after is None:
+        return True
+    return after <= max(before or 0.0, standards.standard("limiting")["high"]) + 1e-6
+
+
+def settle(score: dict, rendered, material, *, render_it=None, play_alone=None) -> tuple[dict, object, list[dict]]:
+    """``(score, render, answers)``: every drop's answer written in, rendered again and kept where the limiter allows it;
+    else the score and render that came in, each answer that moved something saying why it was undone (``"kept"``)."""
+    answers = for_render(score, rendered, material, play_alone=play_alone)
+    new = score
+    for answer in answers:
+        new = apply(new, answer)
+    if new == score:
+        return score, rendered, [a | {"kept": False} for a in answers]
+    if render_it is None:
+        from .render import render as render_it
+    again = render_it(new, material)
+    before, after = _limiting(rendered), _limiting(again)
+    if limiter_allows(before, after):
+        return new, again, [a | {"kept": bool(a["moves"])} for a in answers]
+    cap = standards.standard("limiting")["high"]
+    why = AT_CAP if before is not None and before >= cap else f"the limiter would take {after:.1f} dB, over {cap:g}"
+    return score, rendered, [a | {"kept": False, "fault": a["fault"] or bool(a["moves"]),
+                                  "say": a["say"] + (f" Undone: {why}." if a["moves"] else "")} for a in answers]
 
 
 def apply(score: dict, answer: dict) -> dict:

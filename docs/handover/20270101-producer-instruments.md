@@ -420,8 +420,25 @@ the rendered file lands over 3. Order, as the lead set it:
 3. the lead comes up, at most 4 dB on top of the level the score has (counted in the drop's level move);
 4. where that is not enough, the second instrument.
 
-The second instrument is a track of its own ("lead double ..."), in the drop only: the first one `instrument_fit` offers
-for the song, under the take or playing the same notes; 1.5 to 5 dB; rendered alone and measured before it is offered.
-Nothing is raised or added where the singer sings (the voice within 12 dB of the lead) or where the limiter already
-takes 5 dB. A drop the singer leads is left alone. Still under 3: `fault` true. Not in it yet: a made (synth) second
-sound; the synth builder's table has been asked for. The 12 dB and the quarter are choices, not measurements.
+The second instrument is a track of its own ("lead double ..."), in the drop only; 1.5 to 5 dB; rendered alone and
+measured before it is offered. It is chosen by what suits the song first (one the score already plays and the chooser
+offers, then `instrument_fit`'s order; Arabic words, a maqam or quarter tones make the chooser ask for the song's own
+family), and then the first of up to three that gets the drop over 3. Nothing is raised or added where the singer sings
+(the voice within 12 dB of the lead). A drop the singer leads is left alone. Still under 3: `fault` true.
+
+The limiter is judged after (the lead's decision): `settle(score, rendered, material)` writes the answers, renders again
+and keeps the change when the limiter takes no more than before or no more than 5.0 dB, whichever is larger; else it is
+undone and the answer says why (at the cap before: lower the drum peaks, then run it again). Order for the caller: drum
+peaks, then the lead, then loudness. Not in it yet: a made (synth) second sound; the synth builder's table was asked
+for. The 12 dB and the quarter are choices, not measurements.
+
+Proof with real renders, lead over drums from 500 Hz in the drops the lead track leads, before -> rendered after:
+
+| Song, score | Lead over drums, dB | Limiter, dB | Second instrument |
+|---|---|---|---|
+| 66, hand-written tool score | -3.6 / -3.7 -> +4.2 / +4.2 | 1.02 -> 0.59 | guitar.nylon |
+| 99, craft's draft | -2.6 / -2.7 -> +3.8 / +3.9 | 4.62 -> 4.54 | zither.qanun |
+| 100, craft's draft | -0.2 / -0.2 -> +3.5 / +3.5 | 5.01 -> 4.95 | none needed |
+
+The song folders used here hold no words, so the Arabic reading did not take part; with words, 66's chooser puts
+zither.qanun first (checked with a made word).

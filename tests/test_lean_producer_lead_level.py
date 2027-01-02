@@ -109,13 +109,10 @@ def test_what_even_the_second_instrument_cannot_mend_stays_an_open_fault(partner
     assert ll.lead_level(score, parts, R, DROP)["fault"]                 # no song to choose from: no partner
 
 
-def test_nothing_is_raised_where_the_singer_sings_or_the_limiter_is_full(partner):
+def test_nothing_is_raised_where_the_singer_sings(partner):
     score, parts = made(0.0, drums=noise(8000, 14000), voice=0.5)
     got = ll.lead_level(score, parts, R, DROP, **partner)
     assert got["moves"] == [] and got["fault"] and "the singer sings" in got["say"]
-    score, parts = made(0.0, drums=noise(8000, 14000))
-    got = ll.lead_level(score, parts, R, DROP, limiting=5.5, **partner)
-    assert got["moves"] == [] and "limiter" in got["say"]
 
 
 def test_a_drop_the_singer_leads_is_left_alone():
@@ -158,3 +155,34 @@ def test_a_track_that_moves_its_level_its_own_way_keeps_that_move():
     got = ll.lead_level(score, parts, R, DROP)
     hook = ll.apply(score, got)["tracks"][0]
     assert hook["moves"]["level"] == own and hook["level"] == got["moves"][0]["level_db"]
+
+
+class _Render:
+    rate, mix = R, np.zeros((len(T), 2))
+
+    def __init__(self, parts, limiting):
+        self.tracks, self.report = parts, {"master": {"max_limiting_db": limiting}}
+
+    def at(self, bar):
+        return int((bar - DROP["from"]) / (DROP["to"] - DROP["from"]) * len(T))
+
+
+@pytest.mark.parametrize("before, after, kept", [(5.01, 4.8, True), (5.01, 5.4, False), (1.0, 4.9, True), (1.0, 5.2, False)])
+def test_the_change_is_kept_where_the_limiter_allows_it(before, after, kept):
+    score, parts = made(1.0, drums=noise(8000, 14000))
+    first = _Render(parts, before)
+    out, got, answers = ll.settle(score, first, None, render_it=lambda s, m: _Render(parts, after))
+    assert (out is not score) == kept == answers[0]["kept"] and (got is first) != kept
+    assert out["tracks"][0].get("moves", {}).get("level") is not None if kept else out == score
+    if not kept:
+        assert answers[0]["fault"] and "Undone" in answers[0]["say"]
+        assert (ll.AT_CAP in answers[0]["say"]) == (before >= 5.0)
+
+
+def test_the_second_instrument_is_the_one_that_suits_first(monkeypatch, partner):
+    offered = [{"sound": s, "values": {}, "play": {"under": "melody", "song": [1, 9]}} for s in ("guitar.nylon", "zither.qanun")]
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: offered)
+    score, parts = made(-2.5, drums=noise(8000, 14000))
+    assert ll.lead_level(score, parts, R, DROP, **partner)["double"] == "guitar.nylon"          # the chooser's order
+    score["tracks"].append({"name": "tease", "sound": "zither.qanun", "play": [{"tune": "hook"}]})
+    assert ll.lead_level(score, parts, R, DROP, **partner)["double"] == "zither.qanun"          # the score chose it
