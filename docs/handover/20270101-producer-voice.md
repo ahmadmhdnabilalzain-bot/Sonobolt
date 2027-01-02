@@ -297,6 +297,12 @@ under 0.8 dB. Lisp guard, the s sounds over the line's own level (middle / lowes
 after; songs 66 and 100, where the rule adds nothing, -11.7 / -17.2 and -15.2 / -18.9. Read on takes through the strip,
 not on a full render; nobody has heard it.
 
+**Where the chain raises an s** (`voice_chain.ease_s`, inside `held_s`; 2 January, not heard): where a sung line's s sounds
+come out of the strip more than 3.5 dB over the record's own (the sends and the master add up to 4 more), one gentle
+de-esser (range 3) goes before the compressor. Only what the chain raises is a fault: the reading (`voice_out`) no longer
+faults an s as sharp as the song itself. Sorted on three remixes' singer tracks alone (their master, no beat): song 41
+amapiano 13 s places, 41 club 1, none raised by us, none left; song 66 club 2, both ours (+8.2 dB, +5.3), now one remark.
+
 **Short pieces** (`voice.piece_end(song, a, long)`, `voice.cut_clean(song, a, b, fall=True)`): a piece may stop in a gap or
 where a vowel dies away (6 dB under its own peak, still pitched, no new syllable), and `take` fades 20 ms there when the
 piece is a bar or less. A consonant closing that word is lost. On dense song 100 the clean starts are the limit, not the
