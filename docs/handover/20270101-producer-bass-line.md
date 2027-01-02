@@ -31,22 +31,26 @@ drops. `checks._between_kicks` still starts a third of a beat after the kick: it
 | the singer alone | -15 |
 
 ## Measured on three songs, whole, with the kick chooser's kick in the beat
-Scores: 66 the first remix score, 99 the trial score, 100 the amapiano score with its log drum replaced by the line.
+Read on train 3 (`61b4c3f9`). Scores: 66 the first remix score, 99 the trial score, 100 the amapiano score with its log drum
+replaced by the line. For this reading only, four sounds whose recordings are gone were swapped for their named stand-ins
+(nay rack, violin rack, riq, oud).
 
 | | 66 | 99 | 100 |
 |---|---|---|---|
-| sections with a kick, dB under between the kicks | 9.6 to 9.8 | 9.0 to 9.4 | 9.0 to 9.9 |
+| sections with a kick, dB under between the kicks | 9.5 to 9.7 | 8.9 to 9.4 | 9.6 to 10.3 |
 | sections without bass | none | none | none |
-| bass at the kick in a drop, under its level between | 24 dB | 23 dB | 6 dB |
-| bass back after (aim: half a beat, an eighth note) | 0.28 beat | 0.29 beat | 0.18 beat |
+| 100 ms before a drop kick, under the drop's average (at most 6.5) | 5.4 dB | 4.7 dB | 0.7 dB |
+| bass at the kick in a drop, under its level between | 24 dB | 23 dB | 6 to 7 dB |
+| bass back after (aim: half a beat, an eighth note) | 0.28 beat | 0.29 beat | 0.2 beat |
 | kick + bass against kick alone, mono 40 to 120 Hz, worst kick | -0.5 dB | -0.2 dB | 0.0 dB |
-| low end 40 to 120 Hz in a drop, on the beat / between | -10 / -19 dBFS | -8 / -17 dBFS | -20 / -23 dBFS |
-| voice rubbed by new instruments (fault over 35 %) | 11 % | 10 % | 16 % |
+| low end 40 to 120 Hz in a drop, on the beat / between | -10 / -18 dBFS | -8 / -17 dBFS | -19 / -23 dBFS |
+| voice rubbed by new instruments (fault over 35 %) | 11 % | 10 % | 17 % |
 | checks `low_runs`, `kick_bass`, `kick_phase` | ok | ok | ok |
 
 The 23 dB in 66 and 99 is the duck and the drop's rhythm together: it leaves the first sixteenth of a beat empty.
 The only stretch without bass in all three is the last bar before each drop. Before the level step, sections with a kick
-read 9.0 to 11.3 (66), 5.7 to 8.4 (99) and 3.7 to 6.5 (100) dB under.
+read 9.0 to 11.3 (66), 5.7 to 8.4 (99) and 3.7 to 6.5 (100) dB under (read on train 2). The intro and outro of 100 end at
+10.3, 0.3 past the aim of 2 dB inside the limit of 12.
 
 ## The bass's overtones, beside the released drop bass (`remix-parts.json`, set 1)
 Shares of the bass part's own power, third octaves as `drum_judge.measure` reads them. Released: 40-63 Hz -3.1,
