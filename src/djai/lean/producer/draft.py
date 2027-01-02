@@ -19,6 +19,7 @@ them. Nothing here was heard, and a draft is not a finished remix.
 from __future__ import annotations
 
 import argparse
+import copy
 import inspect
 import json
 import math
@@ -192,6 +193,48 @@ def _under(plan: dict):
         return here
 
     return at
+
+
+FOREIGN_SHARE = 0.1               # of the song: a chord outside the key that sounds less than this was misread (our judgement)
+
+
+def _heard_in_key(said: _Said, material):
+    """The song with the chord readings that cannot be its own taken out: fewer than two of the chord's notes lie in the
+    key's scale and it sounds under ``FOREIGN_SHARE`` of the song. The chord before is held there; a loop of the singer at
+    such a place would else hold the misread chord for whole drops."""
+    rows, words = list(material.chords or []), str(getattr(material, "key", "") or "").split()
+    scale = pattern_tools.SCALES.get(" ".join(words[1:]).lower()) if len(words) > 1 else None
+    if not rows or scale is None or any(c % 100 for c in scale):
+        return material
+    tonic = pattern_tools._chord(words[0])[0]
+    inside = {(tonic + c // 100) % 12 for c in scale}
+    if words[-1].lower() == "minor":
+        inside.add((tonic + 11) % 12)                                          # the raised seventh, as in its V chord
+
+    def foreign(name: str) -> bool:
+        try:
+            root, steps, _ = pattern_tools._chord(name)
+        except ValueError:
+            return False
+        return sum((root + step) % 12 in inside for step in sorted({x % 12 for x in steps})[:3]) < 2
+
+    ends = [where for where, _ in rows[1:]] + [material.bars + 1]
+    long = {name: sum(end - where for (where, n), end in zip(rows, ends) if n == name) for _, name in rows}
+    wrong = {name for name in long if foreign(name) and long[name] < FOREIGN_SHARE * material.bars}
+    if not wrong:
+        return material
+    held, out = next((name for _, name in rows if name not in wrong), None), []
+    for where, name in rows:
+        if name in wrong:
+            said.gap("chords", "material", f"song bar {where:g} reads {name}, outside {material.key} and seldom heard: taken "
+                     "as misread, the chord before it is held")
+            name = held
+        held = name
+        if name is not None:
+            out.append([where, name])
+    own = copy.copy(material)
+    own.chords = out
+    return own
 
 
 def _chords(said: _Said, material, plan: dict) -> list:
@@ -822,6 +865,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
     there is no such style or form."""
     said = _Said()
+    material = _heard_in_key(said, material)
     if variant is None:                                 # the style tool's pick of its own kinds, where it has any
         try:
             variant, why = styles.propose_variant(style, material)[0]

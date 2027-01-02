@@ -914,6 +914,23 @@ def test_only_pieces_of_a_bar_or_less_are_called_chops():
     assert got == {"voice in drops": [17], "voice chops": [23, 24]}
 
 
+def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
+    material = song()
+    material.chords = sorted([*material.chords, [33.5, "Dbm"]])
+    got = drafted(material=material)
+    assert "Dbm" not in [c[1] for c in got["score"]["chords"]]
+    assert [x["why"] for x in got["not_known"] if x["what"] == "chords"] == [
+        "song bar 33.5 reads Dbm, outside G minor and seldom heard: taken as misread, the chord before it is held"]
+    assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
+
+
+def test_a_chord_outside_the_key_that_the_song_holds_is_kept():
+    material = song()
+    material.chords = [[b, "Dbm" if 9 <= b < 41 else name] for b, name in material.chords]
+    said = draft._Said()
+    assert draft._heard_in_key(said, material).chords == material.chords and said.not_known == []
+
+
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
     score = drafted("afro_house")["score"]
     score["tracks"].append({"name": "saidi layer", "rhythm": "saidi", "play": [{"from": 9, "to": 17}]})
