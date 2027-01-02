@@ -127,7 +127,7 @@ def test_the_loop_moves_measures_again_and_writes_it_down():
     assert got["notes"] and all(n.startswith("round ") for n in got["notes"])
     assert got["score"]["master"]["why"] and score == SCORE, "the score given is left as it was"
     bed = next(t for t in got["score"]["tracks"] if t["name"] == "bed")
-    eq = [s for s in bed["strip"] if s.get("why") == engineer.MARK]
+    eq = [s for s in bed["strip"] if s.get("why") == engineer.MARK and s["kind"] == "eq"]
     assert eq and any(db < 0 and 1800 <= hz < 5700 for hz, db, _ in eq[0]["bands"])
 
 
@@ -925,7 +925,7 @@ def test_the_lead_is_read_as_the_shared_function_reads_the_summed_parts():
 def test_a_pass_that_lowers_the_lead_against_the_drums_gives_it_back(monkeypatch):
     score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
              "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"}]}
-    material = {"kick": _noise_of(MIDDLE, 3, 16) * 0.3, "hook": _noise_of(MIDDLE, 4, 16)}
+    material = {"kick": _noise_of(MIDDLE, 3, 16) * 0.3, "hook": _noise_of(MIDDLE, 4, 16) * 0.5}
     louder_drums = ("drums", 9.0, "drums up", lambda s: s["tracks"][0].__setitem__("level", 3.0))
     monkeypatch.setattr(engineer, "propose", lambda s, f, g: [] if s["tracks"][0].get("level") else [louder_drums])
     monkeypatch.setattr(standards, "judge", lambda s, got: [] if s["tracks"][0].get("level") else
@@ -1094,3 +1094,69 @@ def test_a_singer_raised_in_a_verse_takes_the_songs_takes_up_with_him():
                          roles, lambda key, f, note, change: moves.update({key: change}))
     moved = engineer.apply(score, [("verses", 1.0, "", moves["verses"])])
     assert "moves" not in moved["tracks"][1] and "moves" in moved["tracks"][2], "the bed goes down, the song's takes stay"
+
+
+def _chopped(chop_db):
+    """A drop of drums with a chop ``chop_db`` over them in every second bar and nothing leading in the others."""
+    score = {"style": "club", "bpm": 120, "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 9}], "master": {"lufs": -9.0},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "voice", "part": "voice"}]}
+    drums, chop = _noise_of(MIDDLE, 3, 16) * 0.5, _noise_of(MIDDLE, 5, 16) * 0.5 * 10 ** (chop_db / 20)
+    only = np.zeros_like(chop)
+    for bar in range(0, 8, 2):
+        only[bar * 2 * RATE:(bar + 1) * 2 * RATE] = chop[bar * 2 * RATE:(bar + 1) * 2 * RATE]
+    material = {"kick": drums, "voice": only}
+    return score, material, standards.measure(score, _desk(score, material))
+
+
+def test_a_chop_in_every_second_bar_is_read_only_where_it_sounds():
+    score, _, got = _chopped(6.0)
+    drop = got["passages"][0]
+    assert drop["lead_share"] == pytest.approx(6.0, abs=0.6) and drop["lead_top"] == pytest.approx(6.0, abs=1.0)
+    assert drop["bare_bars"] == 4 and not [f for f in standards.judge(score, got) if f["id"] == "lead_over_drums" and f["severity"] > 0]
+    hands = engineer.next_hand(score, standards.judge(score, got), got)
+    assert any(h["hand"] == "arrangement" and "nothing leads in 4 of 8 bars" in h["why"] for h in hands), hands
+
+
+def test_a_soft_chop_is_raised_to_the_near_edge_and_no_bar_past_10_over_the_drums():
+    score, material, got = _chopped(-1.0)
+    faults = [f for f in standards.judge(score, got) if f["id"] == "lead_over_drums"]
+    (_, _, note, change), = engineer.propose(score, faults, got)
+    changed = copy.deepcopy(score)
+    change(changed)
+    after = standards.measure(changed, _desk(changed, material))["passages"][0]
+    assert 2.9 <= after["lead_share"] <= 4.0 and after["lead_top"] <= 10.0, (note, after["lead_share"])
+    loud_score, loud_material, loud = _chopped(16.0)
+    held, told = engineer.cap_the_lead(loud_score, loud)
+    assert told and standards.measure(held, _desk(held, loud_material))["passages"][0]["lead_top"] == pytest.approx(10.0, abs=0.7)
+
+
+def test_the_engineer_reads_a_drops_attack_with_the_gates_own_function_and_gets_the_same_number():
+    """Style-afro's song 100: the mend read 5.5 dB where the gate read 4.6 in the same file and called it a fault."""
+    from djai.lean.producer import gate
+
+    score = {"style": "club", "bpm": 120, "sections": [{"name": "build", "kind": "build", "from": 1, "to": 3},
+                                                       {"name": "drop 1", "kind": "drop", "from": 3, "to": 9}],
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "bed", "sound": "pad.warm"}]}
+    t = np.arange(16 * RATE) / RATE
+    beat = t % 0.5
+    thump = (0.7 * np.sin(2 * np.pi * 55 * t) * np.exp(-beat / 0.08)).astype(np.float32)
+    thump[: 4 * RATE] *= 0.2
+    material = {"kick": np.repeat(thump[:, None], 2, 1), "bed": _noise_of(MIDDLE, 3, 16) * 0.5}
+    rendered = _desk(score, material)
+    got = standards.measure(score, rendered)
+    song = gate.Song(rendered.mix, bpm=120.0, scored=True)
+    (d, e), = song.drops(gate.drops_of(score))
+    want = gate.hit_rise(song.mono, list(song.kicks), (song.span(d, e).start / RATE, song.span(d, e).stop / RATE))
+    drop = next(p for p in got["passages"] if p["kind"] == "drop")
+    assert want is not None and drop["attack"] == pytest.approx(want, abs=0.01)
+
+
+def test_a_tune_with_nothing_in_the_cut_band_has_nothing_to_uncover():
+    silent = {"thirds": [-200.0] * len(passage.CENTRES), "air": 0.0, "voice band": 0.0}
+    loud = {"thirds": [-10.0] * len(passage.CENTRES), "air": 1.0, "voice band": 1.0}
+    got = _got([_drop("drop 1", -9.0) | {"tracks": {"kick": loud, "pad": loud}}])
+    got["roles"] = got["roles"] | {"hook": "lead"}
+    faults = [{"id": "lead_over_drums", "where": "drop 1", "severity": 2.0, "off": -2.0, "leader": "lead"}]
+    assert engineer.uncover(SECTIONED, faults, got) == []
+    got["passages"][0]["tracks"]["hook"] = silent
+    assert engineer.uncover(SECTIONED, faults, got) == []
