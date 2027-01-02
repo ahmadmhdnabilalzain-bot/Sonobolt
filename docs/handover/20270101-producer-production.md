@@ -178,6 +178,14 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
 - Song 100 after the master hold: thirds 0.1 -> 0.0, attack 5.5 -> 5.05, loudest -10.0 -> -9.8, stopped at the attack floor;
   mono losses of 3 dB at 635 Hz and 1270 Hz stay (every round with them broke the floor). Song 21: nothing kept, every
   bundle that cured its tone cost the attack.
+- **Lead cures** (`producer/lead_cures.py`, `engineer.lead_cures`): for a `lead_share` fault, up to three scores in order:
+  `lead_level` again with only what adds (the singer +2 dB where the singer leads), another instrument on the tune, two bars
+  of the singer looped where the singer is silent. None takes anything away. The caller renders and keeps the first with no
+  fault. Unit-tested and one dry run on 100; not yet run inside the agent's loop.
+- **Bass-out bar** only before a drop that does not carry on from another drop: in a two-section drop it cut the low end in
+  the middle and made a 7 dB bar jump on 66.
+- **Loudness kept**: no round of the loop may take more than 0.5 LU off the loudest drop (unless the start already broke a
+  floor). On 100 the low-end balance cuts had cost 0.9 LU.
 - **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
 - **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
 
