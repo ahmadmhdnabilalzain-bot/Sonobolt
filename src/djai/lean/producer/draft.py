@@ -330,7 +330,8 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         if found and {"hats", "percussion"} & set(s["plays"]):
             rows.append({"pattern": found[drums["groove_seed"] % len(found)].pattern, "from": s["from"], "to": s["to"]})
     if rows:
-        name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows,
+        asked = _asks(shake)
+        name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows, **({} if asked is None else {"level": asked}),
                          **({"swing": drums["swing"]} if drums["swing"] else {})})
         said.chose("shaker", "drum_sets", f"{shake} on the style's shaker rows", [name])
     names = []
@@ -348,6 +349,13 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
     return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), "shaker", "snare layer", *names}]
+
+
+def _asks(name: str) -> float | None:
+    """The level a sound's own words ask to be written with it (a recorded kit piece that is loud as it comes), else None."""
+    known = sound_registry.sounds().get(name)
+    found = known and re.search(r'write "level": (-?\d+)', known.words)
+    return float(found[1]) if found else None
 
 
 def _ready(name: str) -> str | None:

@@ -331,3 +331,11 @@ def test_in_a_mix_in_of_16_bars_or_more_the_low_end_enters_at_its_ninth_bar(monk
     assert "bar 9" in first["why"] and "no bass" not in first["why"]
     per_bar = len(low[0]["notes"]) / (low[0]["to"] - low[0]["from"])
     assert 1 <= per_bar <= 2                                          # the thinnest pattern: enough to be a low end
+
+
+def test_the_shaker_takes_the_level_its_sound_asks_for():
+    from test_lean_producer_draft import drafted
+
+    got = drafted("amapiano", mix=lambda *a: None)
+    shaker = next(t for t in got["score"]["tracks"] if t["name"] == "shaker")
+    assert shaker["sound"] == "kit.amapiano_shaker" and shaker["level"] == -9      # the kit shaker is recorded 9 dB hot
