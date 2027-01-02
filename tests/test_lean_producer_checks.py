@@ -8,6 +8,7 @@ from __future__ import annotations
 import copy
 import functools
 import json
+import math
 import os
 import weakref
 from pathlib import Path
@@ -2216,3 +2217,78 @@ def test_the_finished_singer_is_read_last_with_the_other_lines_audio_let_go(monk
     monkeypatch.setitem(checks._LINES, "singer_clear", spy)
     got = checks.check(render(_score()), _score(), MATERIAL, only=("singer_clear", "low_runs", "kick_sound"))
     assert [x.name for x in got] == ["singer_clear", "low_runs", "kick_sound"] and held == [(0, 0, 0)], (got, held)
+
+
+# ---------------------------------------------------------------- the new notes against the song's key
+
+KEY_RATE = 22050
+AM, EBM = ("A3", "C4", "E4"), ("Eb4", "F#4", "Bb4")          # E flat minor: not one note of it in A minor
+
+
+def _keyed(sung: dict | None = None, chords=(), maqam=None) -> SimpleNamespace:
+    """A song in A minor whose harmonic parts sound ``sung[bar]`` (MIDI pitches) in the song bars named, A minor elsewhere."""
+    def take(part, a, b, bpm, stretch=1, pitch=0):
+        bar = int(round(240.0 / bpm * stretch * KEY_RATE))
+        out = np.zeros(int(round((b - a) * bar)))
+        t = np.arange(bar) / KEY_RATE
+        for k in range(math.ceil(b - a - 1e-9)):
+            notes = (sung or {}).get(int(a) + k, (57, 60, 64))
+            wave = sum(np.sin(2 * np.pi * 440.0 * 2 ** ((p - 69) / 12) * t) for p in notes) / 8
+            out[k * bar:(k + 1) * bar] = wave[:len(out[k * bar:(k + 1) * bar])]
+        return np.stack([out, out], axis=1).astype(np.float32)
+
+    return SimpleNamespace(rate=KEY_RATE, bpm=124.0, bars=32, key="A minor", chords=list(chords), parts=["voice", "melody", "bass", "drums"],
+                           tunes={}, take=take, **({"maqam": maqam} if maqam else {}))
+
+
+def _chord_clip(pitches, a: float, b: float) -> dict:
+    return {"notes": [[1, 1, 16, p, 0.8] for p in pitches], "bars": 1, "from": a, "to": b}
+
+
+def _keyed_score(*chord_plays, take: tuple | None = None) -> dict:
+    tracks = [{"name": "bass line", "sound": "bass.sub", "play": [_chord_clip(("A1",), 1, 33)]},
+              {"name": "organ", "sound": "keys.organ", "play": list(chord_plays)}]
+    if take:
+        tracks.append({"name": "voice", "part": "voice", "play": [{"take": list(take[:2]), "at": take[2]}]})
+    return {"style": "club", "bpm": 124, "bars": 32, "key": "A minor", "sections": [], "tracks": tracks}
+
+
+def test_a_foreign_chord_held_sixteen_bars_is_out_of_key_and_named():
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 25), _chord_clip(AM, 25, 33)), _keyed())
+    assert not got["ok"] and got["bad"] == [(9, 24, ["organ"])], got
+    assert got["share"] < 0.85, got
+
+
+def test_a_passing_chord_of_two_beats_is_in_key():
+    passing = {"notes": [[1, 1, 8, p, 0.8] for p in EBM] + [[1, 9, 8, p, 0.8] for p in AM], "bars": 1, "from": 9, "to": 10}
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), passing, _chord_clip(AM, 10, 33)), _keyed())
+    assert got["ok"] and not got["bad"], got
+
+
+def test_one_bar_of_a_chord_the_song_does_not_have_is_named_though_the_whole_passes():
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 10), _chord_clip(AM, 10, 33)), _keyed())
+    assert not got["ok"] and got["bad"] == [(9, 9, ["organ"])] and got["share"] > 0.9, got
+
+
+def test_a_chord_the_song_itself_sounds_there_is_no_fault():
+    song = _keyed({k: (63, 66, 70) for k in range(5, 13)}, chords=[[1, "Am"], [5, "Ebm"], [13, "Am"]])
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 17), _chord_clip(AM, 17, 33), take=(5, 13, 9)), song)
+    assert got["ok"] and not got["bad"] and got["share"] == 1.0, got
+
+
+def test_a_chord_only_the_reading_has_is_a_fault():
+    song = _keyed(chords=[[1, "Am"], [5, "Ebm"], [13, "Am"]])                 # the song sounds A minor there
+    got = checks.key_reading(_keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 17), _chord_clip(AM, 17, 33), take=(5, 13, 9)), song)
+    assert not got["ok"] and got["bad"] == [(9, 16, ["organ"])], got
+
+
+def test_the_key_is_not_read_for_a_maqam():
+    assert checks.key_reading(_keyed_score(_chord_clip(EBM, 1, 33)), _keyed(maqam={"name": "hijaz"})) is None
+
+
+def test_the_score_alone_and_the_rehearsal_say_when_notes_are_out_of_key():
+    score = _keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 25), _chord_clip(AM, 25, 33))
+    got = {x.name: x for x in checks.from_score(score, _keyed())}["notes_in_key"]
+    assert got.state == checks.FAULT and got.bar == 9 and "bars 9-24 (organ)" in got.text, got
+    assert "notes_in_key" in checks.NAMES and "notes_in_key" in checks.REHEARSAL_ROWS
+    assert checks.SOURCES["notes_in_key"][0] != checks.GUESS           # the delivery refuses by it, so the check does too
