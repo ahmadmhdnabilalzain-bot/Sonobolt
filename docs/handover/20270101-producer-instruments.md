@@ -519,3 +519,39 @@ standards fitted on whole mixes already read both channels.
 reach 3 on its notes named, and takes the first; since the renderer evens each track's loudness, sounds are compared at
 equal loudness. Reggaeton 44: no sound reaches 3 on that melody (the nearest, lead.flute, about -1.8 dB), so the made
 partner is added: -5.3 -> +2.1 dB, still an open fault. Its drums stand heavy over any single sound on those notes.
+
+### The same drafts again under these rules (2 January 2027; real renders, nobody has listened)
+
+| Draft | Lead over drums, both channels | What `lead_level` did | third_octaves (limit 35) | limiter, dB |
+|---|---|---|---|---|
+| house 99 | +7.8 | nothing | 3.8 | 2.4 |
+| house 100 | +4.8 / +4.9 | nothing (read on mono it stood at +2.8) | 8.3 | 3.8 |
+| Afro house 66 / 100 | singer leads | left alone | 6.8 / 33.8 | 5.0 / 1.5 |
+| amapiano 100 | singer leads | left alone | 31.1 | 0.5 |
+| future rave 66 | +18 to +21 | lead down 12 dB: +6 to +9 | 15.8 -> 26.2 | 0.0 |
+| future rave 99 | +18 to +21 | lead down 12 dB: +6 to +9 | 12.8 -> 31.1 | 0.0 |
+| reggaeton 44 | -5.3 | cuts, lead +4, synth.pluck_bright beside it: +2.1, open fault | 26.6 -> 19.4 | 0.0 |
+
+Bringing the future rave lead down costs tone: the drops lie further from the releases afterwards, still inside the
+limit. The 12 dB is the most one answer takes.
+
+## Reggaeton 44, future rave, and a sound per song (2 January 2027; measured, nobody has listened)
+
+**Reggaeton 44.** The clap carries 66 % of the drop's drum power from 500 Hz to 4 kHz. With only the clap track 4.5 dB
+lower, `lead_level` reaches +3.1 dB rendered (third_octaves 18.4, limit 35). Sent to the reggaeton builder.
+
+**Future rave 66** (same band, parts before the master against their sum; released: the two split remixes):
+
+| 500 Hz to 4 kHz against the whole | Released remixes | Our future rave drops |
+|---|---|---|
+| the tune / our lead | -11 | -4 (7 dB over) |
+| drums | -22 to -23 | -27 to -28 (5 dB under) |
+
+Both are off. Against the 243 releases, the lead alone lies above the 90th percentile of whole mixes, and the drums
+there are only a kick and one snare. The lead down about 7 dB and claps or hats adding about 5 dB would give about
++8 dB over the drums; bringing the lead down 12 dB alone empties the band (the third_octaves rise noted above).
+
+**A sound per song.** `lead_level` takes the synth builder's `tone_sets` choice first among made sounds (partners,
+other sounds) and its pad for the band layer; recordings keep `instrument_fit`'s order, which now lets the song's
+number choose among those within 1.5 points of the best (over songs 66, 99, 100, 41, 95, 123: three different first
+recordings).

@@ -32,9 +32,11 @@ PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
 # thin for its key. The wider band only counts more energy, so no recording that passed the narrow one fails it.
 SUB_HZ = (35.0, 80.0)
 # ours unless a line says otherwise
-# Measured on releases, n = 7 and 1 refused (the lead's run, 2 January 2027, 35 to 80 Hz): the releases' middle of the beat reads -1.6 to
-# -10.6 dB, and thin blocks are at most 25 % (one release stands exactly there); the refused remix read -4.2 with 38 % thin.
-BASS_DB, BASS_SHARE = -12.0, 0.25           # under the whole between the kicks; blocks allowed far under it
+# Read on releases (the lead's run, 2 January 2027, n = 7 and 1 refused) the one way the bass tool reads (``bass_line.gap_db``): weak
+# blocks (under -15) are at most 17 % of a release and 41 % of the refused remix, and the limit of 25 % stands between. The middle of the
+# beat does not tell them apart (the worst release reads -13, the refused -10): its limit is a guard only, 1 dB under that release.
+BASS_DB, BASS_SHARE = -12.0, 0.25           # a block is weak 3 dB under this; so many blocks may be
+BASS_MIDDLE_DB = -14.0                      # the middle of the beat, a guard
 SUNG_BASS_DB = -20.0                        # where no beat plays, as the checks: a released singer part holds -14 to -19
 RETURN_DB = 3.0                             # the drop's low end over the bars before it
 KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one rule of the kick chooser and the checks)
@@ -110,14 +112,16 @@ def _rises(x: np.ndarray, high: float) -> np.ndarray:
 class Song:
     """A finished mix on a bar grid, and what is read of it bar by bar."""
 
-    def __init__(self, x: np.ndarray, bpm: float | None = None, drop: float | None = None, path: str | None = None):
+    def __init__(self, x: np.ndarray, bpm: float | None = None, drop: float | None = None, path: str | None = None, scored: bool = False):
+        """``scored``: ``x`` is our own remix with its score's tempo, so its bar 1 is where it starts and the drops given are all."""
+        self.scored = scored
         self.x = x
         self.mono = x.mean(axis=1)
         self.kicks_all = _rises(self.mono, 120.0)
         self.bpm, first = self._grid(bpm, drop, path)
         self.beat = 60.0 / self.bpm
         self.bar = 4 * self.beat
-        self.t0 = first % self.bar
+        self.t0 = 0.0 if scored else first % self.bar
         self.bars = int((len(x) / RATE - self.t0) / self.bar)
         k = loudness.k_weight(x, RATE)
         self.k = np.concatenate(([0.0], np.cumsum((k * k).sum(axis=1))))
@@ -166,24 +170,10 @@ class Song:
         return int(((self.kicks >= a - 0.07) & (self.kicks < b - 0.07)).sum()) >= 2      # half time and dembow are beats too
 
     def between(self, a: float, b: float) -> float | None:
-        """dB of ``SUB_HZ`` in the gaps after the kicks against those gaps; without kicks, the whole stretch. The limits below were read on
-        releases this way, from a third of a beat: the tool and the checks read from half a beat against the whole (``bass_line.gap_db``)."""
-        start, end = self.t0 + a * self.bar, min(self.t0 + b * self.bar, len(self.mono) / RATE)
-        here = [t for t in self.kicks if start - 1e-6 <= t < end]
-        spans = [(k + self.beat / 3, min(after, k + self.beat / 3 + 2 * self.beat)) for k, after in zip(here, [*here[1:], end])]
-        if not here:
-            spans = [(t, min(t + 2 * self.beat, end)) for t in np.arange(start, end, 2 * self.beat)]
-        low = whole = 0.0
-        for p, q in spans:
-            piece = self.mono[int(p * RATE):int(min(q, end) * RATE)]
-            if len(piece) < 2000:
-                continue
-            size = max(1 << 14, len(piece))
-            power = np.abs(np.fft.rfft(piece * np.hanning(len(piece)), size)) ** 2
-            hz = np.fft.rfftfreq(size, 1 / RATE)
-            low += power[(hz >= SUB_HZ[0]) & (hz < SUB_HZ[1])].sum()
-            whole += power.sum()
-        return float(10 * np.log10(low / whole + 1e-20)) if whole > 0 else None
+        """dB of ``SUB_HZ`` in the gaps after the kicks against the whole of bars ``a`` to ``b``: the bass tool's own reading."""
+        from . import bass_line          # deferred: it reads this module
+
+        return bass_line.gap_db(self.mono, RATE, self.beat, list(self.kicks), self.t0 + a * self.bar, min(self.t0 + b * self.bar, len(self.mono) / RATE))
 
     # ------------------------------------------------------------- the drops and what leads to them
     def drops(self, given: float | list | None) -> list[tuple[int, int]]:
@@ -201,7 +191,8 @@ class Song:
             rises = self.loud(k, k + 4) >= louds[k - 1] + OVER_BUILD_DB and self.level(self.low, k, k + 4) >= lows[k - 1] + 6.0
             if full[k] and entered and returns and rises and sum(full[k:k + 8]) >= 6 and (not starts or k - starts[-1] >= 12):
                 starts.append(k)
-        if isinstance(given, list) and len(given) > 1:                          # from our own score: these and no others
+        if self.scored or isinstance(given, list) and len(given) > 1:           # from our own score: these and no others
+            given = [] if given is None else given if isinstance(given, list) else [given]
             starts = [int(round((t - self.t0) / self.bar)) for t in given]
         elif given is not None:
             first = given[0] if isinstance(given, list) else given
@@ -280,14 +271,14 @@ def running_bass(song: Song) -> Rule:
         if beaten:
             middle.append(v)
         rows.append((a, v - (BASS_DB if beaten else SUNG_BASS_DB)))
-    allowed = (f"{BASS_DB:g} dB or more in the middle of the beat, and at most {BASS_SHARE:.0%} of all blocks 3 dB under {BASS_DB:g} "
+    allowed = (f"{BASS_MIDDLE_DB:g} dB or more in the middle of the beat, and at most {BASS_SHARE:.0%} of all blocks 3 dB under {BASS_DB:g} "
                f"({SUNG_BASS_DB:g} where no beat plays)")
     if not middle:
         return Rule("running_bass", "-", allowed, MISSING, "no stretch with a beat was found")
     usual = float(np.median(middle))
     thin = [a for a, over in rows if over < -3]
-    bad = usual < BASS_DB or len(thin) > BASS_SHARE * len(rows)
-    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin; by the bass tool's reading {_tool_reading(song, rows)}", allowed,
+    bad = usual < BASS_MIDDLE_DB or len(thin) > BASS_SHARE * len(rows)
+    return Rule("running_bass", f"{usual:.0f} dB, {len(thin)} of {len(rows)} blocks thin", allowed,
                 FAULT if bad else PASS, f"{SUB_HZ[0]:g} to {SUB_HZ[1]:g} Hz between the kicks against the whole" + (
                     f"; thin in bars {_stretches(thin)}, where the beat or the singer plays: put the bass there" if bad and thin else ""))
 
@@ -301,16 +292,6 @@ def _stretches(blocks: list[int]) -> str:
         else:
             runs.append([a, a + 4])
     return ", ".join(f"{a + 1}-{b}" for a, b in runs)
-
-
-def _tool_reading(song: Song, rows: list) -> str:
-    """The same blocks read by ``bass_line.gap_db`` (from half a beat after a kick, against the whole stretch). Told, not judged: the
-    limits above were read on releases with the other reading, and they are to be read again with this one."""
-    from . import bass_line          # deferred: it reads this module
-
-    got = [v for a, _ in rows if (v := bass_line.gap_db(song.mono, RATE, song.beat, list(song.kicks), song.t0 + a * song.bar,
-                                                          min(song.t0 + (a + 4) * song.bar, len(song.mono) / RATE))) is not None]
-    return f"{np.median(got):.0f} dB, {sum(v < BASS_DB - 3 for v in got)} of {len(got)} under {BASS_DB - 3:g}" if got else "none"
 
 
 def drop_lows(song: Song, drops: list) -> Rule:
@@ -519,9 +500,10 @@ def attack(song: Song, drops: list, style: str | None) -> Rule:
 
 
 def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None = None, style: str | None = None, key: tuple[str, set[int]] | None = None,
-          stems: Path | None = None, path: str | None = None, ours: bool = False) -> tuple[list[Rule], dict]:
+          stems: Path | None = None, path: str | None = None, ours: bool = False, scored: bool = False) -> tuple[list[Rule], dict]:
     """Every rule on ``x``, and what was found (tempo, drops)."""
-    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path)
+    drop = drop or None
+    song = Song(x, bpm, drop[0] if isinstance(drop, list) else drop, path, scored)
     drops = song.drops(drop)
     mix = loud_figures(x)
     top, _ = render_loud.measure(x, RATE, song.bpm)
@@ -572,6 +554,15 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drops_of(score: dict) -> list[float]:
+    """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
+    those (a turn or a sung drop goes on a drop; it is not a new one)."""
+    sections = score["sections"]
+    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
+    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
+    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("file")
@@ -579,12 +570,16 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--bpm", type=float)
     ap.add_argument("--drop", type=float, nargs="+", help="seconds of the first drop, or of every drop (then no others are looked for)")
     ap.add_argument("--style")
+    ap.add_argument("--score", type=Path, help="the score it was rendered from: its tempo, drops and style, and bar 1 at the start of the file")
     ap.add_argument("--ours", action="store_true", help="the file is one we made: loudness and true peak are rules for it, not remarks")
     ap.add_argument("--stems", type=Path)
     ap.add_argument("--json", type=Path)
     a = ap.parse_args(argv)
+    if a.score:
+        score = json.loads(a.score.read_text(encoding="utf-8"))
+        a.bpm, a.drop, a.style = a.bpm or score["bpm"], a.drop or drops_of(score), a.style or score.get("style")
     key = key_of(a.original) if a.original else None
-    rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours)
+    rules, found = judge(read(a.file), bpm=a.bpm, drop=a.drop, style=a.style, key=key, stems=a.stems, path=a.file, ours=a.ours, scored=bool(a.score))
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")
     if a.json:
         a.json.write_text(json.dumps({**found, "rules": [asdict(r) for r in rules], "false_alarm": FALSE_ALARM, "limits": LIMITS, "taste": "not judged"}, indent=1))

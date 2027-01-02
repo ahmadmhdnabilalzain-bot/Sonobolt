@@ -43,6 +43,7 @@
  "keys.clav": 2.4,
  "keys.drawbar": 3.4,
  "keys.epiano": 0.5,
+ "keys.house_piano": 4.8,
  "keys.organ": 0.5,
  "keys.organ_deep": 3.2,
  "keys.organ_stab": 2.5,
@@ -106,6 +107,7 @@
  "strings.pizz": 5.2,
  "strings.section": 3.3,
  "strings.stabs": 7.3,
+ "strings.violin": 4.6,
  "strings.violin_short": 5.0,
  "swell.strings": 8.7,
  "synth.pipe_airy": 0.0,
@@ -116,5 +118,6 @@
  "wind.flute": 7.2,
  "wind.flute_short": 7.4,
  "zither.prime": 8.8,
- "zither.qanun": 0.0
+ "zither.qanun": 0.0,
+ "zither.tranh": 0.0
 }

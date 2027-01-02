@@ -188,7 +188,8 @@ No listening model orders or judges anything (it failed as a judge); `heard` onl
 **Shapes:** whole then halved (halved only at a pause), straight (sings on 16 bars), call and answer (one sung bar, one
 free, A A B C), every 8 bars, turn (bar 8 of an instrumental drop), pickup (the bar before it), answered by the hook (the
 song's own melody, else a recorded instrument; never a synth), chopped syllables, held word, build (4, 8 or 16 bars, two
-variants). `lower` adds a copy 3 to 5 semitones under. The one-bar shapes follow released remixes
+variants). `lower` adds a copy 3 to 5 semitones under. A one-bar piece starts on a beat (first syllable within 0.12
+beats) or is not used (`on_beat(song, a, b)`, for anyone else who picks cuts). It does not look at drum leftovers. The one-bar shapes follow released remixes
 (`docs/research/producer/BUILDS-AND-DROPS.md` on the production branch).
 
 **First line on the hook or chorus**, six songs (41, 57, 66, 69, 99, 100): 6 of 6 now; 3 of 6 with the first ranking,
@@ -242,16 +243,17 @@ takes of one section, on the rendered voice.
 | 66 B | 74 %, 124 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.5 | 0 of 14 |
 | 66 C | 70 %, 120 | 0 (4.7) | 0 | 0 | 0.0 / 0.0 | 2.5 | 0 of 14 |
 | 99 A | 100 %, 208 | 0 (2.8) | 0 | 0 | 2.0 / 4.0 | 3.0 | 0 of 14 |
-| 99 B | 76 %, 124 | 0 (3.1) | 0 | 0 | 1.0 / 4.2 | 2.9 | 0 of 10 |
-| 100 A | 100 %, 176 | 0 (4.0) | 0 | 0 | 1.0 / 3.0 | 0.4 | 0 of 10 |
-| 100 B | 81 %, 116 | 0 (2.4) | 0 | 0 | 1.0 / 3.8 | 0.4 | 0 of 9 |
-| 100 C | 72 %, 108 | 0 (2.1) | 0 | 0 | 1.5 / 4.0 | 0.7 | 0 of 7 |
+| 99 B | 76 %, 124 | 0 (2.8) | 0 | 0 | 1.0 / 4.4 | 2.9 | 0 of 10 |
+| 100 A | 100 %, 176 | 0 (4.0) | 0 | 0 | 1.5 / 5.5 | 0.4 | 0 of 10 |
+| 100 B | 81 %, 116 | 0 (2.4) | 0 | 0 | 2.0 / 8.0 | 0.4 | 0 of 9 |
+| 100 C | 71 %, 108 | 0 (2.2) | 0 | 0 | 2.0 / 8.1 | 0.7 | 0 of 7 |
 
 99 has no plan C (it would not be shorter than B). How each is held:
 - **Level:** clip gain on each take, before the chain, from each line's level as it leaves the chain, all lines together
   (at most 6 dB up, any amount down). A line that stays under its section with all 6 dB is left out where 70 % allows.
 - **Breaths:** neither a cut point nor a trimmed line end falls inside a breath.
-- **Timing:** a take whose stretch moved its first syllable by 6 ms or more is set back (13 ms at most).
+- **Timing:** where `take` stretches a voice whole and the engine moves its first syllable by 6 ms or more (26 ms seen on a
+  piece of 100), the take is cut that much over, so it lands on its place. This is in `take`, so every take has it.
 - **Length:** a radio cut that would keep over 82 % drops lines and gives its first build 16 bars (100 B).
 
 **What the share counts:** sung seconds, not lines or words: the share of the singer's sung time in the song that is heard
@@ -259,6 +261,26 @@ in the remix, each repeated line counted once however often it is sung.
 
 Every drop has its own build of 8 bars or more, and the first drop holds a line of the hook or chorus in all eight plans
 (the tool says so if one does not). The breath and syllable finders miss soft ones, and none of this says how it sounds.
+
+## What comes out of the whole chain (`voice_out`)
+    python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json
+    python -m djai.lean.producer.voice_out --finished MIX --voice VOICE [--rest PART ...] [--original-voice V --original-rest PART ...] [--places P.json]
+
+Plays the remix's singer alone and the rest at the finished mix's levels (or reads a released file's split parts) and
+reads, line by line: words over the rest (an index in the manner of ANSI S3.5, judged over a verse or chorus: under 0.43 a
+fault, under 0.50 a remark), s sounds (rise over the song's: over 5 dB a remark, over 7 a fault; against the vowels over
++1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing;
+dead starts and stops everywhere. It names the three worst places and whose hand mends each. The checks call
+`voice_out.measure(score, material, full)`.
+
+**Five released remixes** (the lead ran it on the lead's own machine, split by our splitter): lines 0.24 to 0.89 over the
+rest, stretches' middle 0.43 to 0.63; s sounds up to 7 dB over the song's and to +1.1 against the vowels; no dead edge.
+The limits above come from these: few files, one splitter, limits and not laws.
+
+**Craft's full draft of song 66** (`draft-66-1eb49141.json` on the craft branch, code 1eb49141): 49 lines, words over the
+rest 0.79 in the middle (the song 0.63), no fault of words or s sounds, no echo, no breath. One fault: at remix bar 128
+(song bar 34.875, a one-bar piece of the drop) the voice starts or stops dead. Its three weakest lines still read 0.63 to
+0.67. Song 99's draft was not there yet. Nothing was listened to.
 
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's

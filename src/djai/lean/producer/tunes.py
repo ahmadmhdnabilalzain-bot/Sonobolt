@@ -27,7 +27,7 @@ from scipy.ndimage import gaussian_filter1d, median_filter
 
 from ..booth.song import BEATS
 
-VERSION = 2
+VERSION = 5
 SR, HOP, FRAME = 16000, 160, 1024          # voice: 10 ms a step
 FMIN, FMAX = 65.4, 1046.5                  # C2 to C6
 GATE_DB, FLOOR_DB = 30.0, -55.0            # sung only this far under the loud frames, and never under the floor
@@ -46,6 +46,15 @@ SAME_PITCH = 0.8                           # semitones: two steps of two passage
 SAME_LINE = 0.5                            # share of sounding steps that must, for one passage to be a return of another
 COVER = 0.3                                # a passage with less singing than this is no sung tune
 STEPS = BEATS * 4                          # sixteenths a bar
+# when a sung note is surely read (measured on made singing with known notes: kept about 80 % of the notes read, 97 % right)
+SURE_AGREE = 0.8                           # share of its frames in which the second reading hears the same pitch
+SURE_S = 0.12                              # shorter notes are read wrong more often than right
+SURE_UNDER_DB = 6.0                        # further under the loud notes: mostly what the separator left of the band
+SAME_HOOK = 0.6                            # a return this alike may be read as the whole line in the usual telling's place
+# when a sung line may be played by an instrument: this share of its notes comes back in a return it was not made from
+OFFER_SHARE = 0.9
+LEAST_NOTES = 6                            # a line made from the returns with fewer notes than this is no line
+NEAR_BEATS, NEAR_ST = 0.5, 0.5             # the same note in another return: within an eighth and 50 cents
 NOTE_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
 NATURAL = {0, 2, 4, 5, 7, 9, 11}
 
@@ -130,6 +139,143 @@ def pitch_track(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray, float
             if a + k < len(db) and on[a + k]:
                 midi[a + k] = 69 + 12 * np.log2(_refined(x, (a + k) * HOP, float(f0[k])) / 440)
     return midi, db, HOP / SR
+
+
+def second_reading(x: np.ndarray, rate: int, times: Sequence[float]) -> np.ndarray:
+    """The MIDI pitch heard at each of ``times`` (seconds) by the sum of a pitch's partials less what lies between them:
+    a reading that shares nothing with ``pitch_track``'s, to say where that one can be believed."""
+    from scipy.signal import resample_poly
+
+    mono = np.asarray(x, np.float64)
+    mono = mono.mean(axis=1) if mono.ndim == 2 else mono
+    sr, win, n_fft = 22050, 2048, 8192
+    y = np.pad(resample_poly(mono, sr, rate), (win // 2, win))
+    starts = np.clip((np.asarray(times, float) * sr).astype(int), 0, len(y) - win)
+    mag = np.sqrt(np.abs(np.fft.rfft(np.stack([y[a:a + win] for a in starts]) * np.hanning(win), n_fft)))
+    cand = 440 * 2 ** ((np.arange(36, 86, 0.1) - 69) / 12)
+    cand = cand[(cand >= 70) & (cand <= 1100)]
+    score = np.zeros((len(starts), len(cand)))
+    for k in range(1, 9):
+        for sign, hz, weight in ((1, k * cand, 0.84 ** (k - 1)), (-1, (k - 0.5) * cand, 0.5 * 0.84 ** (k - 1))):
+            at = hz * n_fft / sr
+            i = np.clip(at.astype(int), 0, mag.shape[1] - 2)
+            part = at - i
+            score += sign * weight * (mag[:, i] * (1 - part) + mag[:, i + 1] * part)
+    return 69 + 12 * np.log2(cand[score.argmax(axis=1)] / 440)
+
+
+def _apart(a, b):
+    """Semitones between two pitches, whole octaves aside."""
+    return np.abs((a - b + 6) % 12 - 6)
+
+
+def sure_notes(x: np.ndarray, rate: int, midi: np.ndarray, step: float, notes: Sequence[Note], loud: float) -> list[bool]:
+    """Which of ``notes`` are surely read. ``midi``, ``step``: the ``pitch_track`` of ``x`` they come from; ``loud``: the
+    level of the voice's loud notes (dB)."""
+    spans = []
+    for n in notes:
+        a = int(n.start / step)
+        b = max(int(n.end / step), a + 1)
+        spans.append(np.flatnonzero(np.isfinite(midi[a:b])) + a)
+    wanted = sorted({int(k) for here in spans for k in here})
+    heard = dict(zip(wanted, second_reading(x, rate, [k * step for k in wanted]))) if wanted else {}
+    out = []
+    for n, here in zip(notes, spans):
+        agree = float(np.mean([_apart(heard[int(k)], n.pitch) < 0.6 for k in here])) if len(here) else 0.0
+        out.append(bool(agree >= SURE_AGREE and n.end - n.start >= SURE_S - 1e-9 and n.level >= loud - SURE_UNDER_DB))
+    return out
+
+
+def sure_line(tune) -> Tune | None:
+    """The sung line an instrument may play (``offer``, decided when the tune was read), with its ``kind`` and ``share``; None
+    where no line of it holds, and then the singer is looped instead."""
+    if not (offered := tune.get("offered")):
+        return None
+    return Tune({**tune, "notes": offered["notes"], "from": offered["from"], "kind": offered["kind"], "share": offered["share"],
+                 "sure_notes": [True] * len(offered["notes"])})
+
+
+# ------------------------------------------------------------------------------------------------- the line to play
+# A "telling" is one time the passage is sung: its notes as (beat from its start, beats long, MIDI).
+def _comes(note: tuple, telling: Sequence[tuple]) -> bool:
+    return any(abs(at - note[0]) <= NEAR_BEATS and _apart(pitch, note[2]) <= NEAR_ST for at, _, pitch in telling)
+
+
+def share_back(line: Sequence[tuple], others: Sequence[Sequence[tuple]]) -> float:
+    """The share of a line's notes that come back in other tellings; 0 where there is nothing to hold it against."""
+    return float(np.mean([_comes(n, other) for other in others for n in line])) if line and others else 0.0
+
+
+def left_out(build, tellings: list) -> float:
+    """A way of making a line, measured on what it was not made from: the line of all tellings but one against that one,
+    over all of them."""
+    got = total = 0
+    for k, held in enumerate(tellings):
+        line = build(tellings[:k] + tellings[k + 1:])
+        got, total = got + sum(_comes(n, held) for n in line), total + len(line)
+    return got / total if total else 0.0
+
+
+def _voted(tellings: list, least: int) -> list[tuple]:
+    """The notes that at least ``least`` tellings sing at the same place, one at a place."""
+    found = []
+    for at, _, pitch in (n for telling in tellings for n in telling):
+        votes = [min(mine, key=lambda n: abs(n[0] - at)) for telling in tellings
+                 if (mine := [n for n in telling if abs(n[0] - at) <= NEAR_BEATS and _apart(n[2], pitch) <= NEAR_ST])]
+        if len(votes) >= least:
+            found.append((len(votes), float(np.median([n[0] for n in votes])), float(np.median([n[1] for n in votes])),
+                          float(pitch + np.median([(n[2] - pitch + 6) % 12 - 6 for n in votes]))))
+    line: list[tuple] = []
+    for _, at, long, pitch in sorted(found, key=lambda n: (-n[0], n[1])):
+        if not any(abs(at - a) < 0.24 or (abs(at - a) <= NEAR_BEATS and _apart(pitch, p) <= NEAR_ST) for a, _, p in line):
+            line.append((at, long, pitch))
+    return sorted(line)
+
+
+def majority(tellings: list) -> list[tuple]:
+    """Each note the pitch most tellings sing at that place."""
+    return _voted(tellings, len(tellings) // 2 + 1)
+
+
+def skeleton(tellings: list) -> list[tuple]:
+    """Only the notes every telling keeps (all but one, of four and more), each held up to the next."""
+    line = _voted(tellings, len(tellings) - (len(tellings) >= 4))
+    return [(at, line[k + 1][0] - at if k + 1 < len(line) else long, pitch) for k, (at, long, pitch) in enumerate(line)]
+
+
+def _ends_and_top(line: Sequence[tuple]) -> list[tuple]:
+    return [line[0], line[-1], max(line, key=lambda n: n[2])] if line else []
+
+
+def offer(tellings: list, sure: list, own: int, candidates: Sequence[int] | None = None, heard: list | None = None) -> dict | None:
+    """The line an instrument may play, ``{"kind", "line", "share", "at"}``, or None: the first of
+
+    * ``whole``: one telling's surely read notes (``sure``, a telling each), its beginning, top and end among them
+      (``heard``: every note read of each telling, where that is more than ``tellings``), tried for ``candidates``;
+    * ``majority``, ``skeleton``: made from all tellings, three or more, ``LEAST_NOTES`` long at least, the skeleton with
+      the majority's beginning, top and end;
+
+    that has ``OFFER_SHARE`` of its notes back in a telling it was not made from. ``own``: the telling the tune was read at."""
+    if len(tellings) < 2:
+        return None
+    best = None
+    for k in [own] if candidates is None else candidates:
+        line = sure[k]
+        if not line or not all(_comes(n, line) for n in _ends_and_top((heard or tellings)[k])):
+            continue
+        share = share_back(line, tellings[:k] + tellings[k + 1:])
+        if share >= OFFER_SHARE and (best is None or share > best["share"]):
+            best = {"kind": "whole", "line": list(line), "share": share, "at": k}
+    if best or len(tellings) < 3:
+        return best
+    consensus = _ends_and_top(majority(tellings))
+    for kind, build in (("majority", majority), ("skeleton", skeleton)):
+        line = build(tellings)
+        if len(line) >= LEAST_NOTES and all(_comes(n, line) for n in consensus):
+            share = left_out(build, tellings)
+            if share >= OFFER_SHARE:
+                return {"kind": kind, "line": line, "share": share, "at": own}
+    return None
 
 
 # ------------------------------------------------------------------------------------------------- notes
@@ -409,7 +555,7 @@ def _on_beats(notes: list[Note], beat0_s: float, beat_s: float) -> list[tuple[fl
     return [(a, b - a, n) for a, b, n in out]
 
 
-def _clip(timed, start: int, length: int, pitch_of, loud: float) -> list[list]:
+def _clip(timed, start: int, length: int, pitch_of, loud: float, kept: list | None = None) -> list[list]:
     first, span = start * BEATS, length * BEATS
     lead = 0.125                                          # a note this little before the bar line is on it
     here = [(max(a - first, 0.0), d, n) for a, d, n in timed if first - lead <= a < first + span - lead]
@@ -419,20 +565,44 @@ def _clip(timed, start: int, length: int, pitch_of, loud: float) -> list[list]:
     here += [(span + a - first, min(d, first - a), n) for a, d, n in timed if first - 1 <= a < first - lead and span + a - first >= end]
     out = []
     for at, long, n in sorted(here, key=lambda x: x[0]):
+        if kept is not None:
+            kept.append(n)
         velocity = float(np.clip(0.85 + (n.level - loud) / 40, 0.35, 1.0))
         out.append([int(at // BEATS) + 1, round(at % BEATS * 4 + 1, 2), round(max(min(long, span - at) * 4, 0.5), 2),
                     named(pitch_of(n)), round(velocity, 2)])
     return out
 
 
-def _tune(found: dict, part: str, timed, cents: int, degrees: list[int], loud: float) -> dict[str, Tune]:
+def _tune(found: dict, part: str, timed, cents: int, degrees: list[int], loud: float, sure) -> dict[str, Tune]:
     own = {"snapped": lambda n: snapped(n.pitch - cents / 100, degrees), "raw": lambda n: n.pitch - cents / 100}
     made = {}
     for kind, pitch_of in own.items():
-        made[kind] = Tune({"bars": found["bars"], "notes": _clip(timed, found["start"], found["bars"], pitch_of, loud),
+        used: list[Note] = []
+        rows = _clip(timed, found["start"], found["bars"], pitch_of, loud, used)
+        made[kind] = Tune({"bars": found["bars"], "notes": rows, "sure_notes": sure(used),
                            "from": found["start"] + 1, "where": [w + 1 for w in found["where"]],
                            "sure": round(float(np.clip(found["value"], 0, 1)), 2), "basis": found["basis"], "part": part})
     return made
+
+
+def _offered(made: dict, usual: dict, line: np.ndarray, timed, loud: float, sure, cents: int, degrees: list[int]) -> None:
+    """Writes the line that may be played (or None) into both twins of a read tune."""
+    where, length = usual["where"], usual["bars"]
+    own = where.index(usual["start"])
+    sung = [[(a - w * BEATS, d, n) for a, d, n in timed if w * BEATS - 0.125 <= a < (w + length) * BEATS - 0.125] for w in where]
+    flat = lambda rows: [(a, d, n.pitch) for a, d, n in rows]
+    firm = [[r for r in rows if r[2].end - r[2].start >= SURE_S - 1e-9 and r[2].level >= loud - SURE_UNDER_DB] for rows in sung]
+    near = [k for k, w in enumerate(where) if k == own or closeness(line, usual["start"], length, [w])[0] >= SAME_HOOK]
+    flags = sure([n for k in near for _, _, n in sung[k]])
+    surely = [[] for _ in where]
+    for k in near:
+        surely[k] = [(a, d, n.pitch) for (a, d, n), ok in zip(sung[k], flags) if ok]
+        flags = flags[len(sung[k]):]
+    got = offer([flat(rows) for rows in firm], surely, own, near, [flat(rows) for rows in sung])
+    for kind, pitch_of in (("snapped", lambda n: snapped(n.pitch - cents / 100, degrees)), ("raw", lambda n: n.pitch - cents / 100)):
+        made[kind]["offered"] = None if got is None else {
+            "kind": got["kind"], "share": round(got["share"], 2), "from": where[got["at"]] + 1,
+            "notes": _clip([(a, d, Note(0.0, 0.0, p, loud)) for a, d, p in got["line"]], 0, length, pitch_of, loud)}
 
 
 def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
@@ -464,10 +634,17 @@ def read(song, sections: list[dict], words: list[dict], coarse: float) -> dict:
 
     tunes = {}
     timed = _on_beats(voice, beat0_s, beat_s)
+    vocals = song.read("vocals", 0, n)
+
+    def sure(notes: list[Note]) -> list[bool]:
+        return sure_notes(vocals, song.rate, midi, step, notes, loud)
     loud = float(np.percentile([x.level for x in voice], 90)) if voice else 0.0
     for name, passage in (("hook", hook), ("verse", verse)):
         if passage:
-            made = _tune(_typical(sung, passage), "voice", timed, cents, degrees, loud)
+            usual = _typical(sung, passage)
+            made = _tune(usual, "voice", timed, cents, degrees, loud, sure)
+            if name == "hook":
+                _offered(made, usual, sung, timed, loud, sure, cents, degrees)
             if made["snapped"]["notes"]:
                 tunes[name], tunes[f"{name}_raw"] = made["snapped"], made["raw"]
     spread = []

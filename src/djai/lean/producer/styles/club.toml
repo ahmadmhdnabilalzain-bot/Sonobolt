@@ -80,7 +80,7 @@ sources = [
   "All pages read on 1 January 2027. Guetta and MORTEN's interviews were read too and say nothing about how they build a drop.",
 ]
 
-forms = ["verses held back", "built drops", "long mix", "short and contrasted", "sung drop, then played drop", "one hook bar in the drop"]
+forms = ["verses held back", "built drops", "long mix", "short and contrasted", "sung drop, then played drop", "one hook bar in the drop", "opens on the hook"]
 
 [tempo]
 low = 122          # S00 plays at 125; 118 to 122 is house.toml's (S000 plays at 118 and 120)

@@ -82,7 +82,7 @@ A style file (every number with a comment: its source, a key of ``sources``, or 
     [sends.voice]                  # dB into room, hall, echo
     [width]                        # per role 0 to 1.5
     [master]
-    lufs = -8.0
+    lufs = -9.0
     clip_db = 3                    # optional: only a style that lives on clipping; left out, the desk's own for the style
     [variants.piano]               # optional, one table a variant: what it changes of the above. Only these:
     tempo = {usual = 124}          # keys of [tempo]
@@ -233,11 +233,11 @@ def _read(source: str | Path | dict) -> dict:
     if isinstance(source, dict):
         return source
     if isinstance(source, str) and "\n" in source:
-        return tomllib.loads(source)
+        return forms.parsed(source)
     path = Path(source)
     if path.suffix != ".toml":
         path = FOLDER / f"{source}.toml"
-    return tomllib.loads(path.read_text(encoding="utf-8"))
+    return forms.parsed(path.read_text(encoding="utf-8"))
 
 
 def _tags(data: dict) -> set[str]:
@@ -339,6 +339,9 @@ def _clips(data: dict, what: str) -> list[str]:
         for row in table.get("progressions") or [[]]:
             if not (_texts(row) and all(_NUMERAL.match(c) for c in row)):
                 out.append(f"chords.progressions: rows of Roman numerals, not {row}")
+        named = [x.get("name") for x in table.get("patterns") or [] if isinstance(x, dict)]
+        if "body" in table and table["body"] not in named:
+            out.append(f"chords.body: the name of one of the chord patterns ({', '.join(map(str, named))}), not {table['body']!r}")
     return out
 
 
@@ -526,7 +529,7 @@ HOLDS = {
     "drums": ("role", "name", "sound", "want", "energy", "pattern", "fill", "variant"),
     "bass": ("sound", "words", "patterns", "out_before_drop"),
     "bass.patterns": _PATTERN_CLIP,
-    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer"),
+    "chords": ("sound", "words", "every_bars", "maqam", "progressions", "patterns", "under_singer", "body"),
     "chords.patterns": _PATTERN_CLIP,
     "hook": ("sounds", "octave", "words", "recorded", "arabic"),
     "arrangements": ("name", "words", "sections", "extended", "form", "variant"),
@@ -703,6 +706,8 @@ def manual(name: str, variant: str | None = None) -> str:
             f"A chord every {s.chords['every_bars'][0]:g} to {s.chords['every_bars'][1]:g} bars. Under a maqam: {s.chords['maqam']}",
             "Progressions: " + "; ".join("-".join(r) for r in s.chords.get("progressions", [])), "struck at [bar, step, length, velocity]"]
     out += [f"- \"{c.name}\"{_of_variant(c)}, {_energy(c.energy)}, {c.bars} bar(s): {[list(n) for n in c.notes]} {c.words}".rstrip() for c in s.chords["patterns"]]
+    if body := s.chords.get("body"):
+        out.append(f"A drop led by the voice or its chops always has \"{body}\" on the song's chords, its body at 300 to 1000 Hz.")
     out += ["", f"HOOK on {', '.join(dict.fromkeys(sound_registry.current(x) for x in s.hook['sounds']))}, octave {s.hook['octave']}: {s.hook['words']}", "", "ARRANGEMENTS (kind bars energy: roles)"]
     for a in s.arrangements:
         long = " (EXTENDED: only when a long DJ edit is asked for)" if a.extended else ""
@@ -717,7 +722,7 @@ def manual(name: str, variant: str | None = None) -> str:
             "Ducked under the kick: " + ", ".join(f"{k} {d['depth_db']:g} dB over {d['beats']:g} beat" for k, d in s.duck.items()),
             "Sends (dB): " + "; ".join(f"{k} " + " ".join(f"{a} {b:g}" for a, b in d.items()) for k, d in s.sends.items()),
             "Width: " + ", ".join(f"{k} {v:g}" for k, v in s.width.items()), f"Master {s.lufs:g} LUFS"]
-    if FINISHES.is_file() and (row := tomllib.loads(FINISHES.read_text(encoding="utf-8")).get(s.name)):
+    if FINISHES.is_file() and (row := forms.parsed(FINISHES.read_text(encoding="utf-8")).get(s.name)):
         out += ["", "FINISH: a sound of " + ", ".join(row["elements"]) + " that you give no \"strip\" gets the desk's finishing chain "
                 "for it (colour, width, space; lows stay mono). Write a strip to say otherwise."]
     if s.forms:
@@ -829,7 +834,7 @@ def _heard_drums(material) -> tuple[float | None, bool | None, str]:
     import librosa       # deferred: slow to import
 
     x = song.read("drums", 0, len(song.audio["drums"])).mean(axis=1)
-    y = librosa.resample(x.astype("float32"), orig_sr=song.rate, target_sr=11025, res_type="soxr_hq")
+    y = librosa.resample(x.astype("float32"), orig_sr=song.rate, target_sr=11025, res_type="soxr_hq")   # read once, for both
     onsets = librosa.onset.onset_detect(y=y, sr=11025, units="time")
     per_beat = len(onsets) / max(len(y) / 11025 * material.bpm / 60, 1)
     energy = round(float(min(max((per_beat - 0.5) / 2.5, 0.0), 1.0)), 2)
@@ -837,7 +842,7 @@ def _heard_drums(material) -> tuple[float | None, bool | None, str]:
         from . import rhythm_choice
     except ImportError:
         return energy, None, ""
-    return (energy, *_hand_drums(rhythm_choice, x, song.rate, material.bpm))
+    return (energy, *_hand_drums(rhythm_choice, y, 11025, material.bpm))
 
 
 def _hand_drums(chooser, x, rate: int, bpm: float) -> tuple[bool | None, str]:
@@ -872,7 +877,7 @@ def _arabic(said: dict, maqam: bool, rhythm: str) -> str:
     return "it is in a maqam" if maqam else ""
 
 
-def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None) -> dict:
+def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked: bool | None = None, heard: bool = True) -> dict:
     """What the choice reads of a song: ``bpm``, ``maqam``, ``sung_share``, ``energy``, ``hand_drums``, ``plucked``, ``swing``,
     ``density`` (words a second), ``mood`` (words). ``material``: the song's material, or a dict of these. None: not known."""
     said = material if isinstance(material, dict) else vars(material)
@@ -884,7 +889,7 @@ def song_facts(material, mood: str = "", hand_drums: bool | None = None, plucked
     if sung is None and said.get("phrases") and said.get("bars"):
         sung = round(float(min(sum(b - a for a, b in said["phrases"]) / said["bars"], 1.0)), 2)
     energy, hands, rhythm = said.get("energy"), said.get("hand_drums"), said.get("rhythm") or ""
-    if not isinstance(material, dict) and getattr(material, "song", None) is not None:
+    if heard and not isinstance(material, dict) and getattr(material, "song", None) is not None:
         kept = getattr(material, "_heard_drums", None)
         if kept is None:
             kept = _heard_drums(material)
@@ -929,7 +934,7 @@ def propose_variant(name: str, material) -> list[tuple[str, str]]:
 
 
 def _likes(s: Style, name: str) -> dict:
-    extra = tomllib.loads(SUITS.read_text(encoding="utf-8")).get(name, {})
+    extra = forms.parsed(SUITS.read_text(encoding="utf-8")).get(name, {})
     return {**extra, **s.likes}
 
 
@@ -982,6 +987,7 @@ def _off_middle(likes: dict, facts: dict) -> float:
 IDEA_TIE = 0.15          # drop ideas the song gives this nearly alike are told apart by its own number (our judgement)
 UNSURE_LOOP = 0.7        # what a loop the material is not sure of counts against a sure one (our judgement)
 SLOW_WORDS, QUICK_WORDS = 1.0, 2.0     # words a second of singing: none and all of a phrase to chop (our judgement; six songs: 0.8 to 1.9)
+LONGER_MOST = 16         # bars a form may grow for a song's lines and still be said to hold it
 NEAR_RELEASE = 21        # bars: how far a form's first drop may lie from the owner's release's and still be near it
 
 
@@ -1022,50 +1028,87 @@ def _liked(s: Style, bpm: float, mood) -> list[str]:
     return sorted(liked, key=lambda n: forms.form(n).length != "radio") if "radio" in mood else liked
 
 
-def _fit(material, name: str) -> tuple:
-    """``(share of the lines kept, bars grown, mix-in bars, first drop's bar)`` of one form on one song. It does not depend
-    on the style and takes about a minute on a real song, so it is planned once and kept with the song."""
-    held = material.__dict__.setdefault("_form_fits", {})
-    if name not in held:
-        made = forms.plan(name, material, measure=False)
-        after = next((x["from"] for x in made["sections"] if x["kind"] == "drop"), None)
-        intro = 0
-        for x in made["sections"]:
-            if x["job"] != "mix-in":
-                break
-            intro += x["to"] - x["from"]
-        held[name] = made["kept"], made["bars"] - forms.form(name).bars, intro, after
-    return held[name]
+def _fit(material, name: str, bpm: float) -> tuple:
+    """``(share of the lines kept, bars grown, mix-in bars, first drop's bar)`` of one form laid on one song. It does not
+    depend on the style, and the laying is kept with the song (``forms.plan``): the draft does not lay it again."""
+    made = forms.plan(name, material, bpm=bpm, measure=False)
+    after = next((x["from"] for x in made["sections"] if x["kind"] == "drop"), None)
+    intro = 0
+    for x in made["sections"]:
+        if x["job"] != "mix-in":
+            break
+        intro += x["to"] - x["from"]
+    return made["kept"], made["bars"] - forms.form(name).bars, intro, after
 
 
-def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
-    """``{"name", "idea", "why"}``: THE form for this song in this style, which the chooser names and the draft takes. It must
-    fit (the lines of the song kept, its sung sections not grown long, the first drop near the owner's release); among those
-    the drop idea follows from the song (``drop_ideas``), ties by the song's own number; of one idea, the form whose first
-    drop lies nearest the release. ``style_``: a name or a ``Style``."""
+def _as_written(name: str, bpm: float) -> tuple[int, int]:
+    """``(mix-in bars, bars from their end to the first drop)`` of a form before any song is laid on it, its first drop
+    brought inside the releases' latest as every laying brings it."""
+    return forms.drop_time(forms._early(forms.adapt(forms.form(name)), bpm), bpm)[:2]
+
+
+def _near(name: str, bpm: float) -> bool:
+    return abs(_as_written(name, bpm)[1] - forms.NEAREST[1]) <= NEAR_RELEASE
+
+
+def form_order(material, style_, bpm: float | None = None, mood=()) -> list[str]:
+    """The style's forms in the order the song's card asks for them, nothing laid on the song: first those whose first drop
+    is written near the owner's release, among them by the drop idea the song gives most (``drop_ideas``, ideas alike told
+    apart by its own number), then by how near the release the first drop lies."""
     s = style(style_) if isinstance(style_, str) else style_
     bpm = bpm or s.tempo.usual
     liked = _liked(s, bpm, mood)
     if getattr(material, "lyrics", None) is None:
-        return {"name": liked[0], "idea": forms.form(liked[0]).drop, "why": "the song's lines are not read: the style's first form"}
-    grown, passing = [], []
-    for name in liked:
-        kept, longer, intro, after = _fit(material, name)
-        if (kept is None or kept >= forms.LINES_KEPT) and longer <= 16:
-            if after is not None:
-                passing.append((abs(after - 1 - intro - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), len(passing), name))
-        grown.append(((kept or 0) < forms.LINES_KEPT, longer, name))
-    if not passing:
-        name = min(grown)[2]
-        return {"name": name, "idea": forms.form(name).drop, "why": "no form holds this song's lines as it stands: the one that grows least"}
-    near = [x for x in passing if x[0] <= NEAR_RELEASE] or passing
+        return liked
     have = drop_ideas(material)
-    ideas = [i for i in forms.IDEAS if any(forms.form(x[3]).drop == i for x in near)]
+    ideas = [i for i in forms.IDEAS if any(forms.form(n).drop == i for n in liked)]
     most = max(have[i][0] for i in ideas)
     alike = [i for i in ideas if have[i][0] >= most - IDEA_TIE]
-    idea = alike[_number(material) % len(alike)]
-    why = have[idea][1] if have[idea][0] > 0.3 else "the song gives no drop idea more than another: by its own number"
-    return {"name": min(x for x in near if forms.form(x[3]).drop == idea)[3], "idea": idea, "why": f"drop on a {idea}: {why}"}
+    turn = _number(material) % len(alike)
+    wanted = alike[turn:] + alike[:turn] + sorted((i for i in ideas if i not in alike), key=lambda i: -have[i][0])
+
+    def rank(name: str) -> tuple:
+        intro, after = _as_written(name, bpm)
+        short = forms.form(name).length == "radio"                  # a radio form holds a third to all of a long song
+        return (short != ("radio" in mood), not _near(name, bpm), wanted.index(forms.form(name).drop),
+                abs(after - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), liked.index(name))
+
+    return sorted(liked, key=rank)
+
+
+def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
+    """``{"name", "idea", "why"}``: THE form for this song in this style, which the draft takes. The forms are laid on the
+    song one at a time in the order its card asks for (``form_order``) until one fits: the lines of the song kept, its sung
+    sections not grown long, the first drop near the owner's release. ``style_``: a name or a ``Style``."""
+    s = style(style_) if isinstance(style_, str) else style_
+    bpm = bpm or s.tempo.usual
+    order = form_order(material, s, bpm, mood)
+    if getattr(material, "lyrics", None) is None:
+        return {"name": order[0], "idea": forms.form(order[0]).drop, "why": "the song's lines are not read: the style's first form"}
+    have = drop_ideas(material)
+
+    def taken(name: str) -> dict:
+        idea = forms.form(name).drop
+        why = have[idea][1] if have[idea][0] > 0.3 else "the song gives no drop idea more than another: by its own number"
+        return {"name": name, "idea": idea, "why": f"drop on a {idea}: {why}"}
+
+    grown, far = [], None
+    for name in order:
+        if far and not _near(name, bpm):
+            break
+        kept, longer, intro, after = _fit(material, name, bpm)
+        if (kept is None or kept >= forms.LINES_KEPT) and longer <= LONGER_MOST and after is not None:
+            if abs(after - 1 - intro - forms.NEAREST[1]) <= NEAR_RELEASE:
+                return taken(name)
+            far = far or name
+        short = (kept or 0) < forms.LINES_KEPT
+        grown.append((short, 0 if short else longer, -(kept or 0), name))       # under 70 %: the one that keeps most
+    if far:
+        return taken(far)
+    short, _, _, name = min(grown)
+    why = (f"every form keeps under {forms.LINES_KEPT:.0%} of this song's singing: the one that keeps most" if short else
+           f"no form holds this song's singing without growing more than {LONGER_MOST} bars: the one that grows least")
+    return {"name": name, "idea": forms.form(name).drop, "why": why}
 
 
 def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
@@ -1079,7 +1122,7 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
     """``{"suits": [three of {"name", "variant", "bpm", "stretch", "score", "place", "form", "reason"}], "not": {"name", "reason"},
     "note"}``: the styles for this song, best first, ties sharing a ``place``, and one that does not suit it. A judgement by
     rules, not a probability."""
-    facts, rated = song_facts(material, mood, hand_drums, plucked), []
+    facts, rated = song_facts(material, mood, hand_drums, plucked, heard=False), []          # the card alone: no audio
     for name in names():
         if problems(name):
             continue
@@ -1098,9 +1141,12 @@ def suits(material, mood: str = "", hand_drums: bool | None = None, plucked: boo
     rated.sort(key=lambda x: (-round(x["raw"], 3), x["off"], abs(x["stretch"]), x["name"]))
     best, worst = rated[:3], rated[-1]
     # an Arabic song whose drums were read and play no hand drums: they may be offered, never claimed to be the song's
-    taste = ["hand drums would be your taste: the song's drums ask for none"] if facts["arabic"] and facts["hand_drums"] is False else []
+    taste = []
+    if facts["arabic"] and not facts["hand_drums"]:
+        taste = ["hand drums would be your taste: " + ("the song's drums ask for none" if facts["hand_drums"] is False else
+                                                       "its card does not say, and they are not read from the audio here")]
     out = [{"name": x["name"], "variant": x["variant"], "bpm": x["bpm"], "stretch": x["stretch"], "score": round(min(max(x["raw"], 0.0), 1.0), 3),
-            "form": _form_for(style(x["name"]), material, x["bpm"], facts["mood"]),
+            "form": form_order(material, style(x["name"]), x["bpm"], facts["mood"])[0],
             "reason": "; ".join([x["tempo"], *x["pros"][:2], *x["cons"][:1], *taste])} for x in best]
     leader = None
     for k, x in enumerate(out, 1):
@@ -1123,7 +1169,8 @@ def tool(material, mood: str = "", hand_drums: str = "") -> str:
     if len(set(places)) < len(places):
         rows.append("Tied styles fit equally by these rules: the order between them means nothing, so take the one your plan is better in.")
     return "\n".join([f"STYLES for this song. {found['note']}", *rows, f"Does not suit: {found['not']['name']}: {found['not']['reason']}.",
-                      "Choose another only with a reason, written in the score's \"why\"."])
+                      "Choose another only with a reason, written in the score's \"why\".",
+                      "A form named here is the one tried first: the draft takes another where the song's lines do not fit it."])
 
 
 # ---------------------------------------------------------------- the finish a sound brings along
@@ -1154,7 +1201,7 @@ def finish_for(style_name: str | None, track: dict, role: str, bpm: float) -> li
     """The finishing chain a style lays on this track when the score writes no strip; None where it lays none."""
     if not style_name or not FINISHES.is_file():
         return None
-    row = tomllib.loads(FINISHES.read_text(encoding="utf-8")).get(style_name, {})
+    row = forms.parsed(FINISHES.read_text(encoding="utf-8")).get(style_name, {})
     element = element_of(track, role)
     if element not in row.get("elements", []):
         return None
