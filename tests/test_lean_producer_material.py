@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from djai.lean.booth.song import DeckSong
-from djai.lean.producer import material, score
+from djai.lean.producer import material, score, tunes
 
 RATE, BPM, BARS, BEAT0 = 44100, 120.0, 8, 2205
 BEAT = int(RATE * 60 / BPM)
@@ -262,3 +262,18 @@ def test_a_reading_of_old_drums_is_kept_in_the_song_folder_and_made_anew_when_a_
     os.utime(folder / "vocals.npy", ns=(1, 1))                               # a part written again
     material.load(folder).take_drums("voice", 1, 3)
     assert asked
+
+
+def test_the_two_hooks_are_shown_side_by_side_and_said_to_differ(loaded):
+    lyrics = {"by": "words", "lines": [{"text": "a", "places": [[3, 4]]}, {"text": "b", "places": [[5, 6], [7, 8], [13, 14]]}]}
+    melody = tunes.Tune({"bars": 2, "from": 1, "where": [1, 3], "notes": [], "sure": 0.8, "basis": "", "part": "voice"})
+    song = replace(loaded, lyrics=lyrics, tunes={"sung": melody})
+    got = song.hooks
+    assert got["words"] == {"line": 2, "times": 3, "places": [[5, 6], [7, 8], [13, 14]]}
+    assert got["melody"] == {"bars": 2, "where": [1, 3]} and got["same"] is False
+    row = next(r for r in song.text().splitlines() if "two hooks" in r)
+    assert "L2 (sung 3 times) at bars 5-6, 7-8, 13-14" in row and "bars 1, 3 (2 bars long)" in row and "DIFFERENT places" in row
+    near = replace(song, tunes={"sung": tunes.Tune({**melody, "where": [1, 7]})})
+    assert near.hooks["same"] is True and "the same places" in near.text()
+    sung_once = replace(song, lyrics={"by": "words", "lines": [{"text": "a", "places": [[3, 4]]}]}, tunes={})
+    assert sung_once.hooks == {"words": None, "melody": None, "same": None} and "two hooks" not in sung_once.text()
