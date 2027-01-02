@@ -6,6 +6,7 @@ import shutil
 
 import numpy as np
 import pytest
+from scipy.signal import butter, sosfiltfilt
 
 from djai.lean import one_tempo as ot
 
@@ -124,6 +125,39 @@ def test_the_files_to_play_still_fit_together_after_a_stretch():
     left = (done["mix"] - done["instrumental"])
     assert level(left[7 * RATE : 11 * RATE]) < level(done["mix"][7 * RATE : 11 * RATE]) - 40
     assert abs(level(left[RATE : 5 * RATE]) - level(voice[RATE : 5 * RATE])) < 1
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")
+def test_two_layers_with_the_same_click_stay_together_over_a_change_of_pace():
+    """A separator splits one kick between two cuts. Stretched in runs of their own, each put its share where it pleased, and adding them up again
+    doubled or thinned the kick. The pace changes here as it does where one real song comes in: 1, then 0.88 for four beats, then 1.012."""
+    rate, secs = 44100, 24
+    t, rng = np.arange(secs * rate) / rate, np.random.default_rng(1)
+    kick, at = np.zeros(len(t)), np.arange(0.5, secs - 0.5, 0.5)
+    tk = np.arange(int(0.16 * rate)) / rate
+    one = 0.5 * np.sin(2 * np.pi * (55 + 60 * np.exp(-tk * 40)) * tk) * np.exp(-tk * 22)
+    one[: int(0.004 * rate)] += 0.3 * np.sin(2 * np.pi * 5000 * tk[: int(0.004 * rate)]) * np.hanning(int(0.004 * rate))
+    for a in at:
+        kick[int(a * rate) : int(a * rate) + len(one)] += one
+    pad = sum(0.08 * np.sin(2 * np.pi * f * t + p) for p, f in enumerate((220, 277, 330, 440))) * (1 + 0.5 * np.sin(2 * np.pi * 0.7 * t))
+    pad += 0.03 * rng.standard_normal(len(t))
+    two = lambda x: np.stack((x, x), axis=1).astype(np.float32)
+    most = two(0.7 * kick)
+    arrays = {"mix": two(kick + pad), "drums": most, "bass": two(0 * t), "vocals": two(pad), "other": two(0 * t), "instrumental": most, "beat_bass": most}
+    steps = np.diff(at) * np.where((at[:-1] >= 10) & (at[:-1] < 12), 1 / 0.882, np.where(at[:-1] >= 12, 1 / 1.012, 1.0))
+    src_t = np.concatenate(([0.0], at, [float(secs)]))
+    out_t = np.concatenate(([0.0], at[0] + np.concatenate(([0.0], np.cumsum(steps))), [at[0] + steps.sum() + secs - at[-1]]))
+    done, info = ot.render(arrays, out_t, src_t, rate, False, ("instrumental", "beat_bass"))
+    assert info["method"] == "rubberband_timemap"
+    low = lambda x: sosfiltfilt(butter(4, (35, 180), "bandpass", fs=rate, output="sos"), x[:, 0])
+    big, small = low(done["beat_bass"]), low(done["mix"] - done["instrumental"])     # the kick's two shares: nothing else of theirs is this low
+    wide, reach, lags = int(0.14 * rate), int(0.03 * rate), []
+    for o in np.interp(at[1:-1], src_t, out_t):
+        i = int((o - 0.02) * rate)
+        a = big[i : i + wide]
+        match = [np.dot(a, small[i + s : i + s + wide]) / (np.linalg.norm(small[i + s : i + s + wide]) + 1e-12) for s in range(-reach, reach + 1, 11)]
+        lags.append(1000 * (int(np.argmax(match)) * 11 - reach) / rate)
+    assert np.abs(lags).max() <= 2.0, f"the shares of a kick lie up to {np.abs(lags).max():.1f} ms apart"
 
 
 @pytest.mark.skipif(shutil.which("rubberband") is None, reason="rubberband command line not installed")

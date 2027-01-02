@@ -26,9 +26,7 @@ a passage without drums is interpolated, not measured; which beat is "1" is a vo
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 
-import os
 import shutil
 import subprocess
 import tempfile
@@ -151,7 +149,6 @@ PAD_MAX_S = 0.1  # a first downbeat this little before the file gets silence in 
 
 # windows and frames worked on at a time: few enough to stay in the processor's cache; the numbers are the same for any
 FLUX_ROWS, READ_FRAMES = 256, 1 << 14
-STRETCH_AT_ONCE = 4  # stems given to Rubber Band side by side
 
 
 # ------------------------------------------------------------------ attacks
@@ -1227,12 +1224,13 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
 
 
 def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int) -> dict[str, np.ndarray]:
-    """``keyframe_stretch`` of every cut. Each is a run of its own and knows nothing of the others, so as many go at once as
-    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another."""
-    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
-    with ThreadPoolExecutor(max(1, min(cores, STRETCH_AT_ONCE, len(cuts)))) as pool:
-        made = pool.map(lambda x: keyframe_stretch(x, frames, rate, n_out), cuts.values())
-        return dict(zip(cuts, made))
+    """Every cut through one ``keyframe_stretch``, as channels of one file, so that all get the same timing decisions. In runs of their own they did not:
+    a kick that the separator had split between two cuts came out in two places, doubled or thinned where they were added up again."""
+    if not cuts:
+        return {}
+    made = keyframe_stretch(np.concatenate(list(cuts.values()), axis=1), frames, rate, n_out)
+    ends = np.cumsum([x.shape[1] for x in cuts.values()])
+    return {name: made[:, end - x.shape[1] : end].copy() for (name, x), end in zip(cuts.items(), ends)}
 
 
 def render(
@@ -1263,7 +1261,7 @@ def render(
             if 0 < a and 0 < b and s * rate < n_src - 1 and o * rate < n_out - 1
         ]
         info["method"] = "rubberband_timemap"
-        # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
+        # the mix is rebuilt from the stretched cuts, so both agree; one run for all of them, so that they do not drift apart (``stretch_each``)
         parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
         cuts = {name: x for name, x in parts.items() if np.any(x)}
         if apart:
