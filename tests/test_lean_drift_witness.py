@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 from test_lean_grid_view import BARS, BEAT1, BPM, R, T, _drums, _hit
 
-from djai.lean import drift_witness, grid_view, groove_build
+from djai.lean import drift_witness, file_check, grid_view, groove_build
 
 
 def late(bar):                      # bars 17 to 32 come 13 ms early
@@ -113,3 +113,147 @@ def test_unreadable_stretches_ask_the_kick_then_the_bass_then_the_melody_before_
     found = drift_witness.weigh(_windows([None, None, None, None]), 4.5,
                                 [("kick", *nothing), ("drums", *loose_drums), ("bass", *nothing), ("other", *_attacks())], BPM, BEAT1)
     assert found.passed and "melody" in found.why
+
+
+def _kick_and_hats(kick_shift=lambda bar: 0.0):
+    """One kick a bar under hats that keep the grid: the drum stretches read the hats."""
+    return _drums(shift=kick_shift, kick_beats=(0,), hats=False, voice=False) + _drums(kick_beats=(), voice=False, seed=1)
+
+
+def test_a_kick_that_moves_under_passing_stretches_is_a_fault():
+    song = _song(_kick_and_hats(late))
+    assert _plain(song).judged and _plain(song).passed                      # the hats hold the stretches
+    check = groove_build.song_drift(song)
+    assert check.judged and not check.passed and 11 < check.value < 15 and "kick moves" in check.why and "bars" in check.why
+
+
+def test_a_steady_kick_under_passing_stretches_is_one_more_ok():
+    song = _song(_kick_and_hats())
+    plain = _plain(song)
+    check = groove_build.song_drift(song)
+    assert check.passed and check.value == plain.value and "kick keeps its place" in check.why
+
+
+def test_where_there_is_no_kick_the_passing_line_stays_as_it_was():
+    song = _song(_drums(kick_beats=(), voice=False, seed=1))
+    check = groove_build.song_drift(song)
+    assert check.passed and "kick" not in check.why
+
+
+def test_a_kick_whose_hits_are_scattered_overrules_nothing_and_the_line_says_why():
+    """Hits 6 to 14 ms apart inside one stretch cannot judge 4.5 ms: the drum part's own attacks are asked instead."""
+    rng = np.random.default_rng(5)
+    times, strengths = _attacks(lambda bar: 10.0 if bar >= 24 else 0.0)
+    scattered = times + rng.normal(0, 0.014, len(times))                   # half of them over 9 ms from their middle
+    found = drift_witness.weigh(_windows([-4.0, 5.0, 0.0, 0.0]), 4.5, [("kick", scattered, strengths), ("drums", *_attacks())], BPM, BEAT1)
+    assert found.passed and "not read" in found.why and "scattered" in found.why
+
+
+def test_a_tight_kick_is_still_judged_at_its_own_spread():
+    rng = np.random.default_rng(5)
+    times, strengths = _attacks(lambda bar: 20.0 if bar >= 24 else 0.0)
+    tight = times + rng.normal(0, 0.005, len(times))                       # half of them within 3.4 ms of their middle
+    found = drift_witness.weigh(_windows([-4.0, 5.0, 0.0, 0.0]), 4.5, [("kick", tight, strengths), ("drums", *_attacks())], BPM, BEAT1)
+    assert not found.passed and "kick moves" in found.why
+
+
+# The recording against our render (the lead's rule): what the render adds is the fault, what the record has is a remark.
+# The map here is one resampling that changes nothing: a beat's second in the recording is its second in the song.
+ONE_RATIO = [BEAT1 + beat * T for beat in range(BARS * 4)]
+# what a build keeps of its map: [second of the song, second of the recording] of every bar line, and not every beat
+AS_KEPT = [[BEAT1 + bar * 4 * T, BEAT1 + bar * 4 * T] for bar in range(BARS)]
+
+
+def _shifted(by, first=16, last=32):
+    return lambda bar: by if first <= bar < last else 0.0
+
+
+def _against(made, record):
+    """``song_drift`` of the drums ``made``, told what the recording's kick does."""
+    song = _song(made)
+    song.report["source_map"] = AS_KEPT
+    return groove_build.song_drift(song, record=np.stack([record, record], 1).astype(np.float32))
+
+
+def test_the_kick_has_its_own_limit_from_what_is_heard():
+    assert drift_witness.KICK_LIMIT_MS == 2.5 / 100 * 60000 / 130 - 2.45        # 11.5 ms heard, less the reading's noise
+    assert groove_build.song_drift(_song(_drums(shift=_shifted(7.0), voice=False))).passed
+    over = groove_build.song_drift(_song(_drums(shift=_shifted(12.0), voice=False)))
+    assert not over.passed and over.limit == drift_witness.KICK_LIMIT_MS
+
+
+def test_a_recording_with_its_own_five_ms_passes_and_is_said():
+    drums = _drums(shift=_shifted(5.0), voice=False)
+    check = _against(drums, drums)
+    assert check.passed and "as in the recording" in check.why
+
+
+def test_the_recordings_own_move_over_the_limit_is_a_remark():
+    drums = _drums(shift=_shifted(13.0), voice=False)
+    check = _against(drums, drums)
+    assert check.judged and check.passed and "kick moves" in check.why and "as in the recording" in check.why
+    assert check.value <= 1.0                                                    # what the render added
+
+
+def test_a_bend_the_render_adds_is_a_fault():
+    check = _against(_drums(shift=late, voice=False), _drums(voice=False))
+    assert check.judged and not check.passed and 11 < check.value < 15 and "added" in check.why
+
+
+def test_a_wrong_tempo_of_ours_is_not_the_recordings():
+    slide = lambda bar: 30.0 * bar / BARS                                        # noqa: E731
+    check = _against(_drums(shift=slide, voice=False), _drums(voice=False))
+    assert check.judged and not check.passed and "added" in check.why
+
+
+def test_hats_that_lead_the_kick_in_the_recording_are_said_with_how_far_and_from_where():
+    drums = _one_kick_a_bar(_shifted(-13.0, 16, BARS))
+    check = _against(drums, drums)
+    assert check.passed and "hats early over a steady kick" in check.why
+    assert "From the stretch at bar 17 on they lead it by 13 ms more than before, as in the recording" in check.why
+
+
+def test_a_kick_the_render_moves_under_steady_hats_is_a_fault():
+    check = _against(_kick_and_hats(late), _kick_and_hats())
+    assert check.judged and not check.passed and "kick moves" in check.why and "added" in check.why
+
+
+def test_the_record_reading_says_what_the_map_adds_in_every_stretch():
+    kicks = _attacks()
+    plain = drift_witness.record_places(kicks, ONE_RATIO, BPM, _windows([0.0] * 4))
+    assert max(plain.added) - min(plain.added) < 0.5
+    bent = [t + (0.013 if 16 * 4 <= k < 32 * 4 else 0.0) for k, t in enumerate(ONE_RATIO)]       # the map reads 13 ms later there
+    found = drift_witness.record_places(kicks, bent, BPM, _windows([0.0] * 4))
+    assert 11 < max(found.added) - min(found.added) < 14
+
+
+def _silent_kick_bars_9_to_24(added):
+    """Kick steady, but silent in bars 9 to 24, where the drum part and its stretch move."""
+    times, strengths = _attacks()
+    there = (times < BEAT1 + 8 * 4 * T - 0.1) | (times >= BEAT1 + 24 * 4 * T - 0.1)
+    drums = _attacks(lambda bar: 12.0 if 8 <= bar < 24 else 0.0)
+    recorded = drift_witness.Recording([0.0, None, 0.0, 0.0], added)
+    return drift_witness.weigh(_windows([0.0, 12.0, 0.0, 0.0]), 4.5, [("kick", times[there], strengths[there]), ("drums", *drums)],
+                               BPM, BEAT1, recorded)
+
+
+def test_where_the_kick_is_silent_and_the_render_adds_nothing_the_kick_still_decides():
+    found = _silent_kick_bars_9_to_24([0.0, 0.0, 0.0, 0.0])
+    assert found.passed and "the render adds nothing" in found.why
+
+
+def test_where_the_kick_is_silent_and_the_render_bends_there_it_does_not():
+    assert _silent_kick_bars_9_to_24([0.0, 12.0, 0.0, 0.0]) is None
+
+
+def test_the_recordings_own_move_passes_only_up_to_the_sheets_limit_for_a_whole_song():
+    """A DJ lays another record over the file: past ``one_tempo``'s limit a record's own wander is our fault too."""
+    drums = _drums(shift=_shifted(20.0, 16, BARS), voice=False)
+    check = _against(drums, drums)
+    assert check.judged and not check.passed and check.limit == file_check.DRIFT_LIMIT_MS
+    assert "the recording itself moves 20 ms" in check.why and "it needs the fitted map" in check.why
+
+
+def test_a_wandering_recording_that_the_render_straightens_passes():
+    check = _against(_drums(voice=False), _drums(shift=_shifted(20.0, 16, BARS), voice=False))
+    assert check.judged and check.passed

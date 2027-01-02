@@ -14,7 +14,7 @@ Songs by store number only. **Measured** and **supposed** are kept apart. Nothin
 | `4019126` | `tools/grid/clock.py`: a song's own clock by number |
 | `f543826` | `map_retry`: a reading that could not be taken never beats one that was |
 
-To join: all of the above. `bbdb983` without `4345361` fails its tests.
+To join: all of the above and the later commits below. `bbdb983` without `4345361` fails its tests.
 
 ## Byte gate and 81 (measured, full builds, `gate.py`)
 
@@ -38,7 +38,7 @@ These songs do not slide. Their attacks, read by four bars against one straight 
 | 120 | 95.333 BPM, flat | line at 95.3286 (35 ms over the song) |
 | 124 | 86.0 BPM, flat | line already right; passes on this head through `trimmed` |
 | 80 | 104.498 BPM with **one splice** near 2:32, about 25 ms | line at 104.479, and no map can step |
-| 66 | kick flat at 125.0 BPM through the whole song | not the tempo: from about bar 74 the hats and the melody come about 19 ms early over the steady kick |
+| 66 | kick flat at 125.0 BPM through the whole song | not the tempo: from about bar 80 the drum part's high band comes about 19 ms earlier over the steady kick (the melody does not move) |
 | 76 | not readable | not known |
 
 The tempo error comes from `pulse.grid`, which fits the tempo to a fold of the onset curve in steps of 0.01 % at 200 Hz.
@@ -85,7 +85,7 @@ them is **not known**: there is no sheet of 80 without `fitted` from this head. 
 **76** was not built. **66** was not built as a whole song: its first map (`followed`) reads 8.5 on its own drums (short
 run), and `fitted` offers nothing, because the kick already sits right at 125.0.
 
-## Open, and decisions for the lead
+## Open, and decisions for the lead (as of the first page; see the later section for what changed)
 
 - **66.** The sheet can only read its high band, so it reads the hats. A map that satisfies it puts the kick 19 ms off
   after bar 74. I did not do that. Which reading counts here is a decision.
@@ -99,6 +99,48 @@ run), and `fitted` offers nothing, because the kick already sits right at 125.0.
   `song_drift`, which holds the song; and the two faults above.
 - **76** and the songs of the timing fallback stay not known.
 
+## After the first page (2 January, measured on remade grid stages, not whole builds)
+
+Merged `7a4983dd` (gate A) into the branch, then:
+
+| Commit | What |
+|---|---|
+| `e8c97178`, `a3ed8824` | `lean/drift_witness.py`: where the drum stretches fail `song_drift` or cannot be read, the single attacks answer |
+| `d9be5284` | a splice is cut and crossfaded on the resampled song, not sent through the stretcher |
+| `8b4c4d9` | the kick is read also where the drum stretches pass |
+| `60baa944` | a kick stretch counts only if its own hits lie within 7 ms of their middle (a loose kick judges nothing) |
+| `f391b41c` | `tools/grid/remake.py` (one line remade by number) and `tools/grid/splice.py` (the sheet's kick lines with it) |
+
+**In no full build yet**, and the byte gate of 123 and 69 has not run on any of these: the lead builds both once on the
+joined follow-up. On their remade grid stage neither kick is readable, so their `song_drift` lines are unchanged.
+
+**The reading rule as it was before the next section** (limits unchanged, map choice unchanged): the kick is read always; a kick that moves over 4.5 ms is
+a fault with its bars. Where the stretches fail and the kick holds in every failing one: no fault, "hats early over a
+steady kick". Where the kick cannot say: a stretch counts only if the drum part's single attacks moved there. Where too few
+stretches can be read: kick, bass, melody, then drum hits, and the line says which. Nothing readable: not judged.
+Planted 13 ms kick drift and 25 ms splice fail on 66, 105 and 146.
+
+| Song, remade map | Before | With the rule |
+|---|---|---|
+| 105 `fitted` | 13.0 fault | 2.7 ok, bars 1-24 "not read" (single attacks flat) |
+| 105 `trimmed` (first choice) | 18.3 fault | 18.3 fault: it really bent bars 1-24 by 10-13 ms |
+| 80 `fitted` | not read | 2.9 ok by the melody, 15 of 15 stretches |
+| 120 `fitted` | 5.16 fault | 4.2 ok (`60baa944`): its kick is too scattered to judge (6-14 ms inside a stretch); drum and melody hits are flat |
+| 66 `followed` (first choice) | 8.5 fault | 20.6 fault: **it bends the kick** to follow the hats |
+| 66 straight line | 29 fault | 5.0 fault (`60baa944`; 5.6 before): kick flat about 1 ms between, 4-5 ms early in the first and last 16 |
+| 123, 69 | ok | unchanged |
+
+Retries the rule would save, reasoned from remakes: 80 three builds, 105 four, and on 120 `fitted` now passes.
+The 7 ms is where 66's bent kick is still read in half its stretches; at 5 ms it would pass unread.
+
+**80's `kicks` and `low_sixteenths`: caused by my splice.** With the song part replaced by the remade song, the sheet's
+lines read: splice stretched, both fault (the low end is off in 32 places over 27 bars); straight line, none; splice cut
+(`d9be5284`), both ok (1 place). Any map that is not one straight line goes through the same stretcher: **supposed**, worth
+reading `low_sixteenths` against that on other songs.
+
+**66's last 1.1 ms is not a section.** On the recording, four-bar blocks of the kick swing between -9 and +8 ms all through;
+no step at a section line would flatten it. Left as it reads.
+
 ## Cost and limits
 
 - A song with no grid fault takes a little longer (the four attack readings) and comes out as before: 123 = approved bytes
@@ -106,3 +148,45 @@ run), and `fitted` offers nothing, because the kick already sits right at 125.0.
 - A faulted song now builds one map more where `fitted` is offered and is not clean: 15 to 25 minutes. Retries here took
   57 (80), 70 (120) and 114 (105) minutes a song.
 - `fitted` was shown on three real songs, its splice on one. It rests on made-up-song tests otherwise.
+
+## The kick's own limit and the recording as the measure (lead's rule, 2 January)
+
+**The rule, as the check says it:** what the render adds is the fault, what the recording has is a remark.
+
+- The kick is held to **9.1 ms**: 11.5 ms (one displaced beat in an even row, 2.5 % of the interval at 130 BPM, Friberg and
+  Sundberg 1995, doi 10.1121/1.413218; the smallest from 100 to 130 BPM) less 2.45 ms (this reading's noise on click
+  tracks). The other threshold asked for, two kicks still heard as one, I found no study of; the nearest is a kick inside a
+  groove, 13 ms for trained ears (Camara and others, preprint, psyarxiv jsg94). It is the larger, so it does not set the number.
+- Where the kick is over 9.1 ms, it is compared with the recording's own kick in the same stretches (its own tempo, read
+  from its own hits). Only what the render adds counts.
+- Where the kick is silent in a stretch, it still decides if the time map adds nothing anywhere.
+- The stretches and the other parts keep 4.5 ms. Bars laid again by hand, two-tempo songs and songs without a readable kick
+  are read as before.
+
+**The ceiling (lead's decision, same night).** A recording's own movement is a remark only up to 15 ms, the sheet's limit
+for a whole song (`file_check.DRIFT_LIMIT_MS`, read from there). Over it the line is a fault: "the recording itself moves
+N ms here; it needs the fitted map". A DJ lays another record over this file, so a wandering record is our fault too.
+
+**For the owner to know.** The kick's check is looser than before: a move of 4.5 to 9.1 ms that was a fault now passes,
+and up to 15 ms passes where it is the recording's own. Where no kick can be read in a stretch, the ceiling cannot be
+asked there.
+
+**A bug found before any build:** a build keeps only `source_map` (a point a bar), not `source_s`, so the comparison with
+the recording would never have run. It reads `source_map` now, and the tests carry what a build carries.
+
+**Old and new verdict** (`tools/grid/stretches.py`, parts laid on each file's own map, not builds): 69, 123, 124, 146 ok
+both. 105 `fitted` 13.0 fault to 4.2 ok: the one window (bars 9-24) is not confirmed by the drums' single attacks. 80 not
+read to 2.8 ok, by the melody in 15 of 15 stretches. 120 `trimmed` not read to 6.5 fault. None of these comes from the
+kick's new limit: their kick cannot be read.
+
+**66, line map** (the recording itself, sample for sample): kick read in 10 of 15 stretches, 5.0 ms, passes with the remark
+that the hats lead it by 19 ms more from about bar 89. Kick to drum high band (sixteenths) 22 to 36 ms, kick to melody 35
+to 41 ms the whole song.
+
+## The floor at the cap (found by the two-tempo session on 71)
+
+`grid_view`'s floor is the 97th percentile of a band's attack curve, and the curve stops at 18 dB. With over 3 % of it at
+the cap the floor is 18 too, nothing was over it, and the band dropped out silently, leaving the others to time the
+stretch. Attacks at the cap now count. No limit moved. It is read in every `grid_view` measurement, so it can change which
+map a build picks; 123 and 69 must be built again before anything is said of their bytes. On 105's finished file the
+stretches all read 0.8 ms later with it, the drift value unchanged.
