@@ -1641,3 +1641,23 @@ def test_a_style_may_like_one_of_its_own_arrangements_and_it_is_checked(monkeypa
     (tmp_path / "club.toml").write_text(written.replace('forms = ["verses held back"', 'forms = ["club: no such", "verses held back"'),
                                         encoding="utf-8")
     assert any("no such" in p for p in styles.problems("club"))
+
+
+def under(fault, hits=()):
+    """A stand-in whose music holds old drums: ``fault(a, b, highpass)``; the check hears hits at ``hits`` (song bars)."""
+    return SimpleNamespace(take_drums=lambda part, a, b, highpass=None: {"state": "fault" if fault(a, b, highpass or 0) else "ok"},
+                           old_hits=lambda a, b, part="voice": [h for h in hits if a <= h < b])
+
+
+def test_a_take_under_the_singer_is_read_as_it_is_laid_and_filtered_higher_or_left_out_for_those_bars():
+    """Amapiano 41, club 66: takes under him read clean in four-bar pieces and failed the check as one take."""
+    take = {"part": "music", "take": [25, 33], "at": 41}
+    assert forms.clear_under(under(lambda a, b, hz: False), take) == [take]
+    assert forms.clear_under(under(lambda a, b, hz: hz < 180), take) == [{**take, "highpass": 180}]
+    got = forms.clear_under(under(lambda a, b, hz: a < 28 < b, hits=(27.5,)), take)       # no filter helps: bar 27 goes
+    assert got == [{"part": "music", "take": [25, 27], "at": 41}, {"part": "music", "take": [28, 33], "at": 44}], got
+    assert forms.clear_under(under(lambda a, b, hz: True), take) == []                    # nothing of it can be played
+    voice = {"part": "voice", "take": [25, 33], "at": 41}
+    assert forms.clear_under(under(lambda a, b, hz: True), voice) == [voice]              # the singer has his own rule
+    half = {"part": "music", "take": [25, 33], "at": 41, "stretch": 2}
+    assert [x["at"] for x in forms.clear_under(under(lambda a, b, hz: a < 28 < b, hits=(27.5,)), half)] == [41, 47]

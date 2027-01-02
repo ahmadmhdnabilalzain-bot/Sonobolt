@@ -1003,18 +1003,20 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
     return out, list(dict.fromkeys(said))
 
 
-def _old_hits(material, a: float, b: float) -> list[float]:
-    """The song bars of the old drum hits the check hears in the singer's take of song bars ``a`` to ``b``
-    (``checks.old_heard``, the take alone, at the song's own tempo); [] where it cannot be asked."""
+def _old_hits(material, a: float, b: float, part: str = "voice", highpass: float | None = None) -> list[float]:
+    """The song bars of the old drum hits the check hears in a take of song bars ``a`` to ``b`` of a part
+    (``checks.old_heard``, the take alone, at the song's own tempo, through ``highpass``); [] where it cannot be asked."""
     done = run_cache(material).setdefault("old hits", {})
-    key = (round(a, 3), round(b, 3))
+    key = (part, round(a, 3), round(b, 3), highpass)
     if key not in done:
         if hasattr(material, "old_hits"):
-            done[key] = list(material.old_hits(a, b))
+            done[key] = list(material.old_hits(a, b) if part == "voice" else material.old_hits(a, b, part))
         elif hasattr(material, "take"):
-            from . import checks
+            from . import checks, take_clean
 
-            x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in ("voice", "drums"))
+            x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in (part, "drums"))
+            if highpass:
+                x = take_clean._filtered(x, [{"kind": "eq", "highpass": highpass}], material.rate)
             heard = checks.old_heard(x, d, x, rate=material.rate, bar_s=240.0 / material.bpm)
             done[key] = [a + at * material.bpm / 240.0 for at in heard["at"]]
         else:
@@ -1039,6 +1041,37 @@ def _dirty_cuts(song: _Song, a: float, b: float) -> list[float]:
     if not any(dirty):
         return []
     return [ends[k] for k in range(1, len(dirty)) if dirty[k] != dirty[k - 1]]
+
+
+def clear_under(material, take: dict, highpass: float | None = None) -> list[dict]:
+    """A take of the song's music as it may be laid under the singer: read whole, as it will play, through the high-pass it
+    will have (``highpass``: one its track has besides). Where that reads as old drums: the lowest higher high-pass of
+    ``CUTS`` that does not; else the bars that hold a hit are left out and the rest is read again. [] where nothing of it
+    can be played. The singer's own takes have the plan's rule (``_drop_old``)."""
+    if take["part"] in VOICE_PARTS or not hasattr(material, "take_drums"):
+        return [take]
+    (a, b), part = take["take"], take["part"]
+    through = max(take.get("highpass") or 0, highpass or 0) or None
+    if material.take_drums(part, a, b, through)["state"] != "fault":
+        return [take]
+    for hz in CUTS:
+        if hz > (through or 0) and material.take_drums(part, a, b, hz)["state"] != "fault":
+            return [{**take, "highpass": hz}]
+    dirty = {math.floor(h) for h in _old_hits(material, a, b, part, through)}
+    runs: list[list[float]] = []
+    edges = [a, *range(math.floor(a) + 1, math.ceil(b)), b]
+    for x, y in zip(edges, edges[1:]):
+        if math.floor(x) in dirty:
+            continue
+        if runs and abs(runs[-1][1] - x) < 1e-6:
+            runs[-1][1] = y
+        else:
+            runs.append([x, y])
+    if not dirty or runs == [[a, b]]:                   # no bar to blame: nothing of it
+        return []
+    stretch = take.get("stretch", 1)
+    return [piece for x, y in runs if y - x >= 0.25
+            for piece in clear_under(material, {**take, "take": [_tidy(x), _tidy(y)], "at": _tidy(take["at"] + (x - a) * stretch)}, highpass)]
 
 
 def _voice_take(material, a: float, b: float) -> dict | None:
@@ -1362,7 +1395,7 @@ def _recounted(material, k: float):
             return {**got, "take": got["take"] and (on(got["take"][0]), on(got["take"][1]))}
 
         view.voice_take = voice_take
-    view.old_hits = lambda a, b: [on(h) for h in _old_hits(material, back(a), back(b))]
+    view.old_hits = lambda a, b, part="voice": [on(h) for h in _old_hits(material, back(a), back(b), part)]
     view.hook_order = lambda: [{**p, "from": on(p["from"]), "to": on(p["to"])} for p in _hook_order(material)]
     held[k] = view
     return view

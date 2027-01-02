@@ -144,11 +144,27 @@ def _on_the_grid(rows: list, singer: bool) -> list:
     return out
 
 
+def _laid_clear(said: _Said, material, s: dict) -> list[dict]:
+    """A section's takes as they may be laid: each take of the song's music read whole, as the check will read it
+    (``forms.clear_under``: a higher high-pass, else the bars with old drums left out). The edges are on the grid by now."""
+    if material is None:
+        return s["takes"]
+    out = []
+    for t in s["takes"]:
+        light = next(d["highpass"] for d in style_rules.LIGHT_STRIP if d["kind"] == "eq") if "lead" in s["plays"] else None
+        got = forms.clear_under(material, t, light)
+        if not got and t["take"][1] > 1:
+            said.gap(f"take of the song at bar {t['at']:g}", "material", f"song bars {t['take'][0]:g} to {t['take'][1]:g} of the "
+                     "song's music hold old drums under every high-pass: left out there")
+        out += got
+    return out
+
+
 def _takes(said: _Said, plan: dict, material=None) -> tuple[list, list]:
     """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
-        for t in s["takes"]:
+        for t in _laid_clear(said, material, s):
             if t["take"][0] < 1:            # a pickup from before the song's first bar: the take begins at bar 1, in its place
                 a, b = t["take"]
                 if b <= 1:
