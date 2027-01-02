@@ -890,11 +890,13 @@ def _with_donors(song: Song, groove: Groove, donors: dict[int, np.ndarray]) -> G
 
 
 def _ear_says(song: Song, attempt: dict, ear) -> str | None:
-    """What the ear says of the melody layer around every bar over the limit: a remark only where each place passes."""
+    """What the ear says of the melody layer around every bar over the limit: a remark only where each place passes,
+    "" where it answered and did not clear one, None where nothing is known (off, no money, no usable answer)."""
     groove = attempt.get("laid") or attempt.get("groove")
     if ear is None or groove is None or "other" not in groove.layers:
         return None
-    over = [i for i, v in enumerate(_vocal_residues(song, groove)) if v > VOCAL_LIMIT_DB]
+    residues = _vocal_residues(song, groove)
+    over = [i for i, v in enumerate(residues) if v > VOCAL_LIMIT_DB] or [int(np.argmax(residues))]
     starts, covered = [], set()
     for i in over:
         if i not in covered:
@@ -907,8 +909,8 @@ def _ear_says(song: Song, attempt: dict, ear) -> str | None:
         loudest = max(range(0, max(len(voice) - len(clip), 0) + 1, step),
                       key=lambda a: float(np.mean(np.square(voice[a: a + len(clip)]))))
         said = ear.remark(clip.astype(np.float32), voice[loudest: loudest + len(clip)].astype(np.float32), song.rate)
-        if said is None:
-            return None
+        if not said:
+            break
     return said
 
 
@@ -922,8 +924,9 @@ def _leave_out(song: Song, best: dict, tried: list, loop: Groove | None, trace: 
                sung: tuple, ear=None) -> tuple[dict, list]:
     """``(best, tried)``. Where every attempt still holds a voice and only the melody layer carries it, in this order:
     that layer of the failing bars from a donor bar (``groove_loop.donor_bar``); the ear with its control, which may turn
-    the line into a remark (``voice_ear``); the intro without the layer. An attempt is taken only when the voice is gone
-    and no fault has come that ``best`` does not have."""
+    the line into a remark (``voice_ear``); the intro without the layer, only where the ear answered and did not clear it.
+    With the ear off nothing is known about what the layer holds and the fault stays. An attempt is taken only when the
+    voice is gone and no fault has come that ``best`` does not have."""
     if loop is None or "other" not in getattr(loop, "layers", {}) or not tried or not all(voice_left_over(t) for t in tried):
         return best, tried
     carried = carrying_layers(song, loop)
@@ -963,7 +966,11 @@ def _leave_out(song: Song, best: dict, tried: list, loop: Groove | None, trace: 
         audio = {i: song.stems["other"][song.at(w): song.at(w + 1)] * gain for i, w in donors.items()}
         if got := taken("donor_melody", lambda: _with_beat(song, _with_donors(song, loop, audio), trace, seed, swap=False)):
             return got, tried
-    if said := _ear_says(song, best, ear):
+    said = _ear_says(song, best, ear)
+    if said is None:
+        trace.append({"stage": "voice_ear", "seconds": 0.0, "decision": "the fault stays", "reason": "no listener's answer"})
+        return best, tried
+    if said:
         trace.append({"stage": "voice_ear", "seconds": 0.0, "decision": "a remark", "reason": said})
         got = _remarked(best, said)
         return got, [got if t is best else t for t in tried]

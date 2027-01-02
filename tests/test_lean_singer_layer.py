@@ -51,7 +51,7 @@ def test_a_layer_too_faint_to_put_anything_in_the_intro_carries_nothing(monkeypa
     assert raw > groove_build.VOCAL_LIMIT_DB > into_intro
 
 
-def _left_out(monkeypatch, leak: str, failed: dict, donors=(1,), remark=None) -> tuple[list, dict, list]:
+def _left_out(monkeypatch, leak: str, failed: dict, donors=(1,), remark="") -> tuple[list, dict, list]:
     song, groove = _intro(monkeypatch, leak)
     built = []
 
@@ -86,6 +86,24 @@ def test_the_ear_is_asked_before_the_melody_goes_and_turns_the_fault_into_a_rema
     assert built == [] and best["label"] == "first" and not groove_build.voice_left_over(best)
     voice = next(c for c in best["checks"] if c.name == "intro_vocal")
     assert voice.passed and voice.why.startswith("Warning:") and "wordless" in voice.why and voice.value == -10.0
+
+
+@pytest.mark.parametrize("donors, ran", [((), []), ((1,), ["donor_melody"])])
+def test_with_the_ear_off_the_melody_stays_and_the_line_reads_as_before(monkeypatch, donors, ran):
+    """``_ear_says`` is the real one here: no listener, so nothing is known about what the layer holds."""
+    song, groove = _intro(monkeypatch, "other")
+    built = []
+
+    def attempt(label, make, shape, song, trace, seed, debug, **kw):
+        built.append(label)
+        return {"label": label, "checks": [Check("intro_vocal", False, -10.0, -20.0, "voice")], "score": (1,), "groove": None}
+
+    monkeypatch.setattr(groove_build, "_attempt", attempt)
+    monkeypatch.setattr(groove_loop, "donor_bar", lambda song, source, limit_db: donors[0] if donors else None)
+    voice = Check("intro_vocal", False, -10.0, -20.0, "voice")
+    first = {"label": "first", "checks": [voice], "score": groove_build.score([voice]), "groove": groove, "laid": groove}
+    best, _ = groove_build._leave_out(song, first, [first], groove, [], 0, None, (False, None), None)
+    assert built == ran and best is first and best["checks"] == [voice]
 
 
 def test_nothing_changes_when_nothing_cures_it(monkeypatch):

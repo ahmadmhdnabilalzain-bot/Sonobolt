@@ -244,6 +244,17 @@ def _outputs(tmp_path):
     )
 
 
+def test_the_ears_kept_answers_lie_in_the_builds_own_folder(stubs, song, tmp_path, monkeypatch):
+    from djai.lean import voice_ear
+
+    kept = []
+    monkeypatch.setattr(voice_ear, "from_environment", lambda folder: kept.append(folder))
+    monkeypatch.setattr(groove_build, "voice_left_over", lambda attempt: True)
+    monkeypatch.setattr(groove_build, "_leave_out", lambda song, best, tried, *rest: (best, tried))
+    _run(song, tmp_path)
+    assert kept and set(kept) == {tmp_path / "out" / "09 - tune_work" / "voice_ear"}
+
+
 def test_ok_when_checks_pass_and_the_ear_hears_no_fault(stubs, song, tmp_path):
     rep = _run(song, tmp_path)
     assert (rep["status"], rep["reason"], rep["chosen"], rep["heard"]) == (

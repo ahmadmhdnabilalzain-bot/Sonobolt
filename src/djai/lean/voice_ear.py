@@ -3,7 +3,8 @@
 The line reads what the vocal stem explains of the intro. An instrument that plays a wordless part's chords moves with it
 too, and no measurement tried here tells the two apart. A listening model may then describe, never rank: two questions
 about the intro's melody layer alone, and the same two with the song's own singer laid into it. Only "no voice" twice
-without the singer and "a voice" twice with it says anything. Anything else, no answer, no listener or no money: nothing.
+without the singer and "a voice" twice with it clears the line. Other answers do not clear it. No answer, no listener or
+no money: nothing is known.
 
 Limits: one model. Measured on one song, it heard that song's singer mixed into its strings at -9 and -12 dB in 8 of 8
 answers, at -15 in 3 of 4, at -20 in none. A wordless choir mixed in at -9 to -20 dB was not heard at all.
@@ -70,14 +71,17 @@ class VoiceEar:
         return said
 
     def remark(self, clip: np.ndarray, singer: np.ndarray, rate: int) -> str | None:
-        """The words for the sheet where no voice is heard and the control is; else None. ``clip``, ``singer``: mono."""
+        """The words for the sheet where no voice is heard and the control is; "" where it answered otherwise; None where
+        there is no usable answer. ``clip``, ``singer``: mono."""
         plain, mixed = with_control(clip, singer)
         answers = []
         for audio, voice_expected in ((plain, False), (mixed, True)):
             for prompt in (ASK_VOICE, ASK_SOUNDS):
                 said = self._ask(audio, rate, prompt)
-                if said is None or said["human_voice"] is not voice_expected:
+                if said is None:
                     return None
+                if said["human_voice"] is not voice_expected:
+                    return ""
                 answers.append(said)
         named = list(dict.fromkeys(s for said in answers[:2] for s in said["sounds"]))[:3]
         return (f"{', '.join(named) or 'an instrument'} moving with a wordless part, no voice heard; control heard "

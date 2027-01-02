@@ -47,6 +47,7 @@ def test_no_voice_plain_and_a_voice_in_the_control_is_a_remark(tmp_path, monkeyp
     assert said and "violin" in said and "no voice heard" in said and "control heard" in said
     assert len(listener.asked) == 4
     assert ear.remark(CLIP, SINGER, RATE) == said and len(listener.asked) == 4        # kept: asked once
+    assert len(list((tmp_path / "kept").glob("*.json"))) == 4
 
 
 @pytest.mark.parametrize("voice_in", [
@@ -55,7 +56,7 @@ def test_no_voice_plain_and_a_voice_in_the_control_is_a_remark(tmp_path, monkeyp
     lambda mono, prompt: _has_singer(mono) or "Listen closely" in prompt,        # the two answers split
 ])
 def test_anything_else_leaves_the_fault(tmp_path, monkeypatch, voice_in):
-    assert _ear(tmp_path, monkeypatch, voice_in)[0].remark(CLIP, SINGER, RATE) is None
+    assert _ear(tmp_path, monkeypatch, voice_in)[0].remark(CLIP, SINGER, RATE) == ""      # answered, not cleared
 
 
 def test_a_listener_that_is_off_or_out_of_money_leaves_the_fault(tmp_path, monkeypatch):
