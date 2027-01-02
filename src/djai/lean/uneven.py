@@ -8,6 +8,8 @@ Rule, written before the real songs were read with it:
 * A struck beat: the drums part of the recording has a hit within ``NEAR`` of a beat of where the build's map puts that
   beat. The hit is then looked for in the finished file, up to ``SEARCH_S`` from where an unbent map would leave it, by
   how its rise matches the recording's. (The stored map has bar lines only: what was bent inside a bar shows there.)
+* A bar with fewer than ``STRUCK`` struck beats at the mapped places may have a wrong map (bar lines moved, file and
+  count with them): its beats are then looked for where the drummer's own line through the struck bars about it puts them.
 * Windows of ``WINDOWS`` bars that have ``STRUCK`` struck beats each, sliding bar by bar, never across a jump in the
   song's bars (a looped intro). In each, one straight line
   through the recording's hits and one through the same hits in the file: the same yardstick on both sides.
@@ -86,6 +88,29 @@ def read(source: np.ndarray, drums: np.ndarray, file: np.ndarray, rate: int, pla
             if at is not None:
                 here.append((4 * song_bar + j, hit, at, float(np.diff(out).mean())))
         bars.append(here)
+    # a bar with too few hits at the mapped beats may have a wrong map: its beats are then found by the drummer's own line
+    first = [list(here) for here in bars]
+    for k, (_, song_bar, rec, out) in enumerate(places):
+        if len(first[k]) >= STRUCK or not len(times):
+            continue
+        near = [row for d in range(-max(WINDOWS), max(WINDOWS) + 1) if d and 0 <= k + d < len(places)
+                and places[k + d][1] == song_bar + d and len(first[k + d]) >= STRUCK for row in first[k + d]]
+        if len(near) < 2 * STRUCK:
+            continue
+        slope, start = np.polyfit([n for n, *_ in near], [hit for _, hit, *_ in near], 1)
+        rec, out = np.asarray(rec, float), np.asarray(out, float)
+        pace = (out[-1] - out[0]) / (rec[-1] - rec[0])
+        here = []
+        for j in range(len(rec)):
+            due = start + slope * (4 * song_bar + j)
+            hit = float(times[np.argmin(np.abs(times - due))])
+            if abs(hit - due) > NEAR * slope:
+                continue
+            at = _found(ours, theirs, hit, out[j] + (hit - rec[j]) * pace)
+            if at is not None:
+                here.append((4 * song_bar + j, hit, at, float(np.diff(out).mean())))
+        if len(here) >= STRUCK:
+            bars[k] = here
     struck = [k for k, here in enumerate(bars) if len(here) >= STRUCK]
     differs, judged, worst = {}, set(), 0.0          # ``differs``: per bar, the most its hits lie further off in the file
     jumps = {k for k in range(1, len(places)) if places[k][1] != places[k - 1][1] + 1}

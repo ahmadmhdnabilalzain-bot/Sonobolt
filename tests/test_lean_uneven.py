@@ -129,3 +129,15 @@ def _names(found, bar):
 
 def test_a_loose_player_under_a_true_map_change_is_no_fault():
     assert [seed for seed in range(10) if _followed(seed)["off"]] == []
+
+
+@pytest.mark.parametrize("shift", [(0.064, 0.128, 0.192), (0.192, 0.192, 0.192)])
+def test_bar_lines_the_map_has_in_the_wrong_place_are_found_though_file_and_count_moved_together(shift):
+    true_lines, grid_lines = 4.0 + 4 * BEAT * np.arange(BARS + 1), 1.0 + 4 * BEAT * np.arange(BARS + 1)
+    wrong = true_lines.copy()
+    wrong[5:8] += shift                                               # the hits near these lines are no longer at the mapped beats
+    out = np.interp(BASE, wrong, grid_lines)                          # the render follows the wrong map
+    places = [(b + 9, b, np.interp(grid_lines[b] + BEAT * np.arange(4), grid_lines, wrong), GRID[b]) for b in range(BARS)]
+    found = uneven.read(audio(BASE), audio(BASE), audio(out), RATE, places)
+    assert found["verdict"] == "fault" and all(5 <= row["song_bar"] <= 10 for row in found["off"]), found
+    assert found["unknown"] == [], found
