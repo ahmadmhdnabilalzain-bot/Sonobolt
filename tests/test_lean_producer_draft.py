@@ -692,3 +692,27 @@ def test_tracks_that_differ_only_in_their_note_are_one_track_and_keep_both_notes
     draft._as_one(said, song(), score)
     assert [t["name"] for t in said.tracks] == ["beat kick"] and len(said.tracks[0]["play"]) == 2
     assert said.tracks[0]["why"] == "the beat under build 9; the beat under build 41"
+
+
+@pytest.mark.parametrize("style", [s for s in styles.names() if "under_singer_db" in styles.style(s).rules])
+@pytest.mark.parametrize("form", forms.names())
+def test_the_pad_lies_under_every_sung_bar_the_draft_writes_too(recorded, monkeypatch, form, style):
+    monkeypatch.setattr(instrument_fit, "best", lambda *a, **k: [])
+    m = unclean(loops=[{"bar": 9, "bars": 4, "strength": 1.0}])       # hook_part loops the singer where no hook is recorded
+    m.clean_take = lambda part, a, b, highpass=None: (a, b) if part == "voice" else None
+    score = draft.draft(m, style, form, kick=kick, offers=proposer([]))["score"]
+    assert not [x for x in style_rules.faults({**score, "why": "asked"}, m) if "none of the song's own instruments" in x]
+
+
+def test_a_build_s_bed_plays_the_chords_the_song_has_there():
+    def offers(material, first, music_bar, second=0, **more):
+        bed = {"name": f"b{first} bed", "sound": "pad.warm", "role": "chords",
+               "play": [{"notes": [[1, 1, 16, "C#3"], [1, 1, 16, "F#3"]], "bars": 1, "from": first, "to": first + 4}]}
+        return [{"build": {"kind": "bed", "from": first, "ingredients": [], "fx": [], "chops": {}, "tracks": [bed]},
+                 "said": "a bed", "not_like": []}], [], None
+
+    material = song()
+    got = drafted("club", material, offers=offers)                    # club keeps new harmony to its drops
+    assert not [x for x in style_rules.faults({**got["score"], "why": "asked"}, material) if "new harmony" in x]
+    bed = next(t for t in got["score"]["tracks"] if t["name"].endswith("bed"))
+    assert {n[3] for p in bed["play"] for n in p["notes"]} - {"C#3", "F#3"}

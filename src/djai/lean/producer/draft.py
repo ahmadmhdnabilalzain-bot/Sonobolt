@@ -154,7 +154,8 @@ def _chords(said: _Said, material, plan: dict) -> list:
             last = before[-1] if before else material.chords[0][1]
         if not out or out[-1][1] != last:
             out.append([int(bar) if bar == int(bar) else bar, last])
-    said.chose("chords", "material", "the song's own chords where its takes lie")
+    if not any(c["what"] == "chords" for c in said.choices):
+        said.chose("chords", "material", "the song's own chords where its takes lie")
     return out
 
 
@@ -334,6 +335,21 @@ def _voice_sends(said: _Said, table) -> None:
             if t["name"] in names:
                 t["sends"] = dict(table.sends["voice"])
         said.chose("singer's sends", "style", ", ".join(f"{k} {v:g} dB" for k, v in table.sends["voice"].items()), names)
+
+
+def _song_harmony(said: _Said, material, score: dict) -> None:
+    """A chord or pad track a rule refuses for harmony of its own plays the song's chords where it stands instead."""
+    if not score["chords"]:
+        return
+    try:
+        wrong = [line for line in style_rules.faults(score, material) if "new harmony" in line]
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
+        said.gap("harmony of the builds", "style_rules", exc)
+        return
+    for t in said.tracks:
+        if any(repr(t["name"]) in line for line in wrong) and any("notes" in p for p in t["play"]):
+            t["play"] = [x for p in t["play"] for x in (_held(score["chords"], p["from"], p["to"]) if "notes" in p else [p])]
+            said.chose(f"chords of {t['name']}", "style_rules", "its own chords were not the song's: it holds the song's", [t["name"]])
 
 
 def _refused(said: _Said, material, score: dict, name: str) -> None:
@@ -611,7 +627,6 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _comps(said, table, plan, score["chords"], tones["chords"])
     _builds(said, material, plan, score, played, offers or OFFERS, seed)
 
-    _pad_under(said, material, table, plan, score["chords"])
 
     turns = pattern_tools.section_turns(sections, heard, style, drums["fill_seed"], voice_tracks=["voice"] if voice else None)
     names = [said.add(t) for t in turns["tracks"]]
@@ -622,6 +637,10 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes, tones["lead"])
     _something_leads(said, material, table, plan, score)
+    taken = [{**p, "part": t["part"]} for t in said.tracks if "part" in t for p in t["play"] if "take" in p]
+    score["chords"] = _chords(said, material, {"bars": plan["bars"], "sections": [{"takes": taken}]})    # the fallback's too
+    _pad_under(said, material, table, plan, score["chords"])    # after every take is written, the hook's fallback too
+    _song_harmony(said, material, score)
     _voice_sends(said, table)
     _playable(said)
     for name in ("hook doubling", "pad under him", "hook on an instrument", "instrument answering him", "sung hook again"):
