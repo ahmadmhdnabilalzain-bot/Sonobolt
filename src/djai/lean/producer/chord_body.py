@@ -12,8 +12,7 @@ file: how far the third octaves 400 to 1000 Hz lie under the released recordings
   equally well the song picks, so two songs do not get the same one;
 * with quarter tones in the song's tune only root, fifth and octave are struck;
 * the level comes from the hole: the least that closes it and brings ``third_octaves`` to 35 or under, and never so much
-  that the part is as loud as what leads (where a singer leads, his own rules above hold it in his bars, and the drums
-  elsewhere). In house a drop the singer leads has the part even without a hole, then no more
+  that the part is as loud as what leads. In house a drop the singer leads has the part even without a hole, then no more
   than ``PRESENT_UNDER_DB`` under the singer.
 
 Where a rhythmic chord part already plays and the hole is still there, its level is raised (at most ``RAISE_MOST_DB``);
@@ -300,10 +299,6 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         sung = sum(audio[n] for n in groups["voice"]) * gained
         singer = _Singer(sung, base - sung, float(score.get("bpm") or 124.0), rate)
         singer = singer if singer.without is not None else None
-
-    if singer and leader == "voice" and square("drums") > 0:
-        # his bars have their own rules, which hold the part under him; between his lines it may stand as high as the drums
-        ceiling = max(ceiling, square("drums") * 10 ** (-UNDER_LEAD_DB / 10) * gained ** 2)
 
     struck = [n for n in groups.get("chords", []) if "sound" in tracks[n] and not tracks[n]["sound"].startswith("pad.")]
     present = score.get("style") in ALWAYS and leader == "voice" and not struck
