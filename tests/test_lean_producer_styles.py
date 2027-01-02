@@ -223,3 +223,18 @@ def test_a_style_may_name_the_chord_pattern_a_drop_led_by_voice_or_chops_has(mon
     assert f'led by the voice or its chops always has "{named}"' in styles.manual("club")
     (tmp_path / "club.toml").write_text(written.replace("\n[chords]\n", '\n[chords]\nbody = "no such"\n'), encoding="utf-8")
     assert any("chords.body" in wrong for wrong in styles.problems("club"))
+
+
+def test_a_drum_row_may_say_its_level(monkeypatch, tmp_path):
+    """Reggaeton's ask: the clap lies 4.5 dB under the snare, by instruments' measurement; only words could say it."""
+    written = (styles.FOLDER / "club.toml").read_text(encoding="utf-8")
+    row = styles.forms.parsed(written)["drums"][0]
+    assert all(p.level == 0.0 for p in styles.style("club").drums)
+    (tmp_path / "club.toml").write_text(written.replace(f'name = "{row["name"]}"', f'name = "{row["name"]}"\nlevel = -4.5', 1),
+                                        encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    assert styles.problems("club") == [] and styles.style("club").drums[0].level == -4.5
+    assert "-4.5 dB" in styles.manual("club")
+    (tmp_path / "club.toml").write_text(written.replace(f'name = "{row["name"]}"', f'name = "{row["name"]}"\nlevel = 30', 1),
+                                        encoding="utf-8")
+    assert any("level" in wrong for wrong in styles.problems("club"))
