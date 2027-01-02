@@ -68,3 +68,8 @@ def test_nothing_printed_names_the_file(tmp_path, capsys):
     printed = capsys.readouterr().out
     assert "nobody" not in printed and "not-there" not in printed and str(tmp_path) not in printed
     assert all(json.loads(line) for line in printed.splitlines())
+
+
+def test_a_stretch_shorter_than_the_tune_does_not_set_one_note_against_another():
+    rising = np.concatenate([note(600 * 2 ** (i / 12), 4 * STEP) for i in range(12)])          # three bars, no note twice
+    assert "repeat_db" not in m.read([rising], BPM)

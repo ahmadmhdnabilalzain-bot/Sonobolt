@@ -15,7 +15,8 @@ What is read, each a median with its quartiles:
   spectrum's centre, in octaves) move inside one note, from 60 ms after its attack to the next attack.
 - ``repeat_db``, ``repeat_brightness_oct``: how much two notes at the same place of the loop differ: third octaves, dB,
   and centre, one loop apart. The loop (1, 2, 4 or 8 bars) is the one whose repeats lie closest. ``repeat_same_share`` is
-  the share of pairs under 0.25 dB apart: a part that stands still.
+  the share of pairs under 0.25 dB apart: a part that stands still. Only slots whose strongest line has the same pitch
+  (3 %) are paired, so that a stretch shorter than the tune does not set one note against another; under 8 pairs, no figure.
 - ``top_against_level``: dB the share of 2 to 8 kHz rises for each dB a note is louder, and ``top_spread_db`` (90th less
   10th percentile of that share): how the top moves with playing strength, as far as a level stands for strength.
 
@@ -132,14 +133,14 @@ def repeats(x: np.ndarray, bpm: float) -> dict:
     for i in range(count):
         a, b = int(round(i * step)), int(round((i + 1) * step))
         spec = frames_of(x[a:b]).mean(axis=0)
-        slots.append((db(spec @ IN_THIRD.T), float(centre(spec)), float(db(spec[BAND].sum()))))
+        slots.append((db(spec @ IN_THIRD.T), float(centre(spec)), float(db(spec[BAND].sum())), float(HZ[BAND][np.argmax(spec[BAND])])))
     if not slots:
         return {}
     ceiling = max(s[2] for s in slots)
     best = None
     for bars in (1, 2, 4, 8):
         gap = 16 * bars
-        pairs = [(a, b) for a, b in zip(slots, slots[gap:]) if min(a[2], b[2]) > ceiling - 30.0]
+        pairs = [(a, b) for a, b in zip(slots, slots[gap:]) if min(a[2], b[2]) > ceiling - 30.0 and abs(a[3] - b[3]) <= 0.03 * a[3]]
         if len(pairs) < 8:
             continue
         apart = [float(np.mean(np.abs(np.maximum(a[0], ceiling - 45) - np.maximum(b[0], ceiling - 45)))) for a, b in pairs]
