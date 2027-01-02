@@ -749,8 +749,12 @@ def check_switch_timing(mono: np.ndarray, bpm: float, intro_bars: int) -> Check:
         return Check("switch_timing", passed, value, SWITCH_LIMIT_MS, why, at, intro_bars + 1, judged)
 
     step, why = switch_step(mono, bpm, intro_bars)
-    if step is None:
-        return result(False, None, f"The timing at the switch is not judged: {why}.", judged=False)
+    if step is None:                              # no shape to compare: are both sides on one grid?
+        from . import switch_place                # deferred: it takes its limit from here
+        second = switch_place.read(mono, ASR, bpm, intro_bars)
+        if second.passed is None:
+            return result(False, None, f"The timing at the switch is not judged: {why}; against one grid, {second.why}.", judged=False)
+        return result(second.passed, abs(second.value), f"The hits cannot be compared by their shape ({why}); against one grid, {second.why}.")
     late = "late" if step > 0 else "early"
     text = f"After the switch at bar {intro_bars + 1} ({_clock(at)}) the hits come {abs(step):.0f} ms {late}."
     if abs(step) <= SWITCH_LIMIT_MS:

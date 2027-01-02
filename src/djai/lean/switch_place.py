@@ -67,9 +67,16 @@ def read(mono: np.ndarray, rate: int, bpm: float, intro_bars: int, beat1_s: floa
     bands = waveform.split_bands(mono, rate)
     intro = _side(bands, mono, rate, max(switch - INTRO_BARS_READ * 4 * beat, beat1_s), switch, step)
     song = _side(bands, mono, rate, switch, min(switch + SONG_BARS_READ * 4 * beat, len(mono) / rate + EARLY_S), step)
+    had = []
+    for name, first, last in (("intro", max(switch - INTRO_BARS_READ * 4 * beat, beat1_s), switch),
+                              ("song", switch, min(switch + SONG_BARS_READ * 4 * beat, len(mono) / rate + EARLY_S))):
+        a, b = (max(int(round((t - EARLY_S) * rate)), 0) for t in (first, last))
+        strengths = attacks(mono[a:b], rate)[1] if b > a else np.zeros(0)
+        loud = (strengths >= 0.2 * np.percentile(strengths, 95)).sum() if len(strengths) else 0     # no small stirrings
+        had.append(f"{name} {loud} hits")
     for name, side in (("intro", intro), ("song", song)):
         if not side:
-            return Read(None, None, f"not known: the {name} beside the switch has no {HITS} hits that keep to one place")
+            return Read(None, None, f"not known: the {name} beside the switch has no {HITS} hits that keep to one place ({', '.join(had)})")
     both = [k for k in intro if k in song]
     if both:
         found = [(1000 * _turn(song[k][0] - intro[k][0], step), min(intro[k][1], song[k][1])) for k in both]

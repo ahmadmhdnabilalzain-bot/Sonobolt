@@ -151,8 +151,8 @@ def test_picture_shows_readings_far_off_the_grid(tmp_path, monkeypatch):
 
 def test_a_pass_on_part_of_the_file_says_so():
     audio = _drums(voice=False).copy()
-    half = len(audio) // 2
-    audio[half:] = np.random.default_rng(3).standard_normal(len(audio) - half).astype(np.float32) * 0.05
+    kept = 3 * len(audio) // 4                                     # three of the four stretches: as few as a band may date from
+    audio[kept:] = np.random.default_rng(3).standard_normal(len(audio) - kept).astype(np.float32) * 0.05
     m, checks = _checks(audio)
     got = f"{m['windows_judged']} of {len(m['windows'])}"
     assert m["windows_judged"] < len(m["windows"])
@@ -172,3 +172,40 @@ def test_a_band_whose_floor_is_the_cap_still_counts_its_attacks():
     assert max(grid.floors.values()) == grid_view.MAX_RISE_DB                    # the case this is about
     windows = grid_view.measure(x, bpm=BPM, beat1_s=BEAT1, intro_bars=0, rate=R)["windows"]
     assert all(len(w["bands"]) == 3 for w in windows), [w["bands"] for w in windows]
+
+
+def _bars_of(x, first, last):
+    """``x`` heard from bar ``first`` to bar ``last`` (counted from 1) and silent elsewhere."""
+    out = np.zeros_like(x)
+    a, b = (int((BEAT1 + (k - 1) * 4 * T) * R) for k in (first, last + 1))
+    out[a:b] = x[a:b]
+    return out
+
+
+def _beats_of(sound, first=1, last=BARS, late_ms=0.0):
+    """``sound`` on every beat of bars ``first`` to ``last`` (counted from 1), ``late_ms`` after the line, over faint noise."""
+    x = 0.0005 * np.random.default_rng(3).standard_normal(int((BEAT1 + BARS * 4 * T + 0.5) * R))
+    for beat in range((first - 1) * 4, last * 4):
+        _hit(x, BEAT1 + beat * T + late_ms / 1000, sound)
+    return x
+
+
+_t = np.arange(int(0.12 * R)) / R
+LOW_HIT = 0.7 * np.sin(2 * np.pi * 60 * _t) * np.minimum(_t / 0.001, 1) * np.exp(-_t / 0.04)          # a kick with no click
+HIGH_HIT = 0.4 * sosfilt(butter(8, 9000, "highpass", fs=R, output="sos"), np.random.default_rng(1).standard_normal(len(_t))) * np.exp(-_t / 0.01)
+
+
+def test_a_band_timed_in_one_stretch_only_dates_nothing():
+    """A stretch is read against its own band's place over the file. A band timed once is its own place: it read "no move"
+    there wherever it lay, here 30 ms late."""
+    x = (_beats_of(LOW_HIT, 1, 16) + _beats_of(LOW_HIT, 33, BARS) + _beats_of(HIGH_HIT, 19, 30, late_ms=30.0)).astype(np.float32)
+    windows = grid_view.measure(x, bpm=BPM, beat1_s=BEAT1, intro_bars=0, rate=R)["windows"]
+    alone = next(w for w in windows if w["bar"] == 17)
+    assert alone["offset_ms"] is None, alone
+    assert "timed too seldom" in alone["why_not"]
+    assert all(w["offset_ms"] is not None for w in windows if w["bar"] != 17), windows
+
+
+def test_a_kick_in_every_stretch_dates_them_as_before():
+    windows = grid_view.measure(_beats_of(LOW_HIT).astype(np.float32), bpm=BPM, beat1_s=BEAT1, intro_bars=0, rate=R)["windows"]
+    assert all(w["offset_ms"] is not None and "low" in w["bands"] for w in windows), windows

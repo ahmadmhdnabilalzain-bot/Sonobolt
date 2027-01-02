@@ -57,6 +57,9 @@ BEATS_MIN = 12  # and never fewer than this many
 RIVAL_MAX = 0.7  # second peak over first
 AGREE_MS = 8.0  # bands further apart than this cannot date a window
 COVER_MIN = 0.5  # a pass needs at least this share of the windows judged
+# A window is read against its own band's place over the file, so a band timed in one window only is that place itself and
+# reads "no move" wherever it lies. A band dates windows only if it is timed in this many, spread over the file.
+BAND_WINDOWS, BAND_QUARTERS = 3, 2
 
 # limits: above what 40 good reference intros show (tuned on the odd numbers), far above the error on synthetic drums
 DRIFT_LIMIT_MS = 12.0  # largest minus smallest window, timed on the finished file
@@ -198,12 +201,13 @@ def _window_starts(beats: int) -> list[tuple[int, int]]:
 def _timing(grid: _Grid, intro_beats: int) -> dict:
     spans = _window_starts(grid.beats)
     reads = [grid.readings(a, b) for a, b in spans]
+    def enough(k) -> bool:
+        """``k`` is timed often enough, in enough of the file, to have a place of its own to be compared with."""
+        timed = [(a + b) / 2 for r, (a, b) in zip(reads, spans) if k in r]
+        return len(timed) >= BAND_WINDOWS and len({min(int(4 * at / grid.beats), 3) for at in timed}) >= BAND_QUARTERS
+
     # each band's own file-wide level: windows are compared with it, never with another band
-    level = {
-        k: float(np.median([r[k][0] for r in reads if k in r]))
-        for k in grid.curves
-        if any(k in r for r in reads)
-    }
+    level = {k: float(np.median([r[k][0] for r in reads if k in r])) for k in grid.curves if enough(k)}
     support = {k: sum(_weight(r[k]) for r in reads if k in r) for k in level}
     base = (
         sum(level[k] * support[k] for k in level) / sum(support.values())
@@ -214,6 +218,8 @@ def _timing(grid: _Grid, intro_beats: int) -> dict:
     def place(read: dict, first: int, last: int) -> dict:
         rel = {k: read[k][0] - level[k] for k in read if k in level}
         value, why = _merge(rel, {k: _weight(read[k]) for k in rel})
+        if read and not rel:
+            why = "the only attacks near the beat lines are in a band timed too seldom to be compared"
         return {
             "bar": first // BEATS + 1,
             "bars": (last - first) // BEATS,
