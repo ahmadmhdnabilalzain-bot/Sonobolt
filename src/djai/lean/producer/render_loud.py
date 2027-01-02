@@ -6,8 +6,11 @@ as 0.3 dB). So each section's level is set before the master, the master is run,
 levels and the gain are put right, ``ROUNDS`` times at most.
 
 A section's level, in dB under the loudest 8 bars: the ``level`` the score names for it; else ``SECTION_DB`` of its kind, and
-on top of that what the score's own ``level`` moves write there, so a move is heard as written. ``SECTION_DB`` is our
-judgement, started from measures of one human remix; the figures of many releases are to take its place
+on top of that what the score's own ``level`` moves write there, so a move is heard as written (a move in the loudest
+kind of section is counted from the other moves there, and no section is asked over the loudest). A build that names no
+``level`` counts from the next drop instead, never from the loudest: ``BUILD_UNDER_DB`` under that drop as it lands, so a
+build before a weaker drop does not stand as loud as its own (``SECTION_DB["build"]`` when no drop follows). ``SECTION_DB``
+is our judgement, started from measures of one human remix; the figures of many releases are to take its place
 (``producer/standards.toml``, not there yet).
 
 The gain into the limiter stops, and the mix stays under the asked loudness, before the limiter takes more than
@@ -47,6 +50,7 @@ QUIET_LEAST_DB = 11.0           # a quiet section keeping this much may lose mor
                                 # quiet blocks (2.5 to 9 dB under the loudest), read by _peak_over_average over 8 bars: 33 blocks,
                                 # median 11.9, lower quarter 10.9, 5 % point 9.8 (50 loud blocks: median 9.3, 5 % point 8.7)
 DROP_PEAK_OVER_AVERAGE_DB = limits.of("peak_over_average", "low")
+BUILD_UNDER_DB = limits.of("drop_over_build", "low")   # a build under the drop it leads into: what the tools aim at
 MOST_ATTACK_LOST_DB = 3.0       # warned of, no longer a limit
 LEAST_ATTACK_DB = limits.of("attack", "low")           # of a drop in the finished mix, as the gate reads it
 SPARE_DB = 0.25                 # what the limiter may still add where the clipper and glue alone are past a limit
@@ -177,6 +181,27 @@ def _off(at: float, asked: float) -> float:
     return asked - at
 
 
+def _targets(sections: list, rel: list, written: list) -> list:
+    """dB each section is to lie under the loudest 8 bars: its place, and on it what the score's moves write. A move in a
+    section of the highest kind is counted against the other moves there, not against itself: the loudest cannot be asked to
+    lie under the loudest."""
+    own = [w for s, r, w in zip(sections, rel, written) if r == 0 and "level" not in s]
+    at = max(own, default=0.0)
+    return [r if "level" in s else min(r + w - (at if r == 0 else 0.0), 0.0) for s, r, w in zip(sections, rel, written)]
+
+
+def _into(sections: list) -> list:
+    """For each section, the drop it is a build into (the next one; None where it names its own level or none follows)."""
+    return [next((j for j in range(k + 1, len(sections)) if sections[j]["kind"] == "drop"), None)
+            if s["kind"] == "build" and "level" not in s else None for k, s in enumerate(sections)]
+
+
+def _aimed(target: list, into: list, written: list, parts: list, top: float, moved: list | None = None) -> list:
+    """``target`` with each build counted from its drop: where the drop lies in ``parts``, and the dB it is ``moved`` by."""
+    return [t if j is None or parts[j] is None else parts[j] - top + (moved[j] if moved else 0.0) - BUILD_UNDER_DB + w
+            for t, j, w in zip(target, into, written)]
+
+
 def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
            clip_db: float) -> tuple[np.ndarray, dict, list, np.ndarray]:
     """``(the mastered mix, its report, warnings, the mix as it went into the master)``. ``run(x, **settings)`` gives
@@ -184,13 +209,24 @@ def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Ca
     in each section; ``hits``: the frames of the kick's and snare's hits (the gate's reading finds the kicks itself);
     ``clip_db``: the clipper's depth, for what is said."""
     rel = under(sections)
-    target = [r if "level" in s else r + w for s, r, w in zip(sections, rel, written)]
+    target = _targets(sections, rel, written)
     top, parts = measure(mix, clock.rate, clock.bpm, sections)
     if top is None:
         out, told = run(mix)
         return out, told, [], mix
     limit = (-MOST_CUT_DB, MOST_LIFT_DB)
-    gains = [0.0 if p is None else float(np.clip(_off(p - top, t), *limit)) for p, t in zip(parts, target)]
+
+    def offs(parts: list, aim: list, top: float) -> list:
+        return [0.0 if p is None else _off(p - top, t) for p, t in zip(parts, aim)]
+
+    def wanted(parts: list, top: float, gains: list) -> list:
+        """dB each section needs: the drops first, since a build's place is counted from where its drop will be."""
+        first = offs(parts, target, top)
+        by = [float(np.clip(g + d, *limit)) - g for g, d in zip(gains, first)]
+        return offs(parts, _aimed(target, into, written, parts, top, by), top)
+
+    into = _into(sections)
+    gains = [float(np.clip(d, *limit)) for d in wanted(parts, top, [0.0] * len(sections))]
     y = _levelled(mix, clock, sections, gains)
     gain = asked - (top if y is mix else measure(y, clock.rate, clock.bpm)[0])
     alone = None                # what the master takes without its limiter: the clipper and the glue
@@ -214,7 +250,7 @@ def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Ca
             break
         limiting = float(told.get("max_limiting_db", 0.0))
         short = asked - got
-        off = [0.0 if p is None else _off(p - got, t) for p, t in zip(parts, target)]
+        off = wanted(parts, got, gains)
         moved = [float(np.clip(g + d, *limit)) for g, d in zip(gains, off)]
         shifted = any(abs(m - g) > NEAR_DB for m, g in zip(moved, gains))
         too_much = over(y, out, limiting)
@@ -256,7 +292,9 @@ def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Ca
         return out, told, [], y
 
     rows, warnings = [], []
-    for s, p, r, w, t, g in zip(sections, parts, rel, written, target, gains):
+    aim = _aimed(target, into, written, parts, got)
+    rel = [r if j is None else round(float(t - w), 2) for r, t, w, j in zip(rel, aim, written, into)]
+    for s, p, r, w, t, g in zip(sections, parts, rel, written, aim, gains):
         had, has = _peak_over_average(y, clock, s), _peak_over_average(out, clock, s)
         row = {"name": s.get("name"), "kind": s["kind"], "from": s["from"], "to": s["to"], "asked_db": r,
                "written_db": round(w, 2), "lufs": None if p is None else round(float(p), 2), "level_db": round(g, 2),

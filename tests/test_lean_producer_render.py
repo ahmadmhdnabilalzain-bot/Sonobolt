@@ -1148,3 +1148,47 @@ def test_the_master_says_nothing_of_a_quiet_section_that_keeps_eleven():
 
     assert loud._quiet_spare(15.4, 11.2) >= -0.1                               # 4.2 dB lost, 11.2 kept: silent
     assert loud._quiet_spare(11.5, 10.2) < -0.1
+
+
+def _desk(parts, asked=-9.0, master=None, written=None):
+    """The level loop over parts of noise, ``(kind, dB of the part as it goes in)`` of 8 bars each, and a master that only
+    gains: ``{name: dB under the loudest 8 bars as the part comes out}``, and the rows of the report."""
+    from djai.lean.producer import render_loud as loud
+    from djai.lean.producer.render_parts import Clock
+
+    clock = Clock(BPM, 8000)
+    rng = np.random.default_rng(3)
+    sections, sound = [], []
+    for k, (kind, db) in enumerate(parts):
+        sections.append({"name": f"{kind}{k}", "kind": kind, "from": 1 + 8 * k, "to": 9 + 8 * k})
+        n = clock.frame(9 + 8 * k) - clock.frame(1 + 8 * k)
+        sound.append(rng.standard_normal((n, 2)).astype(np.float32) * 10 ** (db / 20) * 0.05)
+    run = master or (lambda x, fixed_gain_db=0.0, **k: (x * np.float32(10 ** (fixed_gain_db / 20)), {"max_limiting_db": 0.0}))
+    out, report, _, _ = loud.master(np.concatenate(sound), clock, sections, asked, run, written or [0.0] * len(parts), [], 0.0)
+    levels = loud.measure(out, clock.rate, clock.bpm, sections)
+    return {s["name"]: p - levels[0] for s, p in zip(sections, levels[1])}, report["sections"]
+
+
+def test_a_build_stands_three_db_under_the_drop_it_leads_into_not_under_the_loudest():
+    """A build before a weaker drop was lifted to 2.5 dB under the strongest one and stood as loud as its own (DJAI-713)."""
+    at, rows = _desk([("build", -8), ("drop", 0), ("build", -8), ("drop", -12), ("build", -8)])
+    assert at["drop3"] - at["build2"] == pytest.approx(3.0, abs=0.4)
+    assert at["drop1"] - at["build0"] == pytest.approx(3.0, abs=0.4)
+    assert at["build4"] == pytest.approx(-2.5, abs=0.4)          # no drop follows it: the table's place, as before
+    assert rows[2]["asked_db"] == pytest.approx(at["drop3"] - 3.0, abs=0.4)
+
+
+def test_a_move_in_the_loudest_section_does_not_ask_it_to_lie_under_itself():
+    """A drop moved 3 dB down and asked to lie 3 dB under the loudest, which is itself, cut every section to the clamp."""
+    at, rows = _desk([("verse", 0), ("drop", 0)], written=[0.0, -3.0])
+    assert at["verse0"] == pytest.approx(-2.5, abs=0.4) and at["drop1"] == pytest.approx(0.0, abs=0.1)
+    assert all(r["level_db"] > -8 for r in rows)
+
+
+def test_the_bass_tools_own_level_moves_are_not_the_scores_written_moves(only_master, cache):
+    """The bass line mutes itself where the singer is alone: counted as written, that asked verses 11 dB down (DJAI-713)."""
+    moved = three_parts(master={"lufs": -12})
+    line = copy.deepcopy(moved["tracks"][0]) | {"name": "bass line", "moves": {"level": [[1, 0], [17, -24, "hold"]]}}
+    moved["tracks"].append(line)
+    got = render(moved, SONG, cache=cache)
+    assert got.report["master"]["sections"][2]["written_db"] == 0.0

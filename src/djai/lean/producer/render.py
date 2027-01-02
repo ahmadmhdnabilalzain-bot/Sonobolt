@@ -572,7 +572,10 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
     everyone = silences(score, None, clock, total)
     energy, roles = {}, {}
 
-    moves_of = [bool((t.get("moves") or {}).get("level")) for t in tracks]
+    # the bass line tool's own level moves are its balance of the bass (muted where the singer is alone), not a move of the
+    # score's: counted as written, they asked the master for verses 11 dB down
+    from .bass_line import OWN as BASS_TOOLS_TRACKS
+    moves_of = [bool((t.get("moves") or {}).get("level")) and t.get("name") not in BASS_TOOLS_TRACKS for t in tracks]
     bus_moves = {bus: spec.get("moves") or {} for bus, spec in (score.get("buses") or {}).items()}
     as_played, as_unmoved = np.zeros(length), np.zeros(length)
 
