@@ -88,12 +88,15 @@ def test_parts_are_read_on_both_channels_not_as_their_sum():
 
 
 def test_a_lead_with_notes_that_stays_short_takes_the_next_card_that_would_reach(monkeypatch):
-    def tone(loud):
-        return lambda events, rate, values: np.repeat(loud * np.sin(2 * np.pi * 2000 * np.arange(rate) / rate)[:, None], 2, 1)
+    def tone(low, high):                              # the renderer evens loudness: what differs is where it lies
+        def make(events, rate, values):
+            t = np.arange(rate) / rate
+            return np.repeat((low * np.sin(2 * np.pi * 200 * t) + high * np.sin(2 * np.pi * 2000 * t))[:, None], 2, 1)
+        return make
 
-    sounds = {name: ll.sound_registry.Sound(name, "notes", "lead", "a stand-in", tone(loud), "own synth")
-              for name, loud in (("lead.now", 0.1), ("lead.dull", 0.12), ("synth.bright", 0.5))}
-    sounds["zither.qanun"] = ll.sound_registry.Sound("zither.qanun", "notes", "lead", "a recording", tone(0.7), "CC0")
+    sounds = {name: ll.sound_registry.Sound(name, "notes", "lead", "a stand-in", tone(*parts_), "own synth")
+              for name, parts_ in (("lead.now", (0.5, 0.05)), ("lead.dull", (0.5, 0.06)), ("synth.bright", (0.0, 0.5)))}
+    sounds["zither.qanun"] = ll.sound_registry.Sound("zither.qanun", "notes", "lead", "a recording", tone(0.0, 0.7), "CC0")
     monkeypatch.setattr(ll.sound_registry, "sounds", lambda: sounds)
     monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
     score, parts = made(-5.0, drums=noise(8000, 14000))
