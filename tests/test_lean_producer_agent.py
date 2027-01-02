@@ -55,6 +55,8 @@ def sounds(monkeypatch):
     monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])      # the styles' rules have tests of their own
     if engineer := brief.optional("engineer"):          # its mends render the song: asked only where a test stands one in
         monkeypatch.delattr(engineer, "mend", raising=False)
+    if checks := brief.optional("checks"):              # its early reading hears the song's takes: stood in where tested
+        monkeypatch.delattr(checks, "from_score", raising=False)
     sound_registry.sounds()
     # ``remix`` is a stand-in of one kick, not a house remix: the style's own rules are asked in test_lean_producer_style_rules.py,
     # and here only where a test puts its own in their place
