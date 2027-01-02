@@ -444,6 +444,8 @@ def test_every_drop_of_every_form_and_style_has_something_that_leads(monkeypatch
             if s["kind"] == "drop" and not leading(got["score"], s, plan[s["name"]].get("voice"))]
     assert bare == []
     assert playable(got["score"], material()) == []
+    gaps = [x for x in style_rules.faults({**got["score"], "why": "asked"}, material()) if "leads" in x and "drop" in x]
+    assert gaps == []
 
 
 def test_the_first_mix_takes_the_level_each_balance_line_names(monkeypatch):
@@ -631,3 +633,51 @@ def test_a_style_that_wants_the_song_s_instruments_under_the_singer_gets_them_or
     score = drafted(style, m)["score"]
     assert not [line for line in style_rules.faults({**score, "why": "asked"}, m) if "none of the song's own instruments" in line]
     assert track(score, "pad under him")["role"] == "chords"
+
+
+def laid(monkeypatch, take, phrases=None, offset=2):
+    """The first drop section sings ``take``, which the form lays ``offset`` bars in."""
+    real = draft.forms.plan
+
+    def plan(name, material, length=None, bpm=None, **more):
+        made = real(name, material, length, bpm, **more)
+        drop = next(s for s in made["sections"] if s["kind"] == "drop")
+        drop["voice"], drop["takes"] = "hook-lines", [{"part": "voice", "take": list(take), "at": drop["from"] + offset}]
+        return made
+
+    monkeypatch.setattr(draft.forms, "plan", plan)
+    material = song()
+    if phrases:
+        material.phrases = phrases
+    score = drafted("club", material)["score"]
+    drop = next(s for s in score["sections"] if s["kind"] == "drop")
+    takes = sorted(((p["at"], p["take"]) for t in score["tracks"] if t.get("part") == "voice" for p in t["play"]
+                    if drop["from"] - 0.5 <= p["at"] < drop["to"] and p["take"][1] - p["take"][0] >= 0.5), key=lambda x: x[0])
+    return drop, takes
+
+
+def test_a_sung_line_in_a_drop_begins_at_the_drop_s_bar_one_and_its_repeat_fills_the_tail(monkeypatch):
+    drop, takes = laid(monkeypatch, [12, 16])                       # the stand-in sings from bar 12
+    a, b = drop["from"], drop["to"]
+    assert takes[0] == (a, [12, 16])
+    assert max(at + t[1] - t[0] for at, t in takes) >= b - 1
+    assert all(at >= a + 4 for at, t in takes[1:])                  # repeated after it, never over it
+
+
+def test_the_silence_before_a_line_is_cut_and_a_pickup_stands_before_the_drop(monkeypatch):
+    drop, takes = laid(monkeypatch, [11.5, 16], offset=0)            # nobody sings 11.5 to 12
+    assert takes[0] == (drop["from"], [12, 16])
+    drop, takes = laid(monkeypatch, [11, 16], phrases=[[11.75, 15.5]], offset=0)
+    assert takes[0] == (drop["from"] - 0.25, [11.75, 16])            # the pickup sounds in the hole before
+
+
+def test_the_style_rules_say_where_a_drop_goes_more_than_a_bar_without_a_lead():
+    material = song()
+    score = {"style": "club", "why": "asked", "bars": 24, "sections": [{"name": "drop", "kind": "drop", "from": 9, "to": 17}],
+             "tracks": [{"name": "voice", "part": "voice", "role": "voice", "play": [{"take": [12, 15], "at": 9}]}]}
+    said = [x for x in style_rules.faults(score, material) if "more than a bar" in x]
+    assert said and "11.5 to 16" in said[0]                          # sung to 11.5; the last bar, 16, may open up
+    score["tracks"][0]["play"] = [{"take": [12, 15], "at": 9}, {"take": [15, 18], "at": 12}, {"take": [18, 20], "at": 15}]
+    assert not [x for x in style_rules.faults(score, material) if "more than a bar" in x]    # the last bar may open up
+    score["tracks"][0]["play"] = [{"take": [12, 20], "at": 10.5}]
+    assert [x for x in style_rules.faults(score, material) if "first beat" in x]

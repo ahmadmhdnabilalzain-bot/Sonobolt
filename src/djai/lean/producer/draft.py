@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
 from pathlib import Path
@@ -57,6 +58,31 @@ class _Said:
         line = {"what": what, "tool": tool, "why": str(why)}
         if line not in self.not_known:
             self.not_known.append(line)
+
+
+def _on_the_one(material, plan: dict) -> None:
+    """A drop's sung line begins at the drop's bar 1: the silence before it is cut, a pickup stands in the hole before, and
+    where the line ends more than a bar early it comes again."""
+    for s in plan["sections"]:
+        sung = sorted((t for t in s["takes"] if t["part"] == "voice" and t.get("stretch", 1) == 1), key=lambda t: t["at"])
+        if s["kind"] != "drop" or s.get("voice") == "chops" or not sung:
+            continue
+        a, b = sung[0]["take"]
+        first = next((max(a, x) for x, y in sorted(material.phrases) if y > a + 1e-6 and x < b - 1e-6), a)
+        down = math.ceil(first - 0.5)                   # a line that starts late in a bar is a pickup to the next one
+        start = first if first < down else max(a, down)
+        at = max(round(s["from"] + start - down, 3), 1)
+        moved = at - sung[0]["at"]
+        sung[0]["take"] = [round(start, 3), b]
+        for t in sung:
+            t["at"] = round(t["at"] + moved, 3) if t is not sung[0] else at
+        end = max(t["at"] + t["take"][1] - t["take"][0] for t in sung)
+        if s["to"] - end > 1 and b - down > 0.5:
+            again = max(a, down)
+            while s["to"] - (end := math.ceil(end - 1e-6)) > 1:
+                last = min(b, again + s["to"] - end)
+                s["takes"].append({**sung[0], "take": [again, round(last, 3)], "at": end + max(again - down, 0)})
+                end += last - down
 
 
 def _takes(said: _Said, plan: dict) -> tuple[list, list]:
@@ -525,6 +551,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     except KeyError as exc:
         raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
     said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in [why, *plan["notes"]] if n))
+    _on_the_one(material, plan)
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}
