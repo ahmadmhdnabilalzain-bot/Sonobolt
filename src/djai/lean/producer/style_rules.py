@@ -296,7 +296,10 @@ def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
                 a, b = s["from"], s["to"]
                 if not _plays(t, a, b):
                     continue
-                bare = s["kind"] == "build" or not any(_plays(o, a, b) for o in own) or any(
+                # bare where the pad stands: no take of the song sounds under any of its clips there (a take left out for its
+                # old drums leaves a gap in a section that has others)
+                spans = [(max(x, a), min(y, b)) for x, y in map(_span, _plays(t, a, b))]
+                bare = s["kind"] == "build" or not any(_plays(o, x, y) for o in own for x, y in spans) or any(
                     _cut(o) >= forms.CARRIED_FROM and _plays(o, a, b) for o in own)            # a pad carries what was cut
                 if not (bare and _on_song_chords(t, score, material, a, b)):
                     out.append(f"track {t['name']!r} plays in {s['name']!r} ({_bars(a, b)}): new harmony only in the drops. A build, or a "

@@ -823,8 +823,63 @@ def _lay(made: Form, material, length: str, bpm: float) -> tuple:
         else:
             notes.append(f"only {share:.0%} of the song's singing stays: this form cannot hold this song (a style that asks "
                          f"{LINES_KEPT:.0%} refuses it); take another form, or lengthen a sung section yourself")
+    at, looped = 1, 0
+    for k, x in enumerate(sections):                                # no drop stands without something to lead it
+        if JOBS[x.job] == "drop":
+            takes[k], sections[k], looped = _led(song, x, takes[k], at, at + x.bars, looped)
+        at += x.bars
+    share = _share(song, takes)
     notes += dict.fromkeys(song.cut_anyway)
     return sections, song, takes, share, notes
+
+
+def _sung_hook(song: _Song):
+    """The singer's own hook as the checks read it (``tunes``' "sung", else "hook", of a voice part), or None."""
+    tunes = song.material.tunes
+    tune = tunes.get("sung") or tunes.get("hook")
+    return tune if tune is not None and getattr(tune, "part", "voice") in VOICE_PARTS else None
+
+
+SINGS = ("verses", "more", "hook-lines", "every-second")       # the section's singer sings lines, not a figure of chops
+
+
+def _leader(song: _Song, s: Section, takes: list[dict]) -> str:
+    """Who leads a drop, in words: the hook's recording in the "lead", the singer on their own hook (two bars of it, or half
+    of a shorter one), the singer singing lines, else a lead instrument where the section plays one; "" where nobody."""
+    if song.hook is not None and "lead" in s.plays and any(t["part"] not in VOICE_PARTS for t in takes):
+        return "the recorded hook"
+    voice = [t for t in takes if t["part"] in VOICE_PARTS]
+    if (tune := _sung_hook(song)) is not None:
+        need = min(2.0, tune.bars / 2)
+        if any(min(t["take"][1], w + tune.bars) - max(t["take"][0], w) >= need - 1e-6
+               for t in voice for w in (tune.where or [tune.from_])):
+            return "the singer's hook"
+    if voice and s.voice in SINGS:
+        return "the singer's lines"
+    return "a lead instrument on the tune" if "lead" in s.plays else ""
+
+
+def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, looped: int) -> tuple[list[dict], Section, int]:
+    """``(takes, section, loops given so far)``: a drop that only chops, or nothing of the song, would lead is given a
+    leader: the hook's recording where it is played; else a loop of the singer's hook, another piece of it each time; else
+    a lead instrument."""
+    if _leader(song, s, takes) in ("the recorded hook", "the singer's hook", "the singer's lines"):
+        return takes, s, looped
+    voice = [t for t in takes if t["part"] in VOICE_PARTS]
+    if song.hook is not None:
+        a, size = song.hook_at, song.hook.bars
+        part = "melody" if "melody" in song.material.parts else song.hook.part
+        takes = voice + [_take(part, a, a + min(size, last - at), at) for at in range(first, last, size)]
+    elif (tune := _sung_hook(song)) is not None:
+        length = max(1, math.ceil(min(2.0, tune.bars / 2)))
+        pieces = [w + off for off in range(0, max(int(tune.bars) - length, 0) + 1, length)
+                  for w in (tune.where or [tune.from_]) if w + off >= 1 and song.on_beat(w + off)]
+        if pieces:
+            a = pieces[looped % len(pieces)]
+            looped += 1
+            takes = [t for t in takes if t["part"] not in VOICE_PARTS]
+            takes += [_take("voice", a, a + length, at) for at in range(first, last - length + 1, 2)]
+    return _inside(takes, song.material.bars), replace(s, plays=tuple(dict.fromkeys([*s.plays, "lead"]))), looped
 
 
 def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:
@@ -855,6 +910,8 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
         out.append({"name": f"{s.job} {counts[s.job]}", "job": s.job, "kind": JOBS[s.job], "from": at, "to": at + s.bars,
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
                     "build": s.build, "build_kind": s.build_kind, "why": s.why, "takes": mine, "instead": changed})
+        if JOBS[s.job] == "drop":
+            out[-1]["leads"] = _leader(song, s, mine) or "a lead instrument on the tune"
         at += s.bars
     _carry(out)
     _differ(song, out)
@@ -906,6 +963,7 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0, style: str 
     for s in p["sections"]:
         head = f"bars {s['from']}-{s['to']} {s['name']} (kind {s['kind']}, energy {s['energy']:g}): {', '.join(s['plays'])}"
         head += f"; leaves {', '.join(s['leaves'])}" if s["leaves"] else ""
+        head += f"; led by {s['leads']}" if s.get("leads") else ""
         head += f"; build: {s['build']}" if s["build"] else ""
         head += f" (build_up kind \"{s['build_kind']}\", or another unlike the build before)" if s["build_kind"] else ""
         head += " (the takes below already cut the singer's line: leave the voice loop out of build_up)" if s["voice"] == "loop" else ""

@@ -86,6 +86,11 @@
 - A dirty stretch: a clean repeat first, then the same take on its own track under the lowest of 120, 180 or 250 Hz that
   reads clean, then the hook on a recorded instrument, last our pad and bass alone. From 180 Hz up the section plays our bass
   and a pad on the song's chords on those bars.
+- **Every drop names who leads it** (`leads`): the recorded hook, the singer's own hook, the singer's lines, or a lead
+  instrument. A drop that only chops is given the recording, or a two-bar loop of the sung hook.
+- Takes stay inside the song's bars; looped and chopped pieces start on a beat; a later chorus section takes lines not yet
+  sung before a form is stretched; a form under 70 % on a song is marked and never chosen (2 January, songs 66, 99, 100:
+  "short and contrasted" keeps 46, 33, 46 %, the other six 70 to 76 %, at 3:32 to 5:21 with the first drop at 86 to 92 s).
 - Every drop has its own build, of another kind than the one before. No section repeats an earlier one with nothing new.
 - The first drop comes 8 to 44 bars after the DJ intro and by 93 s (n = 7 releases; `forms.FIRST_DROP_READ`); the sung
   sections before it are shortened to fit, and those after it grow to keep the lines. The club check refuses past 60 bars.

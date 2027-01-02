@@ -928,6 +928,41 @@ def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch)
     assert listed.count("NOT FOR THIS SONG") == 1 and "THE FORMS" in forms.tool(None)
 
 
+def every_form():
+    from djai.lean.producer import styles
+
+    return [*forms.names(), *(f"{style}: {a.name}" for style in styles.names() for a in styles.style(style).arrangements)]
+
+
+def who_leads(kind: str):
+    """A made song whose hook is played, sung only (no played figure), or not read at all."""
+    material = song(played=kind == "played")
+    if kind == "sung":
+        material.tunes = {"hook": SimpleNamespace(part="voice", bars=4, where=[27, 75], from_=27)}
+        material.tunes["sung"] = material.tunes["hook"]
+    if kind == "none":
+        material.tunes = {}
+    return material
+
+
+@pytest.mark.parametrize("kind", ["played", "sung", "none"])
+def test_no_form_of_any_style_holds_a_drop_in_which_nothing_leads(kind):
+    """Song 66's tool-only remix had three drops with no lead and no hook: the checks take a lead instrument, the hook's
+    recording or the singer's own hook, and a chop of another bar is none of them."""
+    for name in every_form():
+        material = who_leads(kind)
+        plan = forms.plan(name, material, measure=False)
+        for s in plan["sections"]:
+            if s["kind"] != "drop":
+                continue
+            recorded = "lead" in s["plays"] and any(t["part"] == "melody" for t in s["takes"])
+            sung = kind == "sung" and any(t["part"] == "voice" and max(min(t["take"][1], w + 4) - max(t["take"][0], w) for w in (27, 75)) >= 2
+                                          for t in s["takes"])
+            lines = s["voice"] in ("verses", "more", "hook-lines", "every-second") and any(t["part"] == "voice" for t in s["takes"])
+            assert s["leads"] and (recorded or sung or lines or "lead" in s["plays"]), (name, s["name"], s["plays"], s["takes"])
+            assert ("recorded hook" in s["leads"]) == recorded and ("singer's hook" in s["leads"]) == (sung and not recorded), (name, s)
+
+
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
     """Timed words can run past a recording's last sample (the made song of the render tests does): the renderer refuses
     a take that does."""
