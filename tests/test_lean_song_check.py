@@ -311,6 +311,25 @@ def test_a_double_in_the_bar_before_music_left_out_is_still_found():
     assert set(plain.compare_kicks(_laid(file, late), record, None, **how).extra) == {22}
 
 
+# What a real second hit must be to be seen, measured (docs/handover/20270101-kick-check-fit.md): dB under the kick -> the ms after it at which it is caught.
+CAUGHT = {0: (20, 40, 80), -3: (20, 80), -6: (80,), -8: (80,), -10: (80,)}
+
+
+@pytest.mark.parametrize("db", list(CAUGHT))
+def test_what_the_check_catches_of_a_second_hit_by_its_level_and_its_delay(db):
+    source = _followed()
+    got = [ms for ms in (10, 20, 40, 80)
+           if 22 in plain.compare_kicks(_laid(source, 13 * BAR + ms / 1000, 10 ** (db / 20)), source, None, clock=_own_map(), **AS_PLAYED).extra]
+    assert tuple(got) == CAUGHT[db]
+
+
+@pytest.mark.parametrize("db", [3.0, 6.0])
+def test_a_kick_that_is_only_louder_is_a_remark_and_no_double(db):
+    source = _followed()
+    got = plain.compare_kicks(_laid(source, 13 * BAR, 10 ** (db / 20) - 1), source, None, clock=_own_map(), **AS_PLAYED)
+    assert not got.extra and [bar for bar, _ in got.stronger] == [22] and got.stronger[0][1] == pytest.approx(db, abs=1.0)
+
+
 def test_a_beat_that_was_skipped_is_named():
     walk = [(2.0 * k, 2.0 * k + (0.5 if k > 6 else 0.0), 2.0, 1.0) for k in range(12)]
     assert plain.odd_bars(walk) == [6] and plain.odd_bars([(a, 1.03 * b if k > 6 else b, n, like) for k, (a, b, n, like) in enumerate(walk[:6])]) == []

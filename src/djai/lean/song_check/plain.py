@@ -292,12 +292,15 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
               if not np.any((written > hit + 0.015 - TAIL_SLACK_S) & (written < hit + 0.15 + TAIL_SLACK_S))      # ours, written to lie in the tail's window
               and all(_tail(ours, theirs, p, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, p, hit, click_gain) > SECOND * stroke for p in places)
               and (clock is None or all(_begins_anew(ours, theirs, p, hit, gain, SECOND * want, faint) for p in places))]
-    stronger = []
-    for number, _, _, places, hit in rows if clock is not None else ():
-        for other in faint[(faint > hit + 0.05) & (faint <= hit + 0.15 + NEAR_S)]:          # the source's own hits in the tail's window
-            db = min(20 * np.log10(max(_peak(ours, p + other - hit), 1e-9) / max(gain * _peak(theirs, other), 1e-9)) for p in places)
+    stronger, said = [], set()                                                              # each hit of the source once
+    for number, _, want, places, hit in rows if clock is not None else ():
+        after = faint[(faint > hit + 0.05) & (faint <= hit + 0.15 + NEAR_S)]                # the source's own hits in the tail's window
+        for other in (hit, *after):                                                         # the kick itself first
+            db = min(20 * np.log10(max(_peak(ours, p + other - hit), 1e-9) / max(gain * (want if other == hit else _peak(theirs, other)), 1e-9)) for p in places)
             if db >= STRONGER_DB and _none_near(written, other):
-                stronger.append((number, round(float(db), 1)))
+                if not any(abs(other - x) <= NEAR_S for x in said):
+                    stronger.append((number, round(float(db), 1)))
+                    said.add(float(other))
                 break
     whole = [20 * np.log10(max(*(_peak(click_ours, p) for p in places), 1e-9) / max(want * click_gain, 1e-9)) > WEAK_DB
              for (_, want), (*_, places, _) in zip(strokes, rows, strict=True)]
@@ -408,9 +411,13 @@ def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: 
 
 
 def _begins_anew(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float, limit: float, theirs_rises: np.ndarray) -> bool:
-    """Does what stands over ``limit`` after a kick begin where the source has no hit within ``NEAR_S``? Else it is a hit of the source's own, louder."""
+    """Does what stands over ``limit`` after a kick begin where the source has no later hit within ``NEAR_S``? Over already where the window opens, it is the
+    kick itself, louder; beginning on a hit of the source that follows, it is that hit, louder. The kick's own rise is not "a hit there": a second hit 20 ms
+    after it is one."""
     over = np.flatnonzero(_over(ours, theirs, place, hit, gain) > limit)
-    return bool(len(over)) and _none_near(theirs_rises, hit + 0.015 + over[0] * HOP_S)
+    if not len(over) or over[0] == 0:
+        return False
+    return _none_near(theirs_rises[theirs_rises > hit + NEAR_S], hit + 0.015 + over[0] * HOP_S)
 
 
 def _moved(theirs: np.ndarray, ours: np.ndarray, at_s: float) -> bool:
