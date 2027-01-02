@@ -392,12 +392,6 @@ how = "loudness of each later drop less loudness of the first"
 ours = "the 0.3 dB of slack"
 source = "the lead's rule of 1 January 2027: the second drop may be fuller and wider, never quieter"
 
-# ------------------------------------------------------------------------------------------------ withdrawn: the desk does not judge these
-[[withdrawn]]
-id = "attack_loss"
-high = 1.0
-why = "the lead's 1 dB rule, withdrawn on 1 January 2027 for the attack on the finished mix; kept unchanged for checks.py, whose owner drops it"
-
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]
 what = "kick bodies of released remixes"

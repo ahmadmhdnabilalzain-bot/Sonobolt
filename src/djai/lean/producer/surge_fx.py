@@ -9,7 +9,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
-from scipy.signal import butter, fftconvolve, lfilter, resample_poly, sosfilt
+from scipy.ndimage import minimum_filter1d, uniform_filter1d
+from scipy.signal import butter, fftconvolve, istft, lfilter, resample_poly, sosfilt, stft
 
 from .sound_registry import Event
 
@@ -88,6 +89,28 @@ def narrow(x: np.ndarray, keep: float) -> np.ndarray:
     """``keep`` of the side signal: a stack of voices panned too far apart, drawn in."""
     mid, side = (x[:, 0] + x[:, 1]) / 2, np.float32(keep) * (x[:, 0] - x[:, 1]) / 2
     return np.stack([mid + side, mid - side], axis=1)
+
+
+def mono_safe(x: np.ndarray, rate: int, most_db: float = 1.0) -> np.ndarray:
+    """The side signal held down, third octave by third octave and from moment to moment, wherever a sum to mono would lose
+    more than ``most_db`` dB there. The middle is not touched."""
+    if len(x) < 2:
+        return x
+    mid, side = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
+    frame, step = 4096, 1024
+    pad = np.zeros(frame, np.float32)
+    f, _, m = stft(np.concatenate([pad, mid, pad]), rate, nperseg=frame, noverlap=frame - step)
+    _, _, s = stft(np.concatenate([pad, side, pad]), rate, nperseg=frame, noverlap=frame - step)
+    band = np.round(3 * np.log2(np.maximum(f, 40.0) / 50.0)).astype(int)
+    allowed = 10.0 ** (0.8 * most_db / 10.0) - 1.0          # side over middle, with a margin for the frames' overlap
+    for b in np.unique(band):
+        at = band == b
+        middle, sides = (np.abs(m[at]) ** 2).sum(axis=0), (np.abs(s[at]) ** 2).sum(axis=0)
+        gain = np.minimum(1.0, np.sqrt(allowed * middle / (sides + 1e-20)))
+        s[at] *= uniform_filter1d(minimum_filter1d(gain, 5), 3)
+    _, held = istft(s, rate, nperseg=frame, noverlap=frame - step)
+    held = held[frame:frame + len(x)].astype(np.float32)
+    return np.stack([mid + held, mid - held], axis=1)
 
 
 def chorus(x: np.ndarray, rate: int, amount: float, hz: float = 0.6, ms: float = 11.0, sweep_ms: float = 2.5,

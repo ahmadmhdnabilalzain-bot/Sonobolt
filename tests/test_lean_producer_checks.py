@@ -1488,3 +1488,50 @@ def test_two_builds_made_of_the_same_sounds_are_the_same_build_whatever_the_sing
         _lows_leave(first=25)(tracks)
     got = lines(score, ("builds",), edit=both)["builds"]
     assert got.state == "fault" and "is the same as" in got.text and got.bar == 25, got
+
+
+def _bass_held(under_db: float, stops_s: float = 0.0):
+    """An ``edit`` that puts a held 55 Hz bass ``under_db`` under the kick in the drops, cut off ``stops_s`` before every beat."""
+    def edit(tracks):
+        sos = butter(4, [36, 141], "bandpass", fs=RATE, output="sos")
+
+        def power(x):
+            return float(np.mean(sosfilt(sos, x.mean(axis=1)) ** 2))
+        n = len(tracks["bass"])
+        t = np.arange(n) / RATE
+        tone = np.sin(2 * np.pi * 55 * t)
+        beat = _bar_s(2) - _bar_s(1)
+        beat /= 4
+        tone[(t % beat) > beat - stops_s] = 0.0
+        held = np.zeros_like(tracks["bass"])
+        for a, b in ((9, 17), (21, 29), (29, 33), (33, 41), (41, 49)):
+            i, j = int(_bar_s(a) * RATE), int(_bar_s(b) * RATE)
+            held[i:j] = tone[i:j, None]
+        i, j = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
+        tracks["bass"] = held * float(np.sqrt(power(tracks["kick"][i:j]) / power(held[i:j]) * 10 ** (-under_db / 10)))
+    return edit
+
+
+def test_a_bass_that_is_loud_but_short_leaves_the_room_before_the_kick_empty():
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(2, stops_s=0.16))["low_runs"]
+    assert got.state == "fault" and "notes stop" in got.text and "ms before the kick" in got.text, got
+    assert "under the kick" not in got.text, got
+
+
+def test_a_bass_that_is_long_but_quiet_leaves_the_room_before_the_kick_empty():
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(16))["low_runs"]
+    assert got.state == "fault" and "dB under the kick" in got.text and "notes stop" not in got.text, got
+
+
+def test_a_held_bass_near_the_kick_fills_the_room():
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_held(3))["low_runs"]
+    assert got.state == "ok" and "before a kick" in got.text, got
+
+
+def test_a_section_the_score_gives_no_bass_is_not_held_to_the_kick():
+    """A bass tail ran into a hook the form leaves without bass, and was read 33 dB under its kick."""
+    score = _low_bass()
+    for section in score["sections"]:
+        section["why"] = "no bass: the form leaves it out here"
+    got = lines(score, ("low_runs",), edit=_bass_held(25))["low_runs"]
+    assert "under the kick" not in got.text and "notes stop" not in got.text, got

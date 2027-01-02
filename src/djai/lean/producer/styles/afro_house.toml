@@ -861,7 +861,7 @@ master = {lufs = -10.0}    # S27 measures the drop at -11.8 LUFS, no louder than
 # which kind a song gets (styles.propose_variant): each key that holds counts for the kind, each that does not against it.
 # All our judgement; "plucked" is not asked, as no reading of a song says it yet.
 [variants.arabic.when]
-maqam = true
+arabic = true              # by the words, the ears, the drums or a maqam (styles._arabic); not by a maqam alone
 sung_share = [0.45, 1.0]    # the long sung form needs a singer to carry it: a fast Arabic song with little singing does not get it
 tempo = [105, 120]          # what stretches to about 118
 

@@ -261,6 +261,11 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             continue                      # far over the drums is only a remark: nothing is moved for it
         elif kind in ("lead_over_drums", "leader_loudest") and p:
             who = f["leader"]
+            # a tune that leads under the drums: what covers it gives way, then it comes up (``lead_level``, above 500 Hz)
+            if who == "lead" and (kind == "lead_over_drums" or f["rival"] == "drums"):
+                if (answer := got.get("lead_answers", {}).get(f["where"])) and answer["moves"]:
+                    add(("lead", f["where"]), f, answer["say"], lambda s, a=answer: _apply_lead(s, a))
+                continue
             names = [n for n in p["tracks"] if roles[n] == who]
             if kind == "leader_loudest" and f["rival"] == "voice" and who == "lead":
                 names, db = [n for n in p["tracks"] if roles[n] == "voice"], -min(-f["off"] + 0.5, 4.0)
@@ -331,6 +336,19 @@ def _density_move(score: dict, faults: list, got: dict, add) -> None:
             _device(s, n, got["roles"][n], "clip").update(relative=True, ceiling_db=CLIP_FIRST, knee_db=2.0)
 
     add("density", tight[0], f"{' and '.join(names)}: peaks clipped {-CLIP_FIRST:g} dB (the limiter was over its cap)", change)
+
+
+def _apply_lead(score: dict, answer: dict) -> None:
+    from . import lead_level                        # read here: ``lead_level`` itself reads this module
+
+    score.update(lead_level.apply(score, answer))
+
+
+def _lead_answers(score: dict, rendered, material) -> dict:
+    """``lead_level``'s answer for every drop of a render, by the drop's name."""
+    from . import lead_level
+
+    return {a["drop"]: a for a in lead_level.for_render(score, rendered, material if hasattr(material, "facts") else None)}
 
 
 def _drop_span(score: dict, where: str) -> tuple | None:
@@ -599,6 +617,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     def look(s):
         rendered = render_it(s, material)
         got = standards.measure(s, rendered)
+        got["lead_answers"] = _lead_answers(s, rendered, material)
         return got, standards.judge(s, got), rendered
 
     score = copy.deepcopy(score)
@@ -708,6 +727,7 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
     cause = (f"the master holds it back: {held['said']}" if held.get("reached") is False and held.get("said")
              else "no move a score can make brought it up within the floors")
     remarks = [f"remark: {r['mark']} is {r['after']} (aimed {r['asked']}); {cause}" for r in rows if r["met"] == "remark"]
+    remarks += [f"remark: {a['say']}" for a in got["measured"].get("lead_answers", {}).values() if a["thin"]]
     unmet += ["not measured: the score has no drop" for _ in [0] if all(r["met"] is None for r in rows)]
     loudest = [p["lufs"] for p in got["measured"]["passages"] if p["kind"] == "drop"]
     if loudest:

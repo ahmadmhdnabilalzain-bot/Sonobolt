@@ -24,7 +24,7 @@ import soxr
 from scipy.signal import butter, find_peaks, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import kick_choice, passage, render_loud, standards
+from . import devices_room, kick_choice, passage, render_loud, standards
 
 RATE = 44100
 PASS, FAULT, MISSING, REMARK = "pass", "fault", "not measured", "remark"
@@ -37,6 +37,9 @@ KICK_HZ = kick_choice.LIMITS_HZ             # where released kicks lie (the one 
 OVER_BUILD_DB = 1.5                         # a drop stands this far over what leads to it
 BUILD_UNDER_DB = 3.0                        # ours: the four bars before a drop lie this far under it (released 3 to 17, mostly 4 to 7)
 BUILDS_APART_DB = 2.5                       # ours: the middle difference of a cell of the bars into two drops (version 11 reads 2.2 to 2.4)
+# The 100 ms before a kick under 120 Hz against the drops' own average (``devices_room``): in the seven released remixes never more than
+# this below; a remix of ours with its bass too quiet and too short read 11.9.
+ROOM_DB = 6.5
 ATTACK_DB = 5.0                             # what a finished file of ours keeps of a hit's rise (the standards row "attack")
 # The mix rows, each limit drawn so that at most 5 % of 242 released recordings fail it (loud_figures on each, 1 January 2027). Of the
 # 242, 62 (26 %) fail at least one of these rows: that is the false alarm of the mix side. Low limit, high limit, the figure.
@@ -392,6 +395,19 @@ def lead_share(drops: list, song: Song, stems: Path | None) -> Rule:
                 "from four releases split by a separator: a floor, not a target")
 
 
+def room_before_kick(song: Song, drops: list, ours: bool = False) -> Rule:
+    allowed = (f"in the drops the 100 ms before a kick, under 120 Hz, at most {ROOM_DB:g} dB under the drops' own average there (the seven released "
+               "remixes)")
+    try:
+        got = devices_room.before_kicks(song.x, [(song.span(d, e).start, song.span(d, e).stop) for d, e in drops], (song.kicks * RATE).astype(int))
+    except ValueError:
+        return Rule("room_before_kick", "-", allowed, MISSING, "no kick in a drop was found")
+    under = got["under_120"]
+    bad = under < -ROOM_DB - 0.05
+    return Rule("room_before_kick", f"{under:+.1f} dB", allowed, FAULT if bad and ours else REMARK if bad else PASS,
+                "the low end before the kick is empty: raise the bass or lengthen its notes (checks: low_runs says which)" if bad else "")
+
+
 def hit_rise(mono: np.ndarray, times: list, span: tuple[float, float], rate: int = RATE) -> float | None:
     """The middle rise of the hits of ``times`` (seconds) inside ``span``: the level of 10 ms from a hit over the 10 ms before it,
     the best place within 20 ms; 30 Hz high-passed mono. None without hits."""
@@ -429,7 +445,7 @@ def judge(x: np.ndarray, *, bpm: float | None = None, drop: float | list | None 
     low_ok, high_ok = loud[0]["low"] - 0.5, loud[0]["high"] + 0.5
     ceiling = standards.standard("true_peak")["high"]
     rules = [running_bass(song), drop_lows(song, drops), build(song, drops, ours), builds_differ(song, drops, ours), kick(song, drops, key),
-             lead_share(drops, song, stems), attack(song, drops, style), *(_held(name, mix) for name in CALIBRATED),
+             lead_share(drops, song, stems), attack(song, drops, style), room_before_kick(song, drops, ours), *(_held(name, mix) for name in CALIBRATED),
              Rule("loudness", f"{top:.1f} LUFS" if top is not None else "-", f"{loud[1]} (the loudest 8 bars)",
                   MISSING if top is None else PASS if low_ok <= top <= high_ok else FAULT if ours and top > high_ok else REMARK,
                   (f"a warning: under {loud[0]['low']:g} LUFS, aim at {loud[0]['aim']:g}" if top is not None and top < low_ok else "the standard's wish")
@@ -463,6 +479,10 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     out += [f"  {r.verdict.upper() if r.verdict == FAULT else r.verdict:12s} {r.name:14s} {r.value}  [allowed: {r.allowed}]" + (f"  {r.note}" if r.note else "") for r in rules]
     faults = [r.name for r in rules if r.verdict == FAULT]
     out.append(f"  {len(faults)} fault(s){': ' + ', '.join(faults) if faults else ''}; {sum(r.verdict == MISSING for r in rules)} not measured; taste: not judged")
+    if not found["drops_s"]:                                    # a sheet with three of the owner's points unread never reads as well
+        out.append("  drops not found: three points not read (the kick, the build-up, the two build-ups alike); give them with --drop")
+    elif len(found["drops_s"]) == 1:
+        out.append("  one drop found: the two build-ups are not compared")
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
@@ -482,7 +502,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")
     if a.json:
         a.json.write_text(json.dumps({**found, "rules": [asdict(r) for r in rules], "false_alarm": FALSE_ALARM, "limits": LIMITS, "taste": "not judged"}, indent=1))
-    return 1 if any(r.verdict == FAULT for r in rules) else 0
+    return 1 if any(r.verdict == FAULT for r in rules) else 0 if found["drops_s"] else 2          # 2: no fault, but not all read
 
 
 if __name__ == "__main__":
