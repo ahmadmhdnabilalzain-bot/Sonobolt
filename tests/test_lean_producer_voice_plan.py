@@ -74,7 +74,7 @@ def test_the_faults_of_a_plan_are_measured_on_the_rendered_voice():
     assert "strip" in voice_plan.fragments(m, plan)["tracks"][0]
     got = voice_plan.faults(m, plan, 124)
     assert got["takes"] >= 1 and got["clicks"] == 0 and got["words_cut"] == 0 and got["breaths_cut"] == 0
-    assert got["placed_ms"] is not None and got["placed_ms"] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
+    assert got["placed_ms"] is not None and got["placed_ms"][0] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
 
 
 def test_a_plan_under_seventy_percent_is_refused_with_a_sentence():
