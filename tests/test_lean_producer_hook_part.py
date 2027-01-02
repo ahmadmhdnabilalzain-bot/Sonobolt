@@ -74,6 +74,16 @@ def test_notes_not_surely_read_give_the_drop_to_the_singers_own_hook():
     assert "not surely read" in said[0][1] and said[0][2] == [track["name"]]
 
 
+def test_a_clean_return_of_the_singer_s_hook_comes_before_any_other_loop():
+    sung = tunes.Tune({"bars": 2, "from": 21, "where": [13, 21, 29], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    loops = [{"bar": 40, "bars": 1, "strength": 0.9, "clean_start": True, "clean_end": True}]
+    only_29 = lambda part, a, b: (a, b) if a in (29, 40) else None                # old drums under its first places
+    made = score()
+    said = hook_part.write(song(figure=None, tunes={"sung": sung}, loops=loops, clean_take=only_29), plan(("drop", 17, 21, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [29, 31], "at": 17}, {"take": [29, 31], "at": 19}]
+    assert "the singer's own hook" in said[0][1]
+
+
 def test_without_a_sung_hook_the_best_voice_loop_stands_and_without_that_a_sentence():
     loops = [{"bar": 30.25, "bars": 1, "strength": 0.9, "clean_start": True, "clean_end": True}]
     unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
