@@ -32,7 +32,12 @@ KINDS = {
     "tease": "short drum calls and answers that crowd up, with the start of the sung line if one is given",
     "widen_then_alone": "no beat: the music opens wide under a rising noise, then for the last bar closes narrow, loses its lows "
                         "and leaves the sung line alone in front",
+    "climb_shaker": "16 bars: a drum roll that doubles, a shaker in sixteenths climbing out of the beat, a snare roll for the "
+                    "last six and one silent beat",
+    "climb_hats": "16 bars: open hats off the beat then in eighths, claps that double and congas in sixteenths climbing while "
+                  "the kick steps back, and one silent beat",
 }
+LONG = ("climb_shaker", "climb_hats")        # made for 16 bars (the amapiano builder's two shapes)
 QUIET = ("widen_then_alone",)                # no running beat: one of a remix's two builds, beside one that drives
 NEEDS = {"riff": "tune", "loop": "voice", "held_word": "voice", "widen_then_alone": "voice", "chord_pulse": "chords", "swell": "chords"}
 LOOP_SPANS = {8: (2, 2, 1.5, 1.5), 16: (6, 4, 3, 2)}      # bars looped every 2, 1, 1/2, 1/4 bar
@@ -47,6 +52,8 @@ EFFECTS = {                                  # each body takes the first that it
     "held_word": ("reverse_voice", "growing_room", "sub_drop", "reverse_hit", "crash", "falling_sweep"),
     "tease": ("echo_throw", "sub_drop", "impact", "reverse_hit", "noise_riser", "crash"),
     "widen_then_alone": ("crash", "reverse_hit"),
+    "climb_shaker": ("echo_throw", "sub_drop", "crash", "falling_sweep"),
+    "climb_hats": ("echo_throw", "crash", "falling_sweep", "impact"),
 }
 LOWS = (120, 130, 140, 160, 180)             # the beat's high-pass in the "early" shape: out from the first bar, and a little further
 # how the low end goes. Seven released remixes read bar by bar, 18 drops: the bass is out before every one, 2 to 30 bars
@@ -171,7 +178,8 @@ class _Build:
         self.drop = start + bars
         from . import styles                                          # a style that has build rules asks a silent end
         self.silent = style in styles.names() and bool(styles.style(style).rules.get("build_bars"))
-        self.end = self.drop - 1                                          # the hole, or the bar of the voice alone
+        self.silent = self.silent or kind in LONG
+        self.end = self.drop - (0.25 if kind in LONG else 1)              # the hole, or the bar of the voice alone
         self.bars, self.effects, self.line, self.tune, self.chords = bars, effects, line, tune, chords
         self.voice_bar = line[0] if line else None
         self.tracks, self.fx, self.chops, self.bodies = [], [], {}, []
@@ -353,6 +361,44 @@ class _Build:
         self.body("riff", _newest("lead.pluck"), KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
                   moves={"lowpass": [[self.start, 350], [self.end, 14000, "slow"]], "level": [[self.start, -6], [self.end, 1]]})
 
+    # ---- the two 16 bar climbs: the top starts far under the beat and ends on it ----------------------------------------
+
+    def kit_sound(self, piece: str, otherwise: str) -> str:
+        return _first(f"kit.{ {'afro_house': 'afro'}.get(self.style, self.style) }_{piece}", otherwise)
+
+    def climb_shaker(self):
+        self.hand_drums()
+        b, d = self.start, self.drop
+        layer = self.track("shaker", self.kit_sound("shaker", "shaker.soft"), self.kind, "climbs out of the beat",
+                   {"pattern": "x" * 16, "from": b, "to": d}, role="hats", level=11,
+                   moves={"level": [[b, -18], [b + 4, -5, "fast"], [self.end, 0]]})
+        self.bodies.append(layer)                                      # it stops at the silent beat with the rest
+        self.effect("snare_roll", self.kind, "the last six bars", **{"from": d - 6, "to": self.end}, level=6)
+        self.effect("riser", self.kind, "noise climbing the whole way", **{"from": b, "to": self.end}, level=15)
+
+    def climb_hats(self):
+        if self.spans(self.start, self.drop):
+            self.chord_pulse()
+        b, d, e = self.start, self.drop, self.end
+        self.track("open hat", self.kit_sound("openhat", "hat.open"), self.kind, "off the beat, then eighths",
+                   {"pattern": "..x...x...x...x.", "from": b, "to": b + 4}, {"pattern": "x.x.x.x.x.x.x.x.", "from": b + 4, "to": d},
+                   role="hats", level=12, moves={"level": [[b, -16], [d - 4, -6, "fast"], [e, 3]]})
+        clap = self.backbeat(self.kit_sound("clap", "clap.tight"))
+        clap.pop("level")
+        self.track("claps", clap.pop("sound"), self.kind, "doubling",
+                   {"pattern": "....x.......x...", "from": b, "to": b + 4}, {"pattern": "x...x...x...x...", "from": b + 4, "to": d - 2},
+                   {"pattern": "x.x.x.x.x.x.x.x.", "from": d - 2, "to": d}, role="snare", level=3,
+                   moves={"level": [[b, -12], [e, -2, "fast"]]}, **clap)
+        self.track("congas", self.kit_sound("perc", "perc.conga_high"), self.kind, "in sixteenths",
+                   {"pattern": "x.xxx.xxx.xxx.xx", "from": b, "to": d}, role="percussion", level=10,
+                   moves={"level": [[b, -16], [d - 4, -5, "fast"], [e, 3]]})
+        self.bodies += self.tracks[-3:]                               # the three layers stop at the silent beat
+        for track in self.tracks:
+            if track["name"].endswith("beat kick"):
+                track["level"] -= 9
+        self.effect("riser", self.kind, "noise climbing the whole way", **{"from": b, "to": e}, level=14)
+        self.effect("reverse", self.kind, "swells into the silent beat", at=e, level=0)
+
     def line_beats(self) -> float:
         return float(min(max(round((self.line[1] - self.line[0]) * 4), 1), 8))
 
@@ -473,6 +519,8 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
     ``song_bars``: how many bars the song has: ``music_bar`` and the sung line are then held inside it."""
     if bars not in LENGTHS:
         raise ValueError(f"a build is 8 or 16 bars, not {bars}: a shorter lift is a fill or a transition (section_turns)")
+    if kind in LONG and bars != 16:
+        raise ValueError(f"the {kind} build is made for 16 bars")
     line = _line(voice_line, voice_bar)
     if song_bars:
         music_bar = max(1, min(music_bar, song_bars + 1 - bars)) if music_bar else music_bar
@@ -484,8 +532,8 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
         kind = QUIET[0]                                          # the second build of a remix: unlike a driving one
     if kind is None:
         able = [k for k in KINDS if (k not in NEEDS or have[NEEDS[k]]) and not (k == "snare" and style in GENTLE) and k not in seen
-                and k not in QUIET]
-        able = able or [k for k in KINDS if k not in NEEDS and k not in QUIET]
+                and k not in QUIET and (bars == 16 or k not in LONG)]
+        able = able or [k for k in KINDS if k not in NEEDS and k not in QUIET and k not in LONG]
         turn = seed % len(able)
         able = able[turn:] + able[:turn]
         kind = min(able, key=lambda k: len(seen & set(_effects(k, style, line, seen, seed))))

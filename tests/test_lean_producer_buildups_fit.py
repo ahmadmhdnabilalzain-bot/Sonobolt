@@ -349,3 +349,11 @@ def test_the_proposer_judges_in_the_remix_it_is_given_and_a_16_bar_build_has_roo
     offered, _, _ = fit.offers(a_song(), 33, 17, voice_line=[17, 19], style="house", remix=remix())
     assert (offered[0]["build"]["from"], offered[0]["build"]["drop_at"]) == (25, 41) and "fault" not in offered[0]
     assert all(any(t["name"] == "voice" for t in score["tracks"]) for score in seen)
+
+
+def test_the_16_bar_kinds_are_tried_where_a_longer_build_has_room():
+    def judge(built):
+        return (True, "fine") if built["kind"] in bu.LONG else (False, "too quiet")
+
+    offered, _ = fit.pick(any_build, judge, ["toms", "riff"], from_bars=(33,), wider=wider, long=bu.LONG)
+    assert offered[0]["build"]["kind"] in bu.LONG and "fault" not in offered[0] and offered[0]["build"]["from"] == 25

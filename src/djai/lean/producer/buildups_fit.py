@@ -24,12 +24,14 @@ _TAKES = ("old_drums", "old_drums_trace", "flam")      # what the song's own mus
 _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
 
 
-def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None, again=None, wider=None) -> tuple[list, list]:
+def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None, again=None, wider=None,
+         long: tuple = ()) -> tuple[list, list]:
     """``(offered, left out)``: a build for each bar of ``from_bars``, never none where one can be written. The first kind that
     ``judge`` passes and that differs from those before. ``build(kind, from_bar, not_like, **more)`` makes one;
     ``judge(built)`` gives ``(passes, what to say)``; ``again(built, said)`` may give another form of a refused one, judged
     in turn until it gives none. A kind refused under one drop is tried under the next only when nothing else passes there.
-    ``wider(from_bar)`` gives other ``(from_bar, more)`` to try the nearest kinds with. Where none passes, the one with the
+    ``wider(from_bar)`` gives other ``(from_bar, more)`` to try the nearest kinds with, after the ``long`` kinds where
+    ``more`` asks for 16 bars. Where none passes, the one with the
     fewest faults is offered, its ``"fault"`` named."""
     offered, left, refused = [], [], {}
     before = list(not_like or [])
@@ -67,7 +69,9 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
             found = next((one for kind in order if kind in refused and (one := attempt(kind, from_bar, {}))), None)
         if not found and wider:
             nearest = list(dict.fromkeys(t[2] for t in sorted(tried, key=lambda t: t[:2])))[:3] or order[:3]
-            found = next((one for at, more in wider(from_bar) for kind in nearest if (one := attempt(kind, at, more))), None)
+            found = next((one for at, more in wider(from_bar)
+                          for kind in [*([x for x in long if x not in before] if more.get("bars") == 16 else []), *nearest]
+                          if (one := attempt(kind, at, more))), None)
         if not found and tried:
             *_, built, said_ = min(tried, key=lambda t: t[:2])
             found = {"build": built, "said": f"NONE PASSED; this is the nearest, and this is wrong in it: {said_}",
@@ -306,10 +310,10 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         return longer + [(from_bar, {"seed": 1}), (from_bar, {"seed": 2})]
 
     needs = {"tune": tune, "voice": voice_line, "chords": buildups.chords_under(material.chords, music_bar, first, bars)}
-    able = [k for k in buildups.KINDS if k not in buildups.NEEDS or needs[buildups.NEEDS[k]]]
+    able = [k for k in buildups.KINDS if (k not in buildups.NEEDS or needs[buildups.NEEDS[k]]) and (bars == 16 or k not in buildups.LONG)]
     turn = int(music_bar) % len(able)                # where the trying starts differs from song to song, the same each time
     able = able[turn:] + able[:turn]
-    offered, left = pick(new, judge, able, (first, second) if second else (first,), not_like, again, wider)
+    offered, left = pick(new, judge, able, (first, second) if second else (first,), not_like, again, wider, buildups.LONG)
     for one in offered:                                  # each build is asked with its own song bars and chords
         built = one["build"]
         _, line = slots[built["drop_at"]]
