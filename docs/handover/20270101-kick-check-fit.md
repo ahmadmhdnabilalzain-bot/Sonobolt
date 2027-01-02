@@ -61,3 +61,12 @@ On 11 builds: not stretched (1833 kicks) under 1 ms except 61's one kick at 30 m
 ## What lay before 61's bar 21
 Ours: the made beat's pickup kick on step 14 of every fourth bar (`beat_layer._variation`), finished bars 12 and 20, 5 dB under the kick's peak. The
 lead: it stays, a written variation.
+
+## After #531: a rise is new only where the file stands over the recording
+
+A low rise of the finished file that the recording lacks was called a second hit even where the file stayed quieter than the
+recording there: nothing had been put on top of it. It is now called new only when the file's low end is somewhere over the
+recording's through the body of the hit (0.08 s; the recording counted 12 ms early or late). The sheet's reading only: a build
+reads as before. Measured on 14 built songs (numbers only): one line changes, one bar of one song is no longer named
+(the file stays 0.10 of a kick under the recording there); a hit that stands 0.41 of a kick over stays named.
+Tests: `tests/test_lean_song_check.py` (the quieter rise, which failed before; a second hit under a loud recording, still told).

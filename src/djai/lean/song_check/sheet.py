@@ -414,7 +414,7 @@ def _against_source(report: dict, path: str, grid: tempo_grid.TempoGrid) -> tupl
     how = f"the low end of the finished MP3 against the untouched song, from bar {INTRO_BARS + 1} on, at every low drum hit" + (" of its drums" if origin["drums"] else "")
     mono = [audio_io.load(p).mean(axis=1) if p else None for p in (origin["source"], origin["drums"])]
     how += ("; a kick is told only where it reads so both at the place the sound fits and at the place of the build's map, and a hit of the song moved by "
-            f"{1000 * plain.MOVED_S:.0f} ms or less is not told as new; a second hit 10 dB under the kick is not seen")
+            f"{1000 * plain.MOVED_S:.0f} ms or less is not told as new, nor is a rise under which the file stays quieter than the song; a second hit 10 dB under the kick is not seen")
     at, file = report.get("entry_source_s"), plain.decode(path, trimmed=True)
     found = _placed(report, file, mono, grid)
     how += "; the song's place in it as the build noted it" if at is not None else "; the build did not note the song's place in it, so it was looked for by its sound"

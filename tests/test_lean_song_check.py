@@ -312,6 +312,47 @@ def test_a_double_in_the_bar_before_music_left_out_is_still_found():
 
 
 # What a real second hit must be to be seen, measured (docs/handover/20270101-kick-check-fit.md): dB under the kick -> the ms after it at which it is caught.
+def _under_a_held_note(x, level: float = 0.8, dip: float | None = None):
+    """A low note held from start to end under the whole song, which makes no hit anywhere, and a stroke on every eighth. ``dip``: just before 1.15 s of bar 22 (13 from 0) the note falls
+    to this share and comes back all at once to 0.85 of itself, then eases back to the whole: a rise that the held note alone does not have."""
+    n = len(x)
+    gain = np.ones(n)
+    if dip is not None:
+        back = int((13 * BAR + 1.15) * RATE)
+        fall, ease, over = back - int(0.08 * RATE), back + int(0.25 * RATE), int(0.1 * RATE)
+        gain[fall:back] = np.linspace(1.0, dip, back - fall)
+        gain[back:ease] = 0.85
+        gain[ease:ease + over] = np.linspace(0.85, 1.0, over)
+    y = x.astype(np.float64) + 0.4 * level * gain * np.sin(2 * np.pi * 60 * np.arange(n) / RATE)
+    for at in np.arange(0.0, n / RATE - 0.25, 0.25):                                # a stroke on every eighth, so that one more is not a bar of its own
+        y = _struck(y, float(at)).astype(np.float64)
+    return y
+
+
+def _struck(x, at_s: float):
+    """A stroke at ``at_s``: 5 ms of 3 kHz, where a drum is heard to be hit."""
+    at, n = int(at_s * RATE), int(0.005 * RATE)
+    y = x.astype(np.float64).copy()
+    y[at:at + n] += 0.2 * np.sin(2 * np.pi * 3000 * np.arange(n) / RATE)
+    return y.astype(np.float32)
+
+
+def test_a_rise_under_which_the_file_stays_quieter_than_the_record_is_not_new():
+    """A loud record with no hit at a place and a quieter file that rises there: nothing was put on top of the record."""
+    record = _under_a_held_note(_followed()).astype(np.float32)
+    file = _struck(_under_a_held_note(_followed(), dip=0.05), 13 * BAR + 1.15)
+    assert 22 in plain.compare_kicks(file, record, None, **AS_PLAYED).extra          # as the build's own reading has it, unchanged
+    for clock in (_own_map(), []):
+        assert not plain.compare_kicks(file, record, None, clock=clock, **AS_PLAYED).extra, clock[:2]
+
+
+def test_a_second_hit_under_a_loud_record_is_still_new():
+    record = _under_a_held_note(_followed()).astype(np.float32)
+    file = _struck(_laid(record, 13 * BAR + 1.15), 13 * BAR + 1.15)
+    for clock in (None, _own_map(), []):
+        assert plain.compare_kicks(file, record, None, clock=clock, **AS_PLAYED).extra == (22,), clock and clock[:2]
+
+
 CAUGHT = {0: (20, 40, 80), -3: (20, 40, 80), -6: (20, 80), -8: (80,), -10: (80,)}
 
 

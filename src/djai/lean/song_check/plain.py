@@ -254,7 +254,8 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     A kick is looked for where the file rises as the source does (``_attack``). Anything before the kick that the source has not, a soft hit or a tail of the
     laid beat, can draw that fit up to 30 ms early, and the kick's own body or the source's next note then reads as a second hit. With ``clock`` (the build's
     ``source_map``; [] where there is none) every kick is read at the fitted place AND at the place the map gives (``map_place``), which needs no fit, and a
-    loss or a second hit counts only when it shows at both. A rise of the file is then also not new when it is a source's hit moved (``MOVED_S``), and what
+    loss or a second hit counts only when it shows at both. A rise of the file is then also not new when it is a source's hit moved (``MOVED_S``) or when
+    the file stays under the source there (``_stands_over``), and what
     stands over the source after a kick is a second hit only when it begins where the source has no hit: else it is a hit of the source, louder
     (``stronger``). None reads at the fit alone, as the build's own callers do.
 
@@ -268,7 +269,7 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     faint_strokes, _ = rises(click_theirs, GHOST)
     risen = rises(ours, GHOST)[0] if clock is not None else None
     written = np.asarray(made or [], float)
-    rows, extra, blind = [], [], []
+    rows, new, blind = [], [], []
     walk = follow(picture(file), picture(source), entry_s, bar_s, their_bar_s, about_s, placed)
     for k, (here, there, long, like) in enumerate(walk):
         number, stretch = intro_bars + 1 + k, bar_s / long
@@ -284,8 +285,9 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
             stroke = struck[np.abs(struck - hit) <= NEAR_S]                          # without one the low end only moved
             if _none_near(faint, there + (hit - here) / stretch) and any(_none_near(faint_strokes, there + (at - here) / stretch) for at in stroke):
                 if (risen is None or not _moved(faint, there + (risen - here) / stretch, there + (hit - here) / stretch)) and _none_near(written, there + (hit - here) / stretch):
-                    extra.append(number)
+                    new.append((number, hit, there + (hit - here) / stretch))
     gain = float(np.median([g / max(w, 1e-9) for _, g, w, *_ in rows])) if rows else 1.0
+    extra = [number for number, hit, at in new if clock is None or _stands_over(ours, theirs, hit, at, gain)]
     lost = [(number, 20 * np.log10(max(*(_peak(ours, p) for p in places), 1e-9) / max(want * gain, 1e-9))) for number, _, want, places, _ in rows]
     strokes = [(_peak(click_ours, places[0]), _peak(click_theirs, hit)) for *_, places, hit in rows]
     click_gain = float(np.median([g / max(w, 1e-9) for g, w in strokes])) if rows else 1.0
@@ -409,6 +411,17 @@ def _over(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: 
 def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float) -> float:
     """The most a band stands over the source's in the 150 ms after a kick."""
     return float(_over(ours, theirs, place, hit, gain).max())
+
+
+def _stands_over(ours: np.ndarray, theirs: np.ndarray, place: float, at_s: float, gain: float) -> bool:
+    """Is the file's low end anywhere over the source's through the body of a hit (0.08 s, as ``_peak``) that rises at ``place``, ``at_s`` in the source,
+    which counts ``TAIL_SLACK_S`` early or late? A rise that stays under the source puts nothing on top of it."""
+    slack, end = int(round(TAIL_SLACK_S / HOP_S)), int(0.08 / HOP_S)
+    i, j = int(place / HOP_S), int(at_s / HOP_S)
+    if j < slack or i + end > len(ours) or j + end + slack >= len(theirs):
+        return True
+    cover = np.lib.stride_tricks.sliding_window_view(theirs[j - slack:j + end + slack], 2 * slack + 1).max(axis=1)
+    return bool(np.any(ours[i:i + end] / max(gain, 1e-9) > cover))
 
 
 def _doubled(ours: np.ndarray, theirs: np.ndarray, places: tuple, hit: float, gain: float, want: float, theirs_rises: np.ndarray | None) -> bool:
