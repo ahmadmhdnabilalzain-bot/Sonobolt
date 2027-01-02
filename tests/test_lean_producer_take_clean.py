@@ -84,15 +84,16 @@ def test_a_place_with_other_notes_is_no_repeat_however_clean():
     assert take_clean.clean_take(song({1, 2}, other_notes={5, 6, 9, 10}, lyrics=lines), "voice", 1, 3) is None
 
 
-def test_a_take_too_short_for_the_checks_reading_is_laid_end_to_end_until_it_reads():
-    sparse = drums(4)
-    for k in range(16):
-        if k % 4:                                            # one hit a bar, as where only a snare lies above the kick
-            sparse[k * BAR // 4:(k + 1) * BAR // 4] = 0.0
-    material = song(set())
-    material.take = lambda part, a, b, bpm, stretch=1, pitch=0: np.stack(
-        [x := (sparse if part == "drums" else tone(4) + 0.5 * sparse)[int((a - 1) * BAR):int((b - 1) * BAR)], x], 1)
-    assert take_clean.take_drums(material, "voice", 2, 3)["state"] == "fault"
+def test_a_take_with_too_few_hits_for_the_checks_reading_is_judged_by_its_share(monkeypatch):
+    from djai.lean.producer import checks
+
+    seen = []
+    monkeypatch.setattr(checks, "old_heard", lambda x, d, mix, **k: seen.append(len(x)))
+    dirty = song({2}, bars=16)                                   # only bar 2 holds the drums: 4 hits, too few to be told
+    got = take_clean.judge(dirty, "voice", 2, 3)
+    assert got["state"] == "fault" and got["hits_per_bar"] >= 3 and got["worst_db"] is None
+    assert take_clean.judge(dirty, "voice", 3, 4)["state"] == "ok"
+    assert seen == []                                            # no copies of the take and no neighbours are read for it
 
 
 def test_the_check_is_given_the_take_as_its_track_plays_it(monkeypatch):
@@ -163,3 +164,26 @@ def test_of_two_clean_places_the_one_where_the_drums_are_furthest_under_is_taken
     monkeypatch.setattr(take_clean, "take_drums", lambda m, part, a, b, highpass=None:
                         {"state": "fault" if a < 5 else "ok", "share": 0.0, "worst_db": worst[int(a)]})
     assert take_clean.clean_take(song(set(), lyrics=lines), "voice", 1, 3) == (9, 11)
+
+
+def refused(fault_unless):
+    """A reading that refuses a take unless ``fault_unless(a, highpass)``."""
+    return lambda m, part, a, b, highpass=None: {"state": "ok" if fault_unless(a, highpass or 0) else "fault", "worst_db": -30.0}
+
+
+def test_a_voice_take_that_fails_is_cleaned_then_another_return_is_taken_then_it_is_left_out(monkeypatch):
+    material = song(set(), lyrics={"lines": [{"places": [[1, 3], [5, 7]]}]})
+    said = lambda: take_clean.voice_take(material, 1, 3)
+    monkeypatch.setattr(take_clean, "take_drums", refused(lambda a, hz: True))
+    assert (said()["take"], said()["highpass"]) == ((1, 3), None)
+    monkeypatch.setattr(take_clean, "take_drums", refused(lambda a, hz: hz >= 180))          # clean once its lows are off
+    assert (said()["take"], said()["highpass"]) == ((1, 3), 180)
+    monkeypatch.setattr(take_clean, "take_drums", refused(lambda a, hz: a == 5))             # the same line, sung again
+    assert (said()["take"], said()["highpass"]) == ((5, 7), None) and "bars 5-7" in said()["why"]
+    monkeypatch.setattr(take_clean, "take_drums", refused(lambda a, hz: False))
+    assert said()["take"] is None and "leave the line out" in said()["why"]
+
+
+def test_a_voice_take_that_only_draws_a_remark_is_kept(monkeypatch):
+    monkeypatch.setattr(take_clean, "take_drums", lambda *a, **k: {"state": "unsure", "worst_db": -12.0})
+    assert take_clean.voice_take(song(set()), 1, 3)["take"] == (1, 3)
