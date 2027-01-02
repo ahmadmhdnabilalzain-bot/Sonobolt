@@ -353,6 +353,56 @@ def test_a_second_hit_under_a_loud_record_is_still_new():
         assert plain.compare_kicks(file, record, None, clock=clock, **AS_PLAYED).extra == (22,), clock and clock[:2]
 
 
+def _hum(x, at_s: float, level: float = 0.8, seconds: float = 0.5):
+    """A low note of ``level`` kicks that starts at once at ``at_s`` and holds: a rise with a stroke, and no peak as a kick has one."""
+    y, at, n = x.astype(np.float64).copy(), int(at_s * RATE), int(seconds * RATE)
+    gain = np.minimum(1.0, np.minimum(np.arange(n) / (0.004 * RATE), np.arange(n)[::-1] / (0.05 * RATE)))
+    y[at:at + n] += 0.4 * level * gain * np.sin(2 * np.pi * 60 * np.arange(n) / RATE)
+    return y.astype(np.float32)
+
+
+def test_a_low_hum_that_starts_where_the_record_has_nothing_is_no_new_hit():
+    record = _under_a_held_note(_followed(), level=0.0).astype(np.float32)          # a stroke on every eighth, no note
+    file = _struck(_hum(record, 13 * BAR + 1.15), 13 * BAR + 1.15)
+    assert 22 in plain.compare_kicks(file, record, None, **AS_PLAYED).extra          # as the build's own reading has it, unchanged
+    assert not plain.compare_kicks(file, record, None, clock=_own_map(), **AS_PLAYED).extra
+
+
+def test_a_quiet_second_kick_where_the_record_has_nothing_is_still_new():
+    record = _under_a_held_note(_followed(), level=0.0).astype(np.float32)
+    file = _struck(_laid(record, 13 * BAR + 1.15, 10 ** (-5 / 20)), 13 * BAR + 1.15)
+    for clock in (None, _own_map()):
+        assert plain.compare_kicks(file, record, None, clock=clock, **AS_PLAYED).extra == (22,), clock and clock[:2]
+
+
+def _curves(louder=1.0, frm=0.02, bump=0.0, at=0.06):
+    """Level curves around a kick of the song at 1 s, and the file's: ``louder`` from ``frm`` s after it on, with a ``bump`` of that share of it ``at`` s after."""
+    t = np.arange(int(2 / plain.HOP_S)) * plain.HOP_S - 1.0
+    theirs = 0.02 + np.where(t < 0.03, np.clip((t + 0.01) / 0.04, 0, 1), np.exp(-(t - 0.03) / 0.08))
+    ours = theirs * np.where(t < frm, 1.0, louder) + bump * np.exp(-((t - at) / 0.012) ** 2)
+    return ours, theirs
+
+
+def _told(near, wide):
+    return plain._doubled((*near, 1.0), (*wide, 1.0, *near), (1.0,), 1.0, np.array([1.0]))
+
+
+def test_a_second_hit_after_a_kick_is_told_by_the_mapped_reading():
+    assert _told(_curves(bump=0.35), _curves(bump=0.35))
+    assert _told(_curves(louder=1.1, frm=-0.5, bump=0.35), _curves(louder=1.1, frm=-0.5, bump=0.35))
+
+
+def test_two_low_notes_that_beat_are_no_second_hit():
+    """Their phases moved by a stretch, they stand over the record for a few ms at a time, and over 50 ms they do not."""
+    assert not _told(_curves(bump=0.35), _curves())
+
+
+def test_a_kick_that_begins_louder_may_have_a_tail_as_much_louder():
+    louder = _curves(louder=1.2, frm=-0.5, bump=0.1)                        # over 0.14 of a kick as it stands, under it against its own level
+    assert not _told(louder, louder)
+    assert _told(_curves(louder=1.45), _curves(louder=1.45))                # begins like the record and is louder later: a second hit inside the kick
+
+
 CAUGHT = {0: (20, 40, 80), -3: (20, 40, 80), -6: (20, 80), -8: (80,), -10: (80,)}
 
 

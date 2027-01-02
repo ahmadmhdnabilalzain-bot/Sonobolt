@@ -22,7 +22,7 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d, maximum_filter1d
-from scipy.signal import butter, sosfiltfilt, stft
+from scipy.signal import butter, sosfilt, sosfiltfilt, stft
 
 from .. import audio_io, bar_check
 from ..groove_types import BEATS
@@ -47,6 +47,7 @@ SECOND, TAIL_SLACK_S = 0.2, 0.012              # a second hit right after a kick
 #                                                in the low end and in the stroke. The low end alone also changes when kick and bass are stretched apart
 GHOST, NEAR_S, EDGE_S = 0.15, 0.025, 0.04    # a hit is extra when the source has not even a faint one this near
 SECOND_MAPPED = 0.14               # the low end's limit where a kick is read with a map, which then asks for an onset the source lacks; the click's stays SECOND
+LOW_MAPPED_S = 0.05                # ... and its size is read over this long a window, so that two low notes that beat are not read as a hit
 STRONGER_DB = 2.5                  # a hit of the source that ours has this much louder is remarked with its level; it is no second hit
 MOVED_S = 0.030                    # a source's hit this near, which the file has nowhere else, is that hit moved, not a new one: the reach of ``_attack``
 FRAME_S = 0.01
@@ -86,6 +87,13 @@ def level(mono: np.ndarray, band: tuple[float, float] = LOW_HZ, size_s: float = 
     """Level of one band, the low end if none is named, ``ENV_RATE`` a second."""
     size, hop = int(size_s * RATE), RATE // ENV_RATE
     total = np.concatenate(([0.0], np.cumsum(np.pad(sosfiltfilt(butter(4, band, "bandpass", fs=RATE, output="sos"), mono), size // 2) ** 2)))
+    return np.sqrt(np.maximum(total[size:] - total[:-size], 0)[::hop] / size)
+
+
+def level_so_far(mono: np.ndarray, size_s: float = 0.015) -> np.ndarray:
+    """``level`` of the low end read one way only, each step from what came up to it: a hit that follows cannot be heard in the beginning of the one before."""
+    size, hop = int(size_s * RATE), RATE // ENV_RATE
+    total = np.concatenate(([0.0], np.cumsum(np.pad(sosfilt(butter(4, LOW_HZ, "bandpass", fs=RATE, output="sos"), mono), (size, 0)) ** 2)))
     return np.sqrt(np.maximum(total[size:] - total[:-size], 0)[::hop] / size)
 
 
@@ -255,7 +263,7 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     laid beat, can draw that fit up to 30 ms early, and the kick's own body or the source's next note then reads as a second hit. With ``clock`` (the build's
     ``source_map``; [] where there is none) every kick is read at the fitted place AND at the place the map gives (``map_place``), which needs no fit, and a
     loss or a second hit counts only when it shows at both. A rise of the file is then also not new when it is a source's hit moved (``MOVED_S``) or when
-    the file stays under the source there (``_stands_over``), and what
+    the file has no kick of its own over the source there (``_a_kick_of_its_own``), and what
     stands over the source after a kick is a second hit only when it begins where the source has no hit: else it is a hit of the source, louder
     (``stronger``). None reads at the fit alone, as the build's own callers do.
 
@@ -287,14 +295,21 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
                 if (risen is None or not _moved(faint, there + (risen - here) / stretch, there + (hit - here) / stretch)) and _none_near(written, there + (hit - here) / stretch):
                     new.append((number, hit, there + (hit - here) / stretch))
     gain = float(np.median([g / max(w, 1e-9) for _, g, w, *_ in rows])) if rows else 1.0
-    extra = [number for number, hit, at in new if clock is None or _stands_over(ours, theirs, hit, at, gain)]
+    usual = float(np.median([want for _, _, want, _, _ in rows])) if rows else 0.0            # a kick of this song
+    length = _kick_length(theirs, [h for *_, h in rows])
+    extra = [number for number, hit, at in new if clock is None or _a_kick_of_its_own(ours, theirs, hit, at, gain, usual, length)]
     lost = [(number, 20 * np.log10(max(*(_peak(ours, p) for p in places), 1e-9) / max(want * gain, 1e-9))) for number, _, want, places, _ in rows]
+    wide = None                                                                             # the low end over the longer window, for the map's reading
+    if clock is not None:
+        long_ours, long_theirs = (level(x, size_s=LOW_MAPPED_S) for x in (file, source))
+        wide = (long_ours, long_theirs, float(np.median([_peak(long_ours, p[0]) / max(_peak(long_theirs, h), 1e-9) for *_, p, h in rows])) if rows else 1.0,
+                level_so_far(file), level_so_far(source))
     strokes = [(_peak(click_ours, places[0]), _peak(click_theirs, hit)) for *_, places, hit in rows]
     click_gain = float(np.median([g / max(w, 1e-9) for g, w in strokes])) if rows else 1.0
     extra += [number for (number, _, want, places, hit), (_, stroke) in zip(rows, strokes, strict=True)
               if not np.any((written > hit + 0.015 - TAIL_SLACK_S) & (written < hit + 0.15 + TAIL_SLACK_S))      # ours, written to lie in the tail's window
               and all(_tail(click_ours, click_theirs, p, hit, click_gain) > SECOND * stroke for p in places)
-              and _doubled(ours, theirs, places, hit, gain, want, faint if clock is not None else None)]
+              and _doubled((ours, theirs, gain), wide, places, hit, faint if clock is not None else None)]
     stronger, said = [], set()                                                              # each hit of the source once
     for number, _, want, places, hit in rows if clock is not None else ():
         after = faint[(faint > hit + 0.05) & (faint <= hit + 0.15 + NEAR_S)]                # the source's own hits in the tail's window
@@ -413,35 +428,70 @@ def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: 
     return float(_over(ours, theirs, place, hit, gain).max())
 
 
-def _stands_over(ours: np.ndarray, theirs: np.ndarray, place: float, at_s: float, gain: float) -> bool:
-    """Is the file's low end anywhere over the source's through the body of a hit (0.08 s, as ``_peak``) that rises at ``place``, ``at_s`` in the source,
-    which counts ``TAIL_SLACK_S`` early or late? A rise that stays under the source puts nothing on top of it."""
-    slack, end = int(round(TAIL_SLACK_S / HOP_S)), int(0.08 / HOP_S)
-    i, j = int(place / HOP_S), int(at_s / HOP_S)
-    if j < slack or i + end > len(ours) or j + end + slack >= len(theirs):
+def _kick_length(theirs: np.ndarray, hits: list) -> float:
+    """How long after its loudest the low end of this song's kicks is down to half: nine in ten of them, between 0.05 and 0.15 s."""
+    half = []
+    for hit in hits:
+        a = max(0, int((hit - 0.02) / HOP_S))
+        body = theirs[a:a + int(0.08 / HOP_S)]
+        if len(body):
+            top = a + int(np.argmax(body))
+            under = np.flatnonzero(theirs[top:top + int(0.15 / HOP_S)] < theirs[top] / 2)
+            half.append(under[0] * HOP_S if len(under) else 0.15)
+    return float(np.clip(np.percentile(half, 90), 0.05, 0.15)) if half else 0.15
+
+
+def _a_kick_of_its_own(ours: np.ndarray, theirs: np.ndarray, place: float, at_s: float, gain: float, usual: float, length: float) -> bool:
+    """Does the file have, over the source's low end where it rises at ``place`` (``at_s`` in the source, which counts ``TAIL_SLACK_S`` early or late), a peak
+    as a kick has one: ``SECOND_MAPPED`` of a usual kick of the song high, and down to half of itself within the ``length`` its kicks take? What stays
+    under the source, a small swell of a quiet low end, and a low note that holds are no hit put on top of it."""
+    slack, lead, body = (int(round(s / HOP_S)) for s in (TAIL_SLACK_S, 0.01, 0.08))
+    n = lead + body + int(0.15 / HOP_S)
+    i, j = int(place / HOP_S) - lead, int(at_s / HOP_S) - lead
+    if i < 0 or j < slack or i + n > len(ours) or j + n + slack >= len(theirs):
         return True
-    cover = np.lib.stride_tricks.sliding_window_view(theirs[j - slack:j + end + slack], 2 * slack + 1).max(axis=1)
-    return bool(np.any(ours[i:i + end] / max(gain, 1e-9) > cover))
+    cover = np.lib.stride_tricks.sliding_window_view(theirs[j - slack:j + n + slack], 2 * slack + 1).max(axis=1)[:n]
+    over = ours[i:i + n] / max(gain, 1e-9) - cover
+    top = int(np.argmax(over[:lead + body]))
+    return bool(over[top] > SECOND_MAPPED * usual and np.any(over[top:top + int(length / HOP_S)] < over[top] / 2))
 
 
-def _doubled(ours: np.ndarray, theirs: np.ndarray, places: tuple, hit: float, gain: float, want: float, theirs_rises: np.ndarray | None) -> bool:
-    """The low end's half of a second hit. With ``theirs_rises`` (the map's reading) it must begin anew, and what stays under ``SECOND`` counts down to
-    ``SECOND_MAPPED``; a kick over ``SECOND`` is judged at ``SECOND``, as before, so the lower limit only adds."""
-    least = min(_tail(ours, theirs, p, hit, gain) for p in places)
-    if theirs_rises is None:
-        return least > SECOND * want
-    limit = (SECOND if least > SECOND * want else SECOND_MAPPED) * want
-    return least > limit and all(_begins_anew(ours, theirs, p, hit, gain, limit, theirs_rises) for p in places)
+def _doubled(near: tuple, wide: tuple | None, places: tuple, hit: float, rises: np.ndarray | None) -> bool:
+    """The low end's half of a second hit. ``near``: the file's level, the source's, and the file's over the source's on the whole. Without ``rises`` (the
+    build's own reading) what stands over the source after the kick must be ``SECOND`` of it. With the source's rises (the map's reading) it must begin
+    where the source has no later hit and be ``SECOND_MAPPED`` of the kick over ``LOW_MAPPED_S`` (``wide``); a kick that is louder from its first
+    milliseconds has its tail that much louder, and so has every later hit of the source in the window."""
+    ours, theirs, gain = near
+    want = _peak(theirs, hit)
+    if rises is None:
+        return min(_tail(ours, theirs, p, hit, gain) for p in places) > SECOND * want
+    long_ours, long_theirs, long_gain, *begun = wide
+    later = rises[rises > hit + NEAR_S]
+    long_want = _peak(long_theirs, hit)
+    # levelled only by what both places read: on the steep side of a hit a few ms between them double one of the two
+    louder = min(_louder(begun, gain, p, hit) for p in places)
+    for place in places:
+        over = np.flatnonzero(_over(ours, theirs, place, hit, gain * louder) > SECOND_MAPPED * want)
+        # over already where the window opens, it is the kick itself, louder; beginning on a later hit of the source, it is that hit
+        if not len(over) or over[0] == 0 or not _none_near(later, hit + 0.015 + over[0] * HOP_S):
+            return False
+        size = _over(long_ours, long_theirs, place, hit, long_gain * louder)
+        for other in later[later - hit < 0.15 + NEAR_S]:
+            mine = min(_louder(begun, gain, p + other - hit, other) for p in places)
+            if mine > louder:
+                since = max(0, int((other - NEAR_S - hit - 0.015) / HOP_S))
+                again = _over(long_ours, long_theirs, place, hit, long_gain * mine)
+                size[since:] = np.minimum(size[since:], again[since:])
+        if size.max() <= SECOND_MAPPED * long_want:
+            return False
+    return True
 
 
-def _begins_anew(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float, limit: float, theirs_rises: np.ndarray) -> bool:
-    """Does what stands over ``limit`` after a kick begin where the source has no later hit within ``NEAR_S``? Over already where the window opens, it is the
-    kick itself, louder; beginning on a hit of the source that follows, it is that hit, louder. The kick's own rise is not "a hit there": a second hit 20 ms
-    after it is one."""
-    over = np.flatnonzero(_over(ours, theirs, place, hit, gain) > limit)
-    if not len(over) or over[0] == 0:
-        return False
-    return _none_near(theirs_rises[theirs_rises > hit + NEAR_S], hit + 0.015 + over[0] * HOP_S)
+def _louder(begun: list, gain: float, place: float, hit: float) -> float:
+    """How much louder the file's hit at ``place`` begins than the source's ``hit``, against the whole, never under 1. ``begun``: both read by
+    ``level_so_far``, to 18 ms after the hit: over the whole hit a second one inside it would count as loudness."""
+    ours, theirs = (float(env[max(0, int((at - 0.02) / HOP_S)):max(1, int((at + 0.018) / HOP_S))].max(initial=0.0)) for env, at in zip(begun, (place, hit), strict=True))
+    return max(ours / max(gain * theirs, 1e-9), 1.0)
 
 
 def _moved(theirs: np.ndarray, ours: np.ndarray, at_s: float) -> bool:
