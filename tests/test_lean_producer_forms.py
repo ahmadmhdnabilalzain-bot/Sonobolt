@@ -1285,6 +1285,44 @@ def test_a_chop_may_start_where_a_word_starts_and_end_where_its_vowel_falls(monk
     assert not dropped_takes(forms.plan(HELD, inside, measure=False))
 
 
+def old_drummed(voice_take, lines=34):
+    """A song whose singer's take of one verse holds old drums; ``voice_take``: what the material gives instead of it."""
+    first = next((t["take"][0], t["take"][1]) for x in forms.plan(HELD, song(lines=lines, bars=140), measure=False)["sections"]
+                 for t in x["takes"] if t["part"] == "voice" and x["kind"] == "verse" and t["take"][1] - t["take"][0] >= 4)
+    material = song(lines=lines, bars=140)
+    material.take_drums = lambda part, a, b, highpass=None: {"state": "fault" if part == "voice" and not highpass and abs(a - first[0]) < 0.5
+                                                             else "ok", "share": 0.2}
+    material.clean_take = lambda part, a, b, highpass=None: (a, b)
+    material.voice_take = voice_take
+    return material, first
+
+
+def voice_takes(plan):
+    return [(tuple(t["take"]), t.get("highpass")) for s in plan["sections"] for t in s["takes"] if t["part"] == "voice"]
+
+
+def test_a_take_of_the_singer_that_holds_old_drums_is_high_passed_moved_or_left_out(monkeypatch):
+    """Song 66 in club: the take at bar 41 was only reported, and the check refused the remix for it."""
+    material, (a, b) = old_drummed(lambda x, y: {"take": (x, y), "highpass": 180, "why": "not heard through it"})
+    assert ((a, b), 180) in voice_takes(forms.plan(HELD, material))
+    material, (a, b) = old_drummed(lambda x, y: {"take": (x + 48, y + 48), "highpass": None, "why": "the same line sung again"})
+    takes = voice_takes(forms.plan(HELD, material))
+    assert ((a + 48, b + 48), None) in takes and ((a, b), None) not in takes
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.3)                   # room to lose a verse's line
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    plan = forms.plan(HELD, material)
+    assert ((a, b), None) not in voice_takes(plan) and plan["kept"] >= forms.LINES_KEPT, plan["kept"]
+    assert plan["kept"] == pytest.approx(material.kept([t for t, _ in voice_takes(plan)])["lines"])      # counted after the swap
+    assert any("left out" in x for s in plan["sections"] for x in s["instead"])
+
+
+def test_a_line_with_old_drums_stays_where_leaving_it_out_would_lose_too_much(monkeypatch):
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.999)
+    plan = forms.plan(HELD, material)
+    assert ((a, b), None) in voice_takes(plan) and any("take another line" in x for s in plan["sections"] for x in s["instead"])
+
+
 def test_one_drop_is_marked_the_main_one_for_the_instrument_to_play_the_hook_in():
     for name in forms.names():
         plan = forms.plan(name, song(lines=34, bars=140), measure=False)

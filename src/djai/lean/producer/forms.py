@@ -889,7 +889,9 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
     instruments is measured for the old drums the way the check reads them (``material.take_drums``); a stretch over the
     limit is replaced, in this order: the same music from a clean place of the song; the same take on a track of its own with
     the lowest high-pass of ``CUTS`` that reads clean; for the hook where nobody sings, its tune on a recorded instrument;
-    else nothing of the recording. The singer is never taken away, only reported. ``tally``: what became of each stretch."""
+    else nothing of the recording. A line of the singer that holds them is played as ``material.voice_take`` has it
+    (high-passed, or the same line from a clean return); where that has none it is marked "old" for ``_drop_old``.
+    ``tally``: what became of each stretch."""
     material, out, said = song.material, [], []
     for t in takes:
         part, (a, b), x = t["part"], t["take"], t["take"][0]
@@ -899,7 +901,7 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
             at = t["at"] + x - a
             got, where = material.take_drums(part, x, y), f"bars {round(at, 3):g}-{round(at + y - x, 3):g}"
             share = max(got.get("share") or 0.0, got.get("quiet_share") or 0.0)
-            piece, cut = (x, y), None
+            piece, cut, old = (x, y), None, False
             if got["state"] not in ("fault", "unsure"):
                 tally["as it is"] += part != "voice"
             elif part == "voice":
@@ -912,6 +914,14 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
                     elif figure and y - x < 1:
                         piece = None
                         said.append(f"{where}: a stutter of the singer left out (old drums {share:.0%}, no high-pass reads clean)")
+                    elif not figure and (swap := _voice_take(material, x, y)):
+                        if swap["take"] is None:
+                            old = True
+                        else:
+                            piece, cut = swap["take"], swap["highpass"]
+                            tally["the singer's line high-passed or from a clean return"] += 1
+                            said.append(f"{where}: song bars {piece[0]:g} to {piece[1]:g}"
+                                        + (f" through a {cut} Hz high-pass" if cut else "") + f": {swap['why']}")
                     else:
                         said.append(f"{where}: the singer's own take holds old drums ({share:.0%}): high-pass their track higher, or "
                                     "take another line")
@@ -942,8 +952,36 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
                                 "song's chords and the bass there")
             if piece:
                 _put(out, part, piece[0], piece[1], at, cut, join=len(out) > before)
+                if old:
+                    out[-1]["old"] = True
             x = y
     return out, list(dict.fromkeys(said))
+
+
+def _voice_take(material, a: float, b: float) -> dict | None:
+    """``material.voice_take`` (the singer's take as it may be played), asked once a run; None where it has no such tool."""
+    if not hasattr(material, "voice_take"):
+        return None
+    done = run_cache(material).setdefault("voice", {})
+    key = (round(a, 3), round(b, 3))
+    if key not in done:
+        done[key] = material.voice_take(a, b)
+    return done[key]
+
+
+def _drop_old(song: _Song, takes: list[list[dict]], instead: list[list[str]]) -> None:
+    """A line of the singer that holds the song's old drums with no clean way to play it is left out, where the remix still
+    keeps ``LINES_KEPT`` of the singing without it; else it stays and that is said."""
+    for k in range(len(takes)):
+        for t in [t for t in takes[k] if t.pop("old", False)]:
+            where = f"bars {round(t['at'], 3):g}-{round(t['at'] + t['take'][1] - t['take'][0], 3):g}"
+            share = _share(song, [[x for x in mine if x is not t] for mine in takes])
+            if share is None or share >= LINES_KEPT:
+                takes[k] = [x for x in takes[k] if x is not t]
+                instead[k].append(f"{where}: left out: this line holds old drums and no return of it is clean")
+            else:
+                instead[k].append(f"{where}: the singer's own take holds old drums: high-pass their track higher, or take another "
+                                  f"line (without it the remix would keep under {LINES_KEPT:.0%})")
 
 
 def _figure(song: _Song, s: Section, a: float, b: float) -> str | None:
@@ -1225,6 +1263,12 @@ def _recounted(material, k: float):
             return None if not found else (on(found[0]), on(found[1]))
 
         view.clean_take = clean_take
+    if hasattr(material, "voice_take"):
+        def voice_take(a, b):
+            got = material.voice_take(back(a), back(b))
+            return {**got, "take": got["take"] and (on(got["take"][0]), on(got["take"][1]))}
+
+        view.voice_take = voice_take
     held[k] = view
     return view
 
@@ -1261,6 +1305,7 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
     if measure and hasattr(material, "take_drums"):
         for k, s in enumerate(sections):
             takes[k], instead[k] = _cleaned(song, s, takes[k], tally)
+        _drop_old(song, takes, instead)
         if any(instead):
             notes.append("some of the song's recording held its old drums: see \"instead\" under those sections")
     out, at, counts = [], 1, {}
@@ -1284,6 +1329,7 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
     if drops := [s for s in out if s["kind"] == "drop"]:
         # the main drop, for the instrument to play the hook in, the chops answering in its gaps (the draft writes that)
         max(reversed(drops), key=lambda s: s["energy"])["main"] = True
+    share = _share(song, [s["takes"] for s in out])         # counted on what the plan plays, after every swap
     return {"form": name, "length": length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
             "kept": share, "stretches": dict(tally), "notes": notes, "sections": out}
 
