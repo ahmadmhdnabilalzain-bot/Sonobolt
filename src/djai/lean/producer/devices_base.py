@@ -93,6 +93,7 @@ class Strip(Device):
     kind = ""
     words = ""
     PARAMS: dict = {}
+    pieces = False          # ``apply`` takes the part as it is and works through it piece by piece, never holding a second copy
 
     def __init__(self, **given):
         if unknown := set(given) - set(self.PARAMS):
@@ -119,7 +120,7 @@ class Strip(Device):
             raise ValueError(f"{self.kind} takes (frames, 2), not {x.shape}")
         if not len(x):
             return x
-        given = x.astype(np.float64) if x.dtype != np.float64 else x
+        given = x if self.pieces or x.dtype == np.float64 else x.astype(np.float64)
         y = self.apply(given)
         self.changed = y is not given
         return x if y is given else np.asarray(y, x.dtype if x.dtype.kind == "f" else np.float64)
@@ -193,6 +194,21 @@ def loud_db(peaks: np.ndarray) -> float:
     if top <= 1e-6:
         return FLOOR_DB
     return float(to_db(np.percentile(wide[wide > top * 10 ** (-50 / 20)], 95)))
+
+
+PIECE = 1 << 19                 # frames worked at a time by the devices that go through a part piece by piece
+RING_S = 2.0                    # a filter or a room has rung far under -100 dB this long after what went into it
+
+
+def sounding(x: np.ndarray) -> tuple[int, int] | None:
+    """``(the first frame that holds anything, the frame after the last)``; None where the whole part is silent."""
+    first = last = None
+    for a in range(0, len(x), PIECE):
+        at = np.flatnonzero(np.any(x[a:a + PIECE] != 0, axis=1))
+        if len(at):
+            first = a + int(at[0]) if first is None else first
+            last = a + int(at[-1]) + 1
+    return None if first is None else (first, last)
 
 
 def spread(work: Callable, items) -> list:
