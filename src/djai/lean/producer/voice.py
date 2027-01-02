@@ -20,6 +20,8 @@ measured: docs/handover/20270101-producer-voice.md. Nobody has listened yet.
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+
 import subprocess
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -49,6 +51,9 @@ MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than 
 FITS = ("auto", "whole", "phrases", "lines")
 PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
 PROCESSES = 4           # runs of the stretcher at once; the samples do not depend on it
+
+
+TAKE_BYTES = 400_000_000          # of takes kept with a song
 
 
 def frames_of(a: float, b: float, bpm: float, stretch: float = 1.0, rate: int = RATE) -> int:
@@ -707,6 +712,23 @@ def _place(x: np.ndarray, plan: list[tuple], n: int, pitch: float) -> np.ndarray
 
 def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, pitch: float = 0.0, *, fit: str = "auto",
          fade: tuple = (0.0, 0.0), raw: bool = False, tune: bool = False, margins: tuple = (0, 0)) -> np.ndarray:
+    """``_take``, kept with the song: a draft asks for the same stretch many times, and stretching is slow. The latest
+    asked are kept, ``TAKE_BYTES`` of them; each caller gets its own copy."""
+    kept = song.__dict__.setdefault("_producer_takes", OrderedDict())
+    key = (part, a, b, bpm, stretch, pitch, fit, tuple(fade), raw, tune, tuple(margins))
+    if key in kept:
+        kept.move_to_end(key)
+        return kept[key].copy()
+    x = _take(song, part, a, b, bpm, stretch, pitch, fit=fit, fade=fade, raw=raw, tune=tune, margins=margins)
+    kept[key] = x
+    held = sum(v.nbytes for v in kept.values())
+    while held > TAKE_BYTES and kept:
+        held -= kept.popitem(last=False)[1].nbytes
+    return x.copy()
+
+
+def _take(song, part: str, a: float, b: float, bpm: float, stretch: float, pitch: float, *, fit: str, fade: tuple, raw: bool,
+          tune: bool, margins: tuple) -> np.ndarray:
     """Song bars ``a`` to ``b`` of one part at the remix's tempo: exactly ``frames_of(a, b, bpm, stretch)`` frames.
     A voice comes cleaned and with no word left in half at the ends (``remarks`` says where an end falls badly).
     ``fit``: "whole" stretches it as one, "phrases" puts phrase by phrase back on the grid, "lines" does the same but splits

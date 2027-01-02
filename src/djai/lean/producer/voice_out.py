@@ -53,6 +53,7 @@ from scipy.signal import butter, sosfiltfilt
 from . import devices, render_versions, voice
 from .render import render
 from .voice import hard_edges, sibilance, through_singing
+from .voice_chain import S_OVER      # the chain that holds the s sounds: nothing that makes a track reads this file
 
 RATE = voice.RATE
 BANDS = (250, 500, 1000, 2000, 4000, 8000)
@@ -61,7 +62,6 @@ SPAN_DB = 15.0                  # of voice over the rest, either way, from nothi
 HOP = 441                       # 10 ms
 UNCLEAR, DOUBTFUL = 0.43, 0.50  # the middle of a verse or chorus under these: a fault, a remark
 S_RISE, S_RISE_NOTE = 7.0, 5.0  # dB the s sounds may rise over the song's
-S_OVER = 1.5                    # dB of the s sounds over the vowels
 PAUSE_S, MOST_BARS = 0.25, 8    # a line ends at such a pause, and at the latest after so many bars
 SHORT_S = 1.0                   # shorter than this says nothing of the words
 STRETCH_BARS = 16               # a file without a score: clarity is judged over this much singing at a time

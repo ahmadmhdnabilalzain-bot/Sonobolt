@@ -37,10 +37,13 @@ def test_an_earlier_build_s_kind_is_never_offered_again():
     assert bu.need_different(first, offered[0]["build"]) is None
 
 
-def test_when_none_passes_it_says_so_and_offers_nothing():
-    offered, left = fit.pick(build, refuses(*bu.KINDS), ["toms", "riff"], from_bars=(33,))
-    assert offered == [] and len(left) == 2
-    assert "none passes" in fit.said(offered, left)
+def test_when_none_passes_the_nearest_is_offered_with_what_is_wrong_and_never_nothing():
+    wrong = {"toms": "dry; too quiet; too short", "riff": "too quiet", "swell": "dry; too quiet"}
+    offered, left = fit.pick(build, lambda built: (False, wrong[built["kind"]]), list(wrong), from_bars=(33, 73))
+    first, second = offered
+    assert first["build"]["kind"] == "riff" and first["fault"] == "too quiet" and "NONE PASSED" in first["said"]
+    assert second["build"]["kind"] == "swell" and bu.need_different(first["build"], second["build"]) is None
+    assert "too quiet" in fit.said(offered, left)
 
 
 def test_the_words_give_the_call_for_each_offer():
@@ -131,7 +134,7 @@ def test_a_kind_whose_music_brings_old_drums_is_tried_again_without_the_music():
 
 def test_a_kind_that_fails_for_another_reason_is_not_tried_again():
     offered, left = fit.pick(build, refuses("toms"), ["toms"], from_bars=(33,), again=again)
-    assert offered == [] and [kind for kind, _ in left] == ["toms"]
+    assert offered[0]["fault"] and "bare" not in offered[0]["build"] and [kind for kind, _ in left] == ["toms"]
 
 
 def test_of_the_lines_on_old_drums_only_a_fault_in_the_build_s_bars_counts():
@@ -223,3 +226,247 @@ def test_the_rules_do_not_weigh_the_trial_remix_s_choice_of_style(monkeypatch):
     built = bu.build("toms", fit.TRIAL, 8, key="A minor", **HAVE)
     score = fit.written(fit._sketch(built, material, 17, 124.0, "club"), built)
     assert style_rules._chosen(score, material) == []
+
+
+# ---------------------------------------------------------------- the song's end, and one kind that cannot be tried
+
+
+def studio(monkeypatch, render_=None, lines=None, rules=None):
+    """The proposer with no song to render: every trial passes unless ``lines``, ``rules`` or ``render_`` says otherwise."""
+    done = SimpleNamespace(mix=np.full((44100 * 70, 2), 0.1), rate=44100, at=lambda bar: 0)
+    monkeypatch.setattr(render, "render", render_ or (lambda score, material, bars=None: done))
+    monkeypatch.setattr(checks, "check", lines or (lambda d, score, material, only=None:
+                                                   [SimpleNamespace(name=n, state="ok", bar=None, text="") for n in only]))
+    monkeypatch.setattr(buildups_judge, "figures", lambda *a, **k: {"level_fall_db": 1, "bass_under_drop_db": 20, "drop_jump_db": 5})
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(style_rules, "faults", rules or (lambda score, material, line=None: []))
+    return done
+
+
+def a_song(**more):
+    return SimpleNamespace(bars=133, bpm=124.0, parts=["voice", "music"], key="A minor", cents=0.0, tunes={},
+                           chords=[[1, "Am"], [129, "F"]], **more)
+
+
+def test_a_song_bar_too_near_the_end_is_held_inside_the_song(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 33, 129, 73, voice_line=[131, 135], style="house")
+    assert len(offered) == 2
+    for one in offered:
+        takes = [p["take"] for t in one["build"]["tracks"] for p in t["play"] if "take" in p]
+        chops = [c for c in one["build"]["chops"].values()]
+        assert all(b <= 134 for _, b in takes) and all(c["from"] + c["beats"] / 4 <= 134 for c in chops)
+        assert one["ask"].get("music_bar", 126) == 126                             # eight bars that the song has
+
+
+def test_a_kind_that_cannot_be_tried_is_left_out_and_the_others_are_still_offered(monkeypatch):
+    tried = []
+
+    def broken(score, material, bars=None):
+        tried.append(score)
+        if len(tried) == 1:                                     # whichever kind is tried first
+            raise render.RenderError("track 'b5 roll': the sound is not here")
+        return done
+
+    done = studio(monkeypatch)
+    monkeypatch.setattr(render, "render", broken)
+    offered, left, _ = fit.offers(a_song(), 33, 17, 73, voice_line=[17, 19], style="house")
+    assert len(offered) == 2 and len(left) == 1 and "the sound is not here" in left[0][1]
+
+
+# ---------------------------------------------------------------- a wider search before giving up
+
+
+def any_build(kind, from_bar, not_like=None, bars=8, seed=0):
+    return {**bu.build(kind, from_bar, bars, key="A minor", not_like=not_like, seed=seed, **HAVE), "bars": bars, "seed": seed}
+
+
+def wider(from_bar):
+    return [(from_bar - 8, {"bars": 16}), (from_bar, {"seed": 1}), (from_bar, {"seed": 2})]
+
+
+def only(**wanted):
+    return lambda built: (True, "fine") if all(built[k] == v for k, v in wanted.items()) else (False, "too quiet")
+
+
+def test_a_longer_build_into_the_same_drop_is_tried_before_giving_up():
+    offered, _ = fit.pick(any_build, only(bars=16), ["toms", "riff"], from_bars=(33,), wider=wider)
+    built = offered[0]["build"]
+    assert (built["from"], built["drop_at"]) == (25, 41) and "fault" not in offered[0]
+
+
+def test_other_effects_are_tried_before_giving_up():
+    offered, _ = fit.pick(any_build, only(seed=2), ["toms", "riff"], from_bars=(33,), wider=wider)
+    assert offered[0]["build"]["seed"] == 2 and "fault" not in offered[0]
+
+
+def test_a_kind_refused_under_the_first_drop_is_still_tried_under_the_second():
+    def judge(built):
+        if (built["kind"], built["from"]) == ("riff", 73):
+            return True, "fine"
+        return False, "too quiet" if built["kind"] == "toms" else "too quiet; dry"
+
+    offered, _ = fit.pick(any_build, judge, ["riff", "toms"], from_bars=(33, 73))
+    first, second = offered
+    assert first["build"]["kind"] == "toms" and first["fault"]
+    assert second["build"]["kind"] == "riff" and "fault" not in second
+
+
+# ---------------------------------------------------------------- judged in the producer's own remix
+
+
+def remix():
+    return {"bars": 80, "sections": [{"name": "verse", "kind": "verse", "from": 1, "to": 33}, {"name": "build", "kind": "build",
+                                     "from": 33, "to": 41}, {"name": "drop", "kind": "drop", "from": 41, "to": 81}],
+            "tracks": [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...", "from": 1, "to": 81}]},
+                       {"name": "low", "sound": "bass.sub", "play": [{"notes": [[1, 1, 4, "A1"]], "bars": 1, "from": 1, "to": 81}]},
+                       {"name": "voice", "part": "voice", "play": [{"take": [9, 45], "at": 1}]}],
+            "fx": [{"kind": "riser", "from": 33, "to": 41}, {"kind": "crash", "at": 41}]}
+
+
+def test_in_the_remix_the_build_takes_the_drums_and_bass_of_its_bars_and_the_takes_stay():
+    built = bu.build("toms", 25, 16, key="A minor", **{**HAVE, "chords": [[25, "Am"]]})
+    score = fit.spliced(remix(), built)
+    by = {t["name"]: t for t in score["tracks"]}
+    assert [(p["from"], p["to"]) for p in by["kick"]["play"]] == [(1, 25), (41, 81)]
+    assert by["voice"]["play"] == [{"take": [9, 45], "at": 1}]                    # the singer carries on into the build
+    assert [(s["kind"], s["from"], s["to"]) for s in score["sections"]] == [("verse", 1, 25), ("build", 25, 41), ("drop", 41, 81)]
+    assert score["sections"][1]["why"].startswith("no bass")
+    assert not any(f["kind"] == "riser" and f["from"] == 33 for f in score["fx"]) and {"kind": "crash", "at": 41} in score["fx"]
+    assert remix()["sections"][0]["to"] == 33                                      # the remix given is not changed
+
+
+def test_the_proposer_judges_in_the_remix_it_is_given_and_a_16_bar_build_has_room_there(monkeypatch):
+    seen = []
+
+    def lines(d, score, material, only=None):
+        long = any(s["kind"] == "build" and s["to"] - s["from"] == 16 for s in score["sections"])
+        seen.append(score)
+        return [SimpleNamespace(name=n, state="ok" if long or n != "builds" else "fault", bar=33,
+                                text="" if long or n != "builds" else "the build at bar 33 is dry") for n in only]
+
+    studio(monkeypatch, lines=lines)
+    offered, _, _ = fit.offers(a_song(), 33, 17, voice_line=[17, 19], style="house", remix=remix())
+    assert (offered[0]["build"]["from"], offered[0]["build"]["drop_at"]) == (25, 41) and "fault" not in offered[0]
+    assert all(any(t["name"] == "voice" for t in score["tracks"]) for score in seen)
+
+
+def test_the_16_bar_kinds_are_tried_where_a_longer_build_has_room():
+    def judge(built):
+        return (True, "fine") if built["kind"] in bu.LONG else (False, "too quiet")
+
+    offered, _ = fit.pick(any_build, judge, ["toms", "riff"], from_bars=(33,), wider=wider, long=bu.LONG)
+    assert offered[0]["build"]["kind"] in bu.LONG and "fault" not in offered[0] and offered[0]["build"]["from"] == 25
+
+
+# ---------------------------------------------------------------- every build the remix has
+
+
+def long_remix():
+    sections = [("intro", 1, 9), ("verse", 9, 13), ("build", 13, 17), ("drop", 17, 33), ("verse", 33, 53), ("build", 53, 65),
+                ("drop", 65, 81), ("break", 81, 97), ("build", 97, 113), ("drop", 113, 129)]
+    return {"bars": 128, "bpm": 124, "sections": [{"name": k, "kind": k, "from": a, "to": b, "energy": 0.7} for k, a, b in sections],
+            "tracks": [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...", "from": 1, "to": 129}]},
+                       {"name": "song", "part": "music", "play": [{"take": [21, 33], "at": 53}, {"take": [61, 77], "at": 97}]},
+                       {"name": "voice", "part": "voice", "play": [{"take": [9, 13], "at": 9}, {"take": [41, 57], "at": 33}]}], "fx": []}
+
+
+def test_every_build_of_the_remix_gets_one_at_its_own_length_and_no_two_of_a_kind(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 13, 5, 53, voice_line=[9, 11], style="house", remix=long_remix())
+    spans = [(o["build"]["from"], o["build"]["drop_at"]) for o in offered]
+    assert spans == [(9, 17), (53, 65), (97, 113)]                  # a 4 bar section takes four bars of what is before it
+    assert len({o["build"]["kind"] for o in offered}) == 3 and not any("fault" in o for o in offered)
+    assert [o["ask"].get("music_bar") for o in offered][1:] == [21, 61]          # the song under each, read from the remix
+    assert [o["ask"]["voice_line"] for o in offered][1] == [55, 57]              # the singer's words just before it
+
+
+def test_the_remix_is_written_out_once_not_once_a_trial(monkeypatch):
+    written = []
+
+    def written_out(score, material=None):
+        written.append(score)
+        return {k: v for k, v in score.items() if k != "bass_line"}
+
+    studio(monkeypatch)
+    monkeypatch.setattr(agent, "written_out", written_out)
+    offered, _, _ = fit.offers(a_song(), 13, 5, style="house", remix={**long_remix(), "bass_line": True}, voice_line=[9, 11])
+    assert len(offered) == 3 and len(written) == 1
+    assert all(s["why"].startswith("no bass") for s in written[0]["sections"] if s["kind"] == "build")
+
+
+def test_a_trial_plays_only_what_sounds_around_the_build():
+    score = {"bars": 128, "sections": [], "fx": [{"kind": "crash", "at": 9}, {"kind": "riser", "from": 60, "to": 65},
+                                                {"kind": "silence", "from": 112, "to": 113}],
+             "tracks": [{"name": "kick", "play": [{"pattern": "X...", "from": 1, "to": 33}, {"pattern": "X...", "from": 53, "to": 81}]},
+                        {"name": "far", "play": [{"notes": [], "bars": 1, "from": 1, "to": 9}]},
+                        {"name": "song", "part": "music", "play": [{"take": [1, 17], "at": 1}, {"take": [21, 33], "at": 53}]},
+                        {"name": "duck me", "duck": {"by": "far"}, "play": [{"pattern": "X...", "from": 60, "to": 70}]}],
+             "buses": {"drums": {"tracks": ["kick", "far"]}}}
+    near = fit.near(score, 57, 73)
+    by = {t["name"]: t for t in near["tracks"]}
+    assert set(by) == {"kick", "song", "duck me"} and by["kick"]["play"] == [{"pattern": "X...", "from": 53, "to": 81}]   # kept whole
+    assert by["song"]["play"] == [{"take": [21, 33], "at": 53}] and "duck" not in by["duck me"]
+    assert [f.get("from", f.get("at")) for f in near["fx"]] == [60] and near["buses"]["drums"]["tracks"] == ["kick"]
+    assert near["bars"] == 128 and score["tracks"][1]["name"] == "far"                    # the score given is not changed
+
+
+# ---------------------------------------------------------------- a builds= list on the sketch path
+
+
+def pictures_of(monkeypatch, same=()):
+    """Every trial sounds different from the others, but those of the kinds in ``same``, which all sound alike."""
+    def rendered(score, material, bars=None):
+        kind = next((t["why"].split()[1] for t in score["tracks"] if str(t.get("why", "")).startswith("build@")), "none")
+        seed = 7 if kind in same else sum(map(ord, kind))
+        return SimpleNamespace(mix=np.random.default_rng(seed).standard_normal((44100 * 70, 2)) * 0.1 * (1 if kind in same else seed % 9 + 1),
+                               rate=44100, at=lambda bar: 0)
+
+    studio(monkeypatch, render_=rendered)
+    monkeypatch.setattr(fit, "picture", lambda mono, rate, bpm: np.full((64, 8), 0.0 if mono is None else float(np.abs(mono).mean() * 100)))
+
+
+def test_a_builds_list_is_filled_entry_by_entry_each_at_its_own_length(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19],
+                               builds=[(17, 8, 5, None), (77, 12, 46, None), (125, 12, 46, None)])
+    assert [(o["build"]["from"], o["build"]["drop_at"]) for o in offered] == [(17, 25), (77, 89), (125, 137)]
+    assert len({o["build"]["kind"] for o in offered}) == 3
+    for one in offered:
+        ends = [p["to"] for t in one["build"]["tracks"] for p in t["play"] if "to" in p]
+        assert max(ends) == one["build"]["drop_at"]
+
+
+def test_a_section_under_eight_bars_still_gets_eight_and_a_length_between_gets_the_next(monkeypatch):
+    studio(monkeypatch)
+    offered, _, _ = fit.offers(a_song(), 13, 5, style="house", voice_line=[17, 19], builds=[(13, 4, 5, None), (53, 10, 21, None)])
+    assert [(o["build"]["from"], o["build"]["drop_at"]) for o in offered] == [(9, 17), (51, 63)]
+
+
+def test_a_neighbour_that_sounds_like_the_one_before_is_not_taken(monkeypatch):
+    pictures_of(monkeypatch, same=("hand_drums", "toms"))
+    offered, left, _ = fit.offers(a_song(), 17, 0, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None)])
+    kinds = [o["build"]["kind"] for o in offered]
+    assert not set(kinds) >= {"hand_drums", "toms"} and len(kinds) == 2 and not any("fault" in o for o in offered)
+
+
+def test_every_entry_gets_a_build_and_a_named_fault_even_when_nothing_can_be_tried(monkeypatch):
+    def broken(score, material, bars=None):
+        raise render.RenderError("no sound here")
+
+    studio(monkeypatch, render_=broken)
+    offered, _, _ = fit.offers(a_song(), 17, 5, style="house", builds=[(17, 8, 5, None), (77, 12, 46, None)])
+    assert [(o["build"]["from"], o["build"]["drop_at"]) for o in offered] == [(17, 25), (77, 89)]
+    assert all("no sound here" in o["fault"] for o in offered)
+
+
+def test_the_trials_of_one_place_are_capped_so_that_a_call_stays_quick(monkeypatch):
+    tried = []
+
+    def faults(score, material, line=None):
+        tried.append(score)
+        return ["track 'b5 bed' plays too much"]
+
+    studio(monkeypatch, rules=faults)
+    offered, _, _ = fit.offers(a_song(), 17, 5, style="house", voice_line=[17, 19], builds=[(17, 8, 5, None), (77, 12, 46, None)])
+    assert len(offered) == 2 and all(o["fault"] for o in offered) and len(tried) <= 2 * fit.MOST_TRIALS

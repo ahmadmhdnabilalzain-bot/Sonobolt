@@ -114,6 +114,24 @@ render of its own (every track made again, its master searched anew). Shorter on
 **Page, read at a phone's size (390 px, touch) in a browser, not on a telephone:** no sideways scroll; both piano rolls drawn;
 14.3 MB at 256 kbps; the instrumental page 12.6 MB.
 
+## The page goes first (the lead's word, 2 January)
+
+The folder and the page are written and handed over (`make(..., ready=...)`; the command line prints "page ready to hand over")
+before the extended mix is made. The extended mix follows in a process of its own, onto a page of its own
+(`song21-long-version.html`, or `long-version.html` without a number). `delivery.json` says how it went (`"extended"`:
+"being made", "ready" or "failed: why"); the remix stays delivered either way (tested for a crash, a silent and a short mix).
+
+* **The page as a file** (the default): no button and no state. One sentence, "The long version for DJs comes as its own file
+  a few minutes after this one.", and that file's name. The page is never rewritten. If the extended mix fails, whoever
+  hands over must say so: `delivery.json` has it, and the sentence on the page is then not true.
+* **The page served by the app** (`served=True`, `--served`): the button, "being made" and then "Extended mix", or the
+  sentence that it could not be made. The page in the folder is rewritten; an open page shows it when loaded again.
+
+**Measured on song 66** (craft's draft `07e06ea7`): **186 s from the finished render to the page in hand** (excerpt render 40 s,
+instrumental and a cappella 57 s, checks with the tempo reader about 50 s, MP3 and pages about 30 s). The extended mix was
+ready 403 s after that. This replaces the 416 s above, where the page waited for it. Not done: taking the extended mix's
+tracks from the render's cache (later, with render's builder).
+
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
 * **beat:** the song's own kicks (`booth.kicks`, median error 0.5 ms on material with known times), stretched to the new

@@ -555,3 +555,20 @@ there are only a kick and one snare. The lead down about 7 dB and claps or hats 
 other sounds) and its pad for the band layer; recordings keep `instrument_fit`'s order, which now lets the song's
 number choose among those within 1.5 points of the best (over songs 66, 99, 100, 41, 95, 123: three different first
 recordings).
+
+## `chord_body`: a chord part where a drop has a hole (2 January 2027; implemented; table below; nobody has listened)
+
+`producer/chord_body.py`: `choose(score, material, drop, parts, mix=...)`, `for_render`, `apply`, `settle(score, rendered,
+material)`. Call it after `lead_level` and before the loudness.
+
+* The hole: how far the third octaves 400 to 1000 Hz lie under the releases' 10th percentile, added up, read on the
+  finished mix over the drop (the master moves this figure by several dB against the parts' plain sum). From 3 dB it is a hole.
+* The part: the score's own chords on the style's own chord pattern ("off-beat stabs" in house), ducked as the style ducks
+  chords, giving way to the voice track by up to 3 dB while it sings. Quarter tones: root, fifth, octave only.
+* The sound: a recording first (`BODIES`, per style), a made one only where no recording does the job; among those within
+  1.5 dB of the best, the song's number picks.
+* The level: the least that closes the hole and brings `third_octaves` to 35 or under, kept 1 dB under what leads.
+* A drop that already has a struck chord part: that part is raised (at most 4 dB); a second one is added only if that is
+  not enough. House: a drop the singer leads has the part even without a hole (house's rule), then within 10 dB of the singer.
+* Limits: the figure is about level by third octaves, not whether the chords suit; tests are on made sound; `choose` fits
+  on the mix with the gain the parts were given, so the master's later change shows only in the render after.
