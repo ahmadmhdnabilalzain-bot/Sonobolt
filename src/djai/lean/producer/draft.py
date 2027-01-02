@@ -23,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles
+from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -205,7 +205,7 @@ def _rhythm(said: _Said, material, style: str, bpm: float, sections: list) -> No
     said.chose("regional rhythm", "rhythm_choice", f"{first['name']}: {first['reason']}", [name])
 
 
-def _comps(said: _Said, table, plan: dict, chords: list) -> None:
+def _comps(said: _Said, table, plan: dict, chords: list, chosen: str | None = None) -> None:
     plays, used = [], set()
     for s in plan["sections"]:
         if "chords" not in s["plays"] or s["kind"] == "build" or not chords:
@@ -222,6 +222,8 @@ def _comps(said: _Said, table, plan: dict, chords: list) -> None:
         used.add(clip.name)
     if plays:
         sound = _sound(said, table.chords["sound"], "chord sound", scores.USUAL_NOTES["chords"])
+        if chosen and sound == table.chords["sound"]:          # where the style's own cannot play, that is said and it stays so
+            sound = chosen
         name = said.add({"name": "chords", "sound": sound, "role": "chords", "play": plays})
         said.chose("chord rhythm", "style", ", ".join(sorted(used)), [name])
 
@@ -253,18 +255,19 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         said.gap("builds", "buildups_fit", f"{len(offered)} of {len(builds)} build-ups has a kind that passes on this song")
 
 
-def _doubling(said: _Said, table, hook_takes: list) -> None:
+def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -> None:
     if not hook_takes:
         return
     known = sound_registry.sounds()
-    sound = next((s for s in table.hook.get("sounds", []) if s in known and known[s].ready()), None)
+    sound = chosen or next((s for s in table.hook.get("sounds", []) if s in known and known[s].ready()), None)
     if "under" not in scores.WAYS or sound is None:
         said.gap("hook doubling", "doubling", "this studio cannot write an instrument under the recording yet" if "under" not in scores.WAYS
                  else "none of the sounds the style lists can be played here")
         return
     plays = [{"under": "melody", "song": list(t["take"]), "from": t["at"], "to": t["at"] + t["take"][1] - t["take"][0]} for t in hook_takes]
     name = said.add({"name": "hook doubling", "sound": sound, "role": "lead", "play": plays})
-    said.chose("hook doubling", "style", f"{sound}: the first the style lists; nothing chooses among them", [name])
+    said.chose("hook doubling", *(("tone_sets", f"{sound}: chosen for this song") if chosen else
+                                 ("style", f"{sound}: the first the style lists")), [name])
 
 
 def _voice_sends(said: _Said, table) -> None:
@@ -369,7 +372,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             answer += f"; bass level {chosen['bass_level']:g} not written: bass_line sets its own"
         said.chose("kick", "kick_choice", answer, ["kick"] if drum is not None else [])
     _rhythm(said, material, style, bpm, sections)
-    _comps(said, table, plan, score["chords"])
+    tones = tone_sets.choose(style, tone_sets.card(material), seed)
+    said.chose("tones", "tone_sets", f"lead {tones['lead']}, chords {tones['chords']}, pad {tones['pad']}; {tones['why']}")
+    _comps(said, table, plan, score["chords"], tones["chords"])
     _builds(said, material, plan, score, played, offers or OFFERS, seed)
 
     turns = pattern_tools.section_turns(sections, heard, style, drums["fill_seed"], voice_tracks=["voice"] if voice else None)
@@ -379,7 +384,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         if t["name"] == "voice" and turns.get("voice_fx"):
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
-    _doubling(said, table, hook_takes)
+    _doubling(said, table, hook_takes, tones["lead"])
     _voice_sends(said, table)
     _playable(said)
     _refused(said, material, score, "hook doubling")
