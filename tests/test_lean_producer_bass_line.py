@@ -443,7 +443,7 @@ def test_the_low_end_of_a_section_without_a_kick_is_read_whole():
     assert got == pytest.approx(-7.0, abs=0.5)                                                   # 0.125 of 0.625
 
 
-@pytest.mark.parametrize("clap, wanted", ((False, -9.5), (True, -9.5)))
+@pytest.mark.parametrize("clap, wanted", ((False, -13.8), (True, -9.5)))
 def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(clap, wanted):
     song, score = drop_score()
     score["sections"] = [{"name": "b", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
@@ -457,7 +457,7 @@ def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(c
     played = Played(stereo(low + other))
     played.tracks = {"bass line": stereo(low), "bass line top": stereo(0 * low), "pad": stereo(other)}
     out, said = level_of(score, song, played)
-    # as much other sound as bass: -10, with the singer alone as with a beat, wants 9.5 dB off
+    # as much other sound as bass: -10 with a beat wants 9.5 dB off; -14 under the singer alone wants 13.8, past the 12 dB
     assert levels(out)[1] == pytest.approx(wanted, abs=0.4) and any(("without a kick" if clap else "singer alone") in x for x in said)
 
 
@@ -839,7 +839,7 @@ def test_a_section_without_a_kick_is_checked_on_a_second_render():
     flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
     out, said = bass_line.levelled(flat, song, halved)
     got = bass_line._whole_section(out, halved(out, song), 1, 5)
-    assert got <= bass_line.HEARD_DB + bass_line.SPARE_DB and levels(out)[1] == pytest.approx(-12.0, abs=0.1)
+    assert bass_line.SINGER_DB - 1.5 <= got <= bass_line.SINGER_TOP_DB and -bass_line.SINGER_CUT_DB <= levels(out)[1] < -16.5
     assert any("second render" in x for x in said)
 
 
@@ -856,3 +856,70 @@ def test_four_bars_the_songs_bass_leaves_empty_hold_the_chords_roots_where_somet
                        {"name": "kick 2", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 9, "to": 13}]}]
     grid = sounding(bass_line.line(score, song)[0][0], 12)
     assert grid[64:128] == [None] * 64                    # nothing plays there: the rest stays a rest
+
+
+def test_the_blocks_command_prints_each_file_and_its_sixteen_beats(tmp_path, capsys, monkeypatch):
+    import soundfile as sf
+
+    from djai.lean import grid
+
+    made_beats = np.arange(0, 48, 0.5)                        # the file's own beats, as the reader of a release finds them
+    monkeypatch.setattr(grid, "estimate_beats", lambda path: (made_beats, made_beats[::4]))
+
+    path = tmp_path / "one.wav"
+    sf.write(path, long_made().mix, RATE, subtype="FLOAT")
+    assert bass_line.main(["blocks", "--bpm", "120", str(path), str(path)]) == 0
+    out = capsys.readouterr().out
+    assert out.count("== one.wav: 120.0 BPM") == 2 and "running_bass" in out and "thin share 0%" in out
+    assert "blows a bar found 4." in out and out.count(": beat ") == 4 and "4.0 blows a bar" in out.split("\n")[1]
+
+
+def test_the_gate_finds_every_kick_though_the_bass_comes_back_louder_after_it():
+    from djai.lean.producer import gate
+
+    t = np.arange(8 * 2 * RATE) / RATE
+    into = t % 0.5
+    kick = 0.4 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.04)
+    bass = 0.5 * np.sin(2 * np.pi * 41 * t) * (0.3 + 0.7 * np.clip((into - 0.13) / 0.008, 0, 1))   # ducked, then back hard
+    song = gate.Song(np.stack([kick + bass] * 2, 1).astype(np.float32), bpm=BPM, scored=True)
+    assert len(song.kicks) >= 31
+    assert np.abs((song.kicks + 0.25) % 0.5 - 0.25).max() < 0.07
+
+
+def test_sixteen_beats_under_a_bare_voice_are_brought_down_to_fourteen_under():
+    from djai.lean.producer import gate
+
+    song, score = long_score()
+    score["sections"] = [{"name": "v", "kind": "verse", "from": 1, "to": 25, "energy": 0.5}]
+    score["tracks"] = [{"name": "voice", "part": "voice", "play": [{"take": [1, 25], "at": 1}]}]
+    t = np.arange(24 * 2 * RATE) / RATE
+    loud = np.where((t >= 24) & (t < 32), 4.0, 1.0)                    # bars 13 to 16: the bass 12 dB up
+    low, other = 0.04 * loud * np.sin(2 * np.pi * 49 * t), 0.2 * np.sin(2 * np.pi * 1000 * t)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+    played = Played(stereo(low + other))
+    played.tracks = {"bass line": stereo(low), "bass line top": stereo(0 * low)}
+    out, said = level_of(score, song, played)
+    db = per_bar(out)
+    x = played.mix + np.concatenate([np.full(2 * RATE, 10 ** (v / 20) - 1, np.float32) for v in db])[:, None] * played.tracks["bass line"]
+    heard = gate.Song(x, bpm=BPM, scored=True)
+    got = {a: heard.between(a, a + 4) for a, _ in bass_line.heard_blocks(heard)}
+    assert got and all(bass_line.SINGER_DB - 0.7 <= v <= bass_line.SINGER_TOP_DB for v in got.values())
+    assert db[12] < db[0] - 6
+
+
+def test_a_bare_voice_is_read_two_beats_at_a_time_though_one_stray_blow_is_heard(monkeypatch):
+    from djai.lean.producer import gate
+
+    monkeypatch.setattr(gate, "_rises", lambda x, high, beats=None: np.array([24.0]))       # one blow, at bar 13
+    song, score = long_score()
+    score["sections"] = [{"name": "v", "kind": "verse", "from": 1, "to": 25, "energy": 0.5}]
+    score["tracks"] = [{"name": "voice", "part": "voice", "play": [{"take": [1, 25], "at": 1}]}]
+    t = np.arange(24 * 2 * RATE) / RATE
+    low = 0.045 * np.sin(2 * np.pi * 50 * t) * np.where((t > 24.2) & (t < 25.3), 0.3, 1.0)     # a breath of the bass there
+    other = 0.2 * np.sin(2 * np.pi * 1000 * t)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+    played = Played(stereo(low + other))
+    played.tracks = {"bass line": stereo(low), "bass line top": stereo(0 * low)}
+    out, said = level_of(score, song, played)
+    db = per_bar(out)
+    assert max(db) == min(db) and not any("bars 13 to 16" in x for x in said)

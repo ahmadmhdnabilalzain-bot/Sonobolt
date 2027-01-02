@@ -244,7 +244,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
         here = [t for t in score["tracks"] if _plays(t, a, b)]
         records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
         singer = any(_sings(t, score) for t in here)
-        real = any(_real(t) and any("tune" in p for p in _plays(t, a, b)) for t in here)
+        real = any(_real(t) and any("tune" in p or p.get("hook") == "lead" for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]
         taken = taken or bool(records)
         if not (records or singer or real):

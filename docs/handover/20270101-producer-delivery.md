@@ -16,12 +16,12 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | --- | --- |
 | `1_remix.mp3` | the remix |
 | `2_singer_over_new_beat.mp3` | the singer and the new drums: 8 bars of a verse and 8 of the chorus where the form allows it, else up to 16 bars of one stretch |
-| `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument; where the drop is led by the song's own recording, that recording as the remix plays it (no new notes are then checked, and the text says so) |
+| `3_melody_before.mp3`, `3_melody_after.mp3` | the hook: a whole line of it as the song has it (at least 4 bars), and 8 bars of the strongest drop where it is played, by an instrument or by the singer's own loop (see "The tune in the drop"). A remix without a drop section: the melody on the new instrument or the recorded lead, as before |
 | `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
 | `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
-| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix (256 kbps for songs up to about 5.5 minutes) with buttons to the builds, drops, break and mix-out; the singer over the new beat; the melody as notes (piano roll) with a play button and its MIDI, the original above the remix; what plays the melody in each drop (a drop without one is named); key, tempo and the singer's words kept. Under 16 MB |
+| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix (256 kbps for songs up to about 5.5 minutes) with buttons to the builds, drops, break and mix-out; the singer over the new beat; the melody as notes (piano roll) with a play button and its MIDI, the original above the remix; who has the tune in each drop (a drop without it is named); key, tempo and the singer's words kept. Under 16 MB |
 | `page_instrumental.html` | the instrumental as a second small page, sent with the first |
 | `delivery.json` | the checks and figures |
 
@@ -134,6 +134,7 @@ tracks from the render's cache (later, with render's builder).
 
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
+* **tune in the drops** (first, before any render): see below.
 * **beat:** the song's own kicks (`booth.kicks`, median error 0.5 ms on material with known times), stretched to the new
   tempo, lie within 5 ms of the remix's grid; and the rendered singer lies within 5 ms of the score's take.
 * **notes:** the new instrument's line, rendered alone, read by the tune reader's pitch tracker: at least half its notes
@@ -144,6 +145,8 @@ tracks from the render's cache (later, with render's builder).
   second reading (brass stabs do that), the remix is delivered and the key is written as **unsure**.
 * **key** and **tempo** of both recordings (`setplan.estimate_key`; Beat This) are the ones claimed: the same notes (a
   relative key passes), tempo within 1 % (half and double pass). A maqam with half-way notes is not checked for key.
+  Whenever the reader's first choice is another key than the claimed one (a relative key is the same notes), the page says
+  "Our key reading is not sure: C major or G minor" and no longer calls the key measured; it is not a fault.
 * **singer moved:** a take of the singer is moved only by its own `pitch`; more than 2 semitones is refused unless the play
   or its track carries a `why`. `5_key_and_tempo.txt` says how far the singer was moved.
 * **singer's key:** the song's tune on a new instrument follows the score's `key`. Where that lands it away from where the
@@ -156,7 +159,27 @@ tracks from the render's cache (later, with render's builder).
   the song's chorus first among those; a remix whose singer is never over its beat is refused.
 * **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
   spot in the song's own stems (the "before" files) is reported, not removed.
-* Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.
+* Also refused: no melody read from the song; no new instrument and no recorded lead plays it (unless the singer's own hook
+  carries the drops); the singer is in no take; another song folder.
+
+## The tune in the drop (the lead's rule, 2 January)
+
+A drop has the tune when either:
+
+* **an instrument** plays the song's hook: a new instrument with a `tune` play of the hook, a `hook` play, or a doubling
+  (`under`) of the song bars where the hook is; or the song's own recording taken as the lead from the bars where the
+  instrument plays it. It must sound for 4 bars of the drop (or half a shorter one);
+* **the singer's own hook** is looped or chopped, not moved out of the key, over at least half the bars of the drop.
+
+Where the hook is comes from one place, `material.hook_places` (the lead, 2 January): `"chop"` for the singer's takes and
+loops, `"instrument"` for the recording of an instrument, either for a new instrument's tune. A take counts when at least
+half of it lies in those bars. The track's name is not trusted. Written `notes` carry no source and are not counted.
+
+The remix is **refused** when those bars, added up over all its drops, are under 8. The page says drop by drop which of the
+two it is, and "No instrument plays the tune anywhere" when every counting drop is the singer's. The drop shown is the one an
+instrument leads with the most bars, else the singer's with the most.
+
+On store 66, craft's tools-only rerun (2 January, 324e6a75) looped bars that are not the hook in all three drops: refused.
 
 ## Measured
 

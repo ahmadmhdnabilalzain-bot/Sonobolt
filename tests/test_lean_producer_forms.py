@@ -1207,6 +1207,7 @@ def test_a_drop_the_recording_leads_differs_by_a_cut_of_the_hook_never_by_a_vers
     plan = forms.plan(HOOK_FIRST, verse_loop(monkeypatch, clean), measure=False)
     last = [s for s in plan["sections"] if s["kind"] == "drop"][-1]
     assert {tuple(t["take"]) for t in last["takes"] if t["part"] == "voice"} == {(75, 75.25), (79, 79.5)}, last["takes"]
+    assert "chops cut from" in last["why"], last["why"]
     assert not forms._repeats(forms._plain(plan["sections"]))
 
 
@@ -1224,6 +1225,204 @@ def test_a_one_bar_chop_of_a_drop_sounds_in_every_bar_but_the_last(monkeypatch):
     chops = next(s for s in plan["sections"] if s["job"] == "drop-chops")
     bars = {int(t["at"]) for t in chops["takes"] if t["part"] == "voice"}
     assert set(range(int(chops["from"]), int(chops["to"]) - 1)) <= bars, (chops["from"], chops["to"], sorted(bars))
+
+
+def dropped_takes(plan):
+    """The chopped or looped pieces of the singer in the drops of a plan."""
+    return [(s["name"], *t["take"]) for s in plan["sections"] if s["kind"] == "drop" for t in s["takes"] if t["part"] == "voice"
+            and t["take"][1] - t["take"][0] <= 2 and (s["voice"] in FIGURES or "chop" in s["new"] or "cut of the hook" in s["new"])]
+
+
+def test_where_the_material_says_where_the_hook_is_a_drop_cuts_there_and_nowhere_else(monkeypatch):
+    """One list of the hook for the whole studio: the most sung line's places, where no line repeats the melody's."""
+    seen = 0
+    for name in every_form():
+        material = verse_loop(monkeypatch)
+        material.hook_places = lambda use: {"chop": [(57.5, 59.5)], "instrument": [(5, 9)]}[use]
+        got = dropped_takes(forms.plan(name, material, measure=False))
+        seen += len(got)
+        assert all(57.25 <= a and b <= 59.75 for _, a, b in got), (name, got)
+    assert seen
+
+
+def test_where_the_most_sung_line_gives_no_clean_piece_the_wider_hook_does_and_else_nothing(monkeypatch):
+    """The lead: the owner asked for loops of the singer in the drops; a rule under which no song gets one is wrong."""
+    def planned(clean):
+        material = verse_loop(monkeypatch, clean)
+        material.hook_places = lambda use: [(57.5, 59.5)]
+        return forms.plan(HELD, material, measure=False)
+
+    line = planned(lambda a, b: True)
+    wider = planned(lambda a, b: (a, b - a) == (27, 1))
+    neither = planned(lambda a, b: (a, b - a) == (41, 1))         # a verse's bar is no answer in a drop
+    assert all(57.25 <= a <= 59 for _, a, b in dropped_takes(line))
+    assert {(a, b) for _, a, b in dropped_takes(wider)} == {(27, 28)}
+    assert not dropped_takes(neither)
+    why = lambda plan: next(s["why"] for s in plan["sections"] if s["job"] == "drop-chops")
+    assert "most sung line" in why(line) and "chorus" in why(wider) and "no clean piece" in why(wider), (why(line), why(wider))
+    assert "no chop" in why(neither), why(neither)
+
+
+def test_a_chop_may_start_where_a_word_starts_and_end_where_its_vowel_falls(monkeypatch):
+    """Connected singing leaves no silence before a word: only a start inside a word is refused."""
+    from djai.lean.producer import voice
+
+    bar = 2 * voice.RATE
+
+    def sung(words):
+        material = verse_loop(monkeypatch, lambda a, b: False)
+        material.hook_places = lambda use: [(27, 28)]
+        material.song = SimpleNamespace(audio={"vocals": None}, folder="a song", at=lambda x: int(x * bar))
+        monkeypatch.setattr(voice, "words", lambda song_: words)
+        return material
+
+    material = sung([(27 * bar, int(27.4 * bar)), (int(27.4 * bar), 28 * bar)])
+    monkeypatch.setattr(voice, "_quiet", lambda song_, lo, hi: False)
+    monkeypatch.setattr(voice, "_falls", lambda song_, at: abs(at - int(27.75 * bar)) < 500)
+    got = dropped_takes(forms.plan(HELD, material, measure=False))
+    assert got and {a for _, a, _ in got} <= {27, 27.375} and all(abs(b - 27.75) < 0.01 for _, _, b in got), got
+    inside = sung([(int(26.8 * bar), 28 * bar)])                  # bar 27 lies inside a word
+    assert not dropped_takes(forms.plan(HELD, inside, measure=False))
+
+
+def old_drummed(voice_take, lines=34, kind="verse", form=None):
+    """A song whose singer's take of one verse holds old drums; ``voice_take``: what the material gives instead of it."""
+    first = next((t["take"][0], t["take"][1]) for x in forms.plan(form or HELD, song(lines=lines, bars=140), measure=False)["sections"]
+                 for t in x["takes"] if t["part"] == "voice" and x["kind"] == kind and t["take"][1] - t["take"][0] >= 2)
+    material = song(lines=lines, bars=140)
+    material.take_drums = lambda part, a, b, highpass=None: {"state": "fault" if part == "voice" and not highpass and abs(a - first[0]) < 0.5
+                                                             else "ok", "share": 0.2}
+    material.clean_take = lambda part, a, b, highpass=None: (a, b)
+    material.voice_take = voice_take
+    return material, first
+
+
+def voice_takes(plan):
+    return [(tuple(t["take"]), t.get("highpass")) for s in plan["sections"] for t in s["takes"] if t["part"] == "voice"]
+
+
+def test_a_take_of_the_singer_that_holds_old_drums_is_high_passed_moved_or_left_out(monkeypatch):
+    """Song 66 in club: the take at bar 41 was only reported, and the check refused the remix for it."""
+    material, (a, b) = old_drummed(lambda x, y: {"take": (x, y), "highpass": 180, "why": "not heard through it"})
+    assert ((a, b), 180) in voice_takes(forms.plan(HELD, material))
+    material, (a, b) = old_drummed(lambda x, y: {"take": (x + 48, y + 48), "highpass": None, "why": "the same line sung again"})
+    takes = voice_takes(forms.plan(HELD, material))
+    assert ((a + 48, b + 48), None) in takes and ((a, b), None) not in takes
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.3)                   # room to lose a verse's line
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    plan = forms.plan(HELD, material)
+    assert ((a, b), None) not in voice_takes(plan) and plan["kept"] >= forms.LINES_KEPT, plan["kept"]
+    assert plan["kept"] == pytest.approx(material.kept([t for t, _ in voice_takes(plan)])["lines"])      # counted after the swap
+    assert any("left out" in x for s in plan["sections"] for x in s["instead"])
+
+
+def test_a_line_with_old_drums_stays_where_leaving_it_out_would_lose_too_much(monkeypatch):
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.999)
+    plan = forms.plan(HELD, material)
+    assert ((a, b), None) in voice_takes(plan) and any("named fault" in x for s in plan["sections"] for x in s["instead"])
+
+
+def test_only_the_dirty_line_of_a_long_run_is_swapped_or_left_out(monkeypatch):
+    """Song 66: old drums somewhere in a run of nineteen bars; no return of the whole run exists, one of the line does."""
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.3)
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    dirty = (a + 6, a + 8.5)                                          # its third line
+    material.take_drums = lambda part, x, y, highpass=None: {"state": "fault" if part == "voice" and x < dirty[1] - 0.5
+                                                             and y > dirty[0] + 0.5 else "ok", "share": 0.2}
+    material.old_hits = lambda x, y: [h for h in (a + 6.5, a + 7.5) if x <= h < y]
+    plan = forms.plan(HELD, material)
+    mine = [(x, y) for (x, y), _ in voice_takes(plan) if a <= x < b and y - x > 1]
+    assert mine and not any(x < dirty[1] - 0.5 and y > dirty[0] + 0.5 for x, y in mine), mine
+    assert any(x <= a + 0.1 and y >= a + 5 for x, y in mine) and any(x <= a + 9.5 and y >= b - 0.1 for x, y in mine), mine
+
+
+def test_a_dirty_run_is_never_cut_into_slivers(monkeypatch):
+    """Song 66: a pause beside a line's start left pieces of a hundredth of a bar, each "left out"."""
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.3)
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"})
+    material.take_drums = lambda part, x, y, highpass=None: {"state": "fault" if part == "voice" and (y - x > 5 or x <= a + 6.005 < y)
+                                                             else "ok", "share": 0.2}
+    material.old_hits = lambda x, y: [h for h in (a + 6.005,) if x <= h < y]
+    material.lyrics["lines"] = [*material.lyrics["lines"], {"places": [[a + 6.01, a + 8]]}]    # a second start a hair later
+    plan = forms.plan(HELD, material)
+    said = [x for s in plan["sections"] for x in s["instead"] if "left out" in x]
+    assert said and all(float(x.split("-")[1].split(":")[0]) - float(x.split()[1].split("-")[0]) >= 0.5 for x in said), said
+
+
+@pytest.mark.parametrize("kind", ["verse", "break"])
+def test_a_line_that_stays_with_old_drums_gets_our_full_beat_but_never_in_a_break_and_is_named(monkeypatch, kind):
+    """The lead: neither under 70 % nor a silent pass; put our beat under it where that is no break or build, and name it."""
+    monkeypatch.setattr(forms, "LINES_KEPT", 0.999)
+    form = HELD if kind == "verse" else HOOK_FIRST                # whose break is sung through
+    material, (a, b) = old_drummed(lambda x, y: {"take": None, "highpass": None, "why": "no return is clean"}, kind=kind, form=form)
+    plan = forms.plan(form, material)
+    mine = next(s for s in plan["sections"] if any(tuple(t["take"]) == (a, b) for t in s["takes"]))
+    assert mine["kind"] == kind and ({"kick", "snare"} <= set(mine["plays"])) == (kind == "verse"), (mine["name"], mine["plays"])
+    assert "kick" not in mine["leaves"] or kind == "break"
+    said = next(x for x in mine["instead"] if "named fault" in x)
+    assert f"song bars {a:g}-{b:g}" in said, said
+
+
+def test_one_drop_is_marked_the_main_one_for_the_instrument_to_play_the_hook_in():
+    for name in forms.names():
+        plan = forms.plan(name, song(lines=34, bars=140), measure=False)
+        drops = [s for s in plan["sections"] if s["kind"] == "drop"]
+        main = [s for s in drops if s.get("main")]
+        assert len(main) == 1 and main[0]["energy"] == max(s["energy"] for s in drops), (name, [s.get("main") for s in drops])
+
+
+def test_a_drop_walks_voice_s_ranked_list_of_the_hook_to_the_first_piece_that_serves(monkeypatch):
+    """The lead: try every place of the hook in a ranked order, never only the first; the piece comes with its fade."""
+    from djai.lean.producer import voice_loops
+
+    def row(a, b, start="silent", on=True, drums="ok", fade=0.0):
+        return {"from": a, "to": b, "whole": True, "on_beat": on, "start": start, "end": "gap", "fade": [fade, 0.0], "drums": drums}
+
+    material = verse_loop(monkeypatch)
+    material.song.audio["mix"] = None
+    material.hook_places = lambda use: [(27, 28), (57, 58), (75, 76), (79, 80)]
+    ranked = [row(57, 58, on=False), row(75, 76, start="through"), row(27, 28, drums="fault"), row(79, 80, "faded", fade=0.1)]
+    monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: ranked)
+    plan = forms.plan(HELD, material, measure=False)
+    chops = next(s for s in plan["sections"] if s["job"] == "drop-chops")
+    mine = [(tuple(t["take"]), t.get("fade")) for t in chops["takes"] if t["part"] == "voice"]
+    assert mine and set((a, tuple(f or ())) for a, f in mine) == {((79, 80), (0.1, 0.0))}, mine
+    sung = [t for s in plan["sections"] if s["kind"] != "drop" for t in s["takes"] if t["part"] == "voice"]
+    assert not any("fade" in t for t in sung)                                 # the fade is the chop's, not a line's
+
+
+def test_the_ranked_list_is_read_off_the_song_itself_at_half_or_double_time(monkeypatch):
+    """Song 95 at half time: the re-counted copy holds no audio to read the list from."""
+    from djai.lean.producer import voice_loops
+
+    material = verse_loop(monkeypatch)
+    material.song.audio["mix"] = None
+    material.bpm = 64.0
+    material.hook_places = lambda use: [(27, 28)]
+    asked = []
+    monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: (asked.append(m), [
+        {"from": 27, "to": 28, "whole": True, "on_beat": True, "start": "silent", "end": "gap", "fade": [0.0, 0.0], "drums": "ok"}])[1])
+    plan = forms.plan(HELD, material, bpm=128, measure=False)
+    assert asked and all(m is material for m in asked)
+    cut = [t for s in plan["sections"] if s["job"] == "drop-chops" for t in s["takes"] if t["part"] == "voice"]
+    assert cut and all(t["stretch"] == 2 and 27 <= t["take"][0] < t["take"][1] <= 28 for t in cut), cut
+
+
+def test_the_fade_of_a_chop_is_counted_in_the_remix_s_beats(monkeypatch):
+    """Voice reads the fade in song beats; the take's own is in the remix's: at double time half as many."""
+    from djai.lean.producer import voice_loops
+
+    material = verse_loop(monkeypatch)
+    material.song.audio["mix"] = None
+    material.bpm = 256.0
+    material.hook_places = lambda use: [(27, 29)]
+    monkeypatch.setattr(voice_loops, "hook_order", lambda m, places=None: [
+        {"from": 27, "to": 29, "whole": True, "on_beat": True, "start": "faded", "end": "gap", "fade": [0.2, 0.0], "drums": "ok"}])
+    plan = forms.plan(HELD, material, bpm=128, measure=False)
+    first = next(s for s in plan["sections"] if s["job"] == "drop-chops")       # a later one takes another cut
+    cut = [t for t in first["takes"] if t["part"] == "voice"]
+    assert cut and all(t["stretch"] == 0.5 and tuple(t["take"]) == (27, 29) and t["fade"] == [0.1, 0.0] for t in cut), cut
 
 
 def test_the_form_that_opens_on_the_hook_marks_that_section():

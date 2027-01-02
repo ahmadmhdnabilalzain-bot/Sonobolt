@@ -30,8 +30,7 @@ from pathlib import Path
 
 from . import agent, bass_line, buildups_fit, chord_body, devices_presets, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
 
-BOUND_S = 600.0                   # a draft that has used this long starts no more of what renders
-LATE = "the draft had used 10 minutes: this is left to the style and the engineer's pass"
+BOUND_S = 600.0                   # the time a draft may take; over it is a named fault, never a different score
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
 LONG_MIX_IN, MIX_BARS = 16, 8     # a mix-in this long has the low end from its ninth bar (the lead's rule on the owner's wish)
@@ -56,8 +55,10 @@ class _Said:
         self.bass = False               # the song's bass as the style rules read it: not yet read
         self.until = time.monotonic() + BOUND_S
 
-    def late(self) -> bool:
-        return time.monotonic() >= self.until
+    def timed(self) -> None:
+        """Every step does a fixed amount of work, so a busy machine drafts the same score; only the time is said."""
+        if time.monotonic() >= self.until:
+            self.gap("time", "draft", f"the draft ran over its {BOUND_S / 60:g} minutes; nothing was left out for it")
 
     def add(self, track: dict) -> str:
         name, k = track["name"], 2
@@ -143,7 +144,7 @@ def _on_the_grid(rows: list, singer: bool) -> list:
     return out
 
 
-def _takes(said: _Said, plan: dict) -> tuple[list, list]:
+def _takes(said: _Said, plan: dict, material=None) -> tuple[list, list]:
     """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
@@ -155,6 +156,12 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
                 t = {**t, "take": [1, b], "at": round(t["at"] + (1 - a) * t.get("stretch", 1), 3)}
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
+            if t["part"] == "voice" and s["kind"] in ("build", "drop") and material is not None \
+                    and t["take"][1] - t["take"][0] <= 1 + 1e-6 and not hook_part.sung_there(material, *t["take"]):
+                what = f"loop of the singer at bar {s['from']:g}"
+                if not any(x["what"] == what for x in said.not_known):          # once a section, not once a repeat
+                    said.gap(what, "material", f"song bars {t['take'][0]:g} to {t['take'][1]:g}: he hardly sings there; not looped")
+                continue
             if t["part"] == "voice":
                 chop = (t["take"][1] - t["take"][0]) * t.get("stretch", 1) <= 1 + 1e-6
                 key = (("voice chops" if chop else "voice in drops") if s["kind"] == "drop" else "voice", t["part"], "voice")
@@ -494,11 +501,6 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
     builds = [s for s in plan["sections"] if s["kind"] == "build"]
     if not builds:
         return
-    if said.late():
-        said.gap("builds", "buildups_fit", LATE)
-        for s in builds:
-            _carry(said, s)
-        return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
     bars = first["to"] - first["from"]
@@ -600,6 +602,9 @@ def _lead_by_hand(said: _Said, material, score: dict, tones: dict, seed: int) ->
 
 # what a lead gives way to the singer by, where he sings over it (the lead's rule: 2 to 4 dB at 1 to 4 kHz)
 UNDER_HIM = {"kind": "dynamic_eq", "shape": "band", "hz": 1000, "top_hz": 4000, "range_db": 3, "ratio": 4, "threshold_db": -24}
+# where a style's lead stands so far over the drums that the duck alone leaves him covered, it also steps back this much
+# while he sings: measured on six test songs, singer clarity .33 to .47 at the usual level, .48 to .72 this much under it
+UNDER_DB = {"future_rave": -10.0}
 
 
 def _lead_level(score: dict, track: dict, up_db: float) -> str:
@@ -624,9 +629,24 @@ def _lead_level(score: dict, track: dict, up_db: float) -> str:
         track["level"] = up_db
         return f"{up_db:g} dB"
     track["strip"].append({**UNDER_HIM, "key": max(set(over), key=over.count)})
-    if free and not engineer._section_level(score, track["name"], [(a, b) for a, b in free if b > a], up_db):
+    free = [(a, b) for a, b in free if b > a]
+    if free and not engineer._section_level(score, track["name"], free, up_db):
         engineer._level(score, track["name"], up_db)
-    return f"{up_db:g} dB where nobody sings, the usual level and a 3 dB duck under the singer"
+    under = UNDER_DB.get(score.get("style"), 0.0)
+    if under:
+        held = []                  # the rest of what it plays: the bars where he sings
+        for play in track["play"]:
+            at = int(play["from"])
+            for a, b in sorted(x for x in free if play["from"] <= x[0] < play["to"]):
+                if a > at:
+                    held.append((at, a))
+                at = b
+            if at < play["to"]:
+                held.append((at, int(math.ceil(play["to"]))))
+        if not engineer._section_level(score, track["name"], held, under):
+            engineer._level(score, track["name"], under)
+    stands = f"{under:g} dB" if under else "the usual level"
+    return f"{up_db:g} dB where nobody sings, {stands} and a 3 dB duck under the singer"
 
 
 def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
@@ -668,6 +688,7 @@ def _something_leads(said: _Said, material, table, plan: dict, score: dict) -> N
     had = len(view["tracks"])
     lines = hook_part.write(material, {**plan, "sections": sections}, view, _wanted(material, table))
     said.tracks += view["tracks"][had:]
+    said.tracks[:] = [t for t in said.tracks if t.get("play") != []]                  # a take track left with nothing
     for what, why, names in lines:
         if names:
             said.chose(what, "hook_part", why, names)
@@ -801,9 +822,6 @@ def _first_mix(said: _Said, material, score: dict) -> None:
         return
     like = None                                                                # one chord sound for the remix
     for drop in [s for s in full["sections"] if s["kind"] == "drop"]:
-        if said.late():
-            said.gap("first mix", "lead_level", f"from bar {drop['from']:g} on: {LATE}")
-            return
         like = _drop_mix(said, material, score, full, drop, like)
 
 
@@ -837,9 +855,6 @@ def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, like: 
         _written_in(said, score, lead_level.apply(score, {**there, "moves": [m for _, m in moves]}))
         short = lead_level.apply(short, {**answer, "moves": [m for m, _ in moves]})
         said.chose(f"lead at bar {there['from']:g}", "lead_level", answer["say"])
-    if said.late():
-        said.gap(f"chord part at bar {a:g}", "chord_body", LATE)
-        return like
     try:
         bodies = chord_body.for_render(short, made, material, like=like)
     except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
@@ -1016,7 +1031,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("levels", "style", "the renderer puts every role where the style wants it; written after: only what the "
                "balance lines and lead_level ask")
 
-    hook_takes, voice = _takes(said, plan)
+    hook_takes, voice = _takes(said, plan, material)
     score["chords"] = _chords(said, material, plan)
     own = None
     if table.bass["sound"].startswith(PHRASED) and score["chords"]:     # the style's bass is its own instrument and phrases
@@ -1093,6 +1108,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
+    said.timed()
     return {"score": score, "choices": said.choices, "not_known": said.not_known}
 
 
