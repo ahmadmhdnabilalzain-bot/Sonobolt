@@ -124,7 +124,7 @@ def test_the_loop_moves_measures_again_and_writes_it_down():
     got = engineer.improve(score, material, render_it=_desk)
     assert got["weights"][-1] < got["weights"][0] and len(got["weights"]) <= engineer.ROUNDS + 1
     assert got["weights"] == sorted(got["weights"], reverse=True), "only rounds that got better are kept"
-    assert got["notes"] and all(n.startswith("round ") for n in got["notes"])
+    assert any(n.startswith("round ") for n in got["notes"]) and all(n.startswith(("round ", "not kept: ")) for n in got["notes"])
     assert got["score"]["master"]["why"] and score == SCORE, "the score given is left as it was"
     bed = next(t for t in got["score"]["tracks"] if t["name"] == "bed")
     eq = [s for s in bed["strip"] if s.get("why") == engineer.MARK and s["kind"] == "eq"]
@@ -1192,14 +1192,6 @@ def test_a_drop_that_carries_on_from_a_drop_asks_for_no_bass_out_in_the_middle_o
     assert "bass_out_db" in got["drop 1"] and "bass_out_db" not in got["drop 1b"]
 
 
-def test_a_round_may_not_buy_its_figures_with_the_drop_s_loudness():
-    drops = lambda *v: {"passages": [{"kind": "drop", "lufs": x} for x in v] + [{"kind": "verse", "lufs": -6.0}]}
-    assert engineer.cost_of_loudness(drops(-10.3, -10.4), drops(-11.2, -11.4), []) == pytest.approx(0.9)
-    assert engineer.cost_of_loudness(drops(-10.3), drops(-10.7), []) == 0.0, "half a unit is let pass"
-    broken = [{"id": "attack", "severity": 1.0, "off": -2.0}]
-    assert engineer.cost_of_loudness(drops(-10.3), drops(-11.2), broken) == 0.0, "the start broke a floor: loudness gives way to the hits"
-
-
 CHOPPED = [{"name": "build", "kind": "build", "from": 1, "to": 3}, {"name": "drop chops", "kind": "drop", "from": 3, "to": 5},
            {"name": "drop sung", "kind": "drop", "from": 5, "to": 7}, {"name": "pause", "kind": "break", "from": 7, "to": 8},
            {"name": "drop 2", "kind": "drop", "from": 8, "to": 10}]
@@ -1240,3 +1232,45 @@ def test_a_later_drop_weaker_than_the_first_is_raised_over_all_its_sections():
     changed = copy.deepcopy(score)
     moves[0][-1](changed)
     assert changed["tracks"][0]["moves"]["level"][1][0] == 8 and changed["tracks"][0]["moves"]["level"][2][0] == 12
+
+
+def test_a_step_is_taken_back_when_one_of_the_five_gets_worse():
+    before = {"five": {"attack": 6.7, "peak over average": 9.8, "loudest 8 bars": -10.3, "singer clarity": 0.55, "drop over build": 3.2}}
+    after = {"five": before["five"] | {"attack": 5.5, "loudest 8 bars": -11.2}}
+    assert engineer.worse(before, after) == "attack 1.2 dB, loudest 8 bars 0.9 dB"
+    near = {"five": {"attack": 6.3, "peak over average": 9.4, "loudest 8 bars": -10.55, "singer clarity": 0.53, "drop over build": 2.95}}
+    assert engineer.worse(before, near) == "", "inside each margin"
+    assert engineer.worse(before, {"five": before["five"] | {"singer clarity": 0.5}}) == "singer clarity 0.05"
+    assert engineer.worse(before, {"five": before["five"] | {"singer clarity": None}}) == "", "nothing read, nothing said"
+
+
+def _low_end(kick: float, bass: float):
+    thirds = lambda db: [db if c <= 100 else -200.0 for c in passage.CENTRES]
+    got = _got([_drop("drop 1", -9.0, bass_out_db=12.0)])
+    got["passages"][0]["tracks"] = {"kick": {"thirds": thirds(kick)}, "bass": {"thirds": thirds(bass)}}
+    fault = {"id": "tone", "region": "50 to 100 Hz", "hz": 63, "off": 1.5, "value": -5.0, "severity": 2.0, "where": "drop 1"}
+    return got, [fault]
+
+
+def test_kick_and_bass_give_way_to_each_other_in_time_then_one_of_them_by_3_db_at_most():
+    score = copy.deepcopy(SECTIONED)
+    got, faults = _low_end(-10.0, -10.5)
+    moves = engineer.propose(score, faults, got | {"start_levels": {}})
+    assert [m[0] for m in moves] == [("tone", "low room")]
+    ducked = engineer.apply(score, moves)
+    bass = next(t for t in ducked["tracks"] if t["name"] == "bass")
+    duck = next(d for d in bass["strip"] if d["kind"] == "dynamic_eq")
+    assert duck["key"] == "kick" and duck["shape"] == "low" and "level" not in bass
+    assert "level" not in next(t for t in ducked["tracks"] if t["name"] == "kick"), "nothing is cut yet"
+    cut = engineer.apply(ducked, engineer.propose(ducked, faults, got | {"start_levels": {}}))
+    level = {t["name"]: t.get("level", 0.0) for t in cut["tracks"]}
+    assert level["kick"] < 0 and level["bass"] == 0.0, "one part, the one that holds the most"
+    again = engineer.apply(cut, engineer.propose(cut, faults, got | {"start_levels": {"kick": 0.0}}))
+    twice = engineer.apply(again, engineer.propose(again, faults, got | {"start_levels": {"kick": 0.0}}))
+    assert next(t for t in twice["tracks"] if t["name"] == "kick")["level"] >= -3.0, "never more than 3 dB off one part"
+
+
+def test_a_refused_duck_leaves_the_one_cut():
+    got, faults = _low_end(-10.0, -10.5)
+    moves = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": {("tone", "low room")}})
+    assert [m[0] for m in moves] == [("tone", "50 to 100 Hz")]

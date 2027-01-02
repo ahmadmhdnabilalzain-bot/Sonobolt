@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles
+from . import devices_master, devices_presets, passage, recorded, render_loud, standards, style_rules, styles, voice_out
 from .lead_cures import lead_cures  # noqa: F401  (the agent's loop calls it as engineer.lead_cures)
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
@@ -41,6 +41,7 @@ SUSTAINED, DUCK_HITS_DB = ("chords", "texture", "lead", "song"), 3.0
 LEAD_LOST_DB = 1.0                   # more than this lost against the drums in a pass is given back
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
+LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
 BASS_REST_HZ, BASS_OUT_HZ = 10.0, 180.0     # the high-pass move: at rest, and over the bar before a drop
 SOFTEN_STEP_DB, SOFTEN_MOST_DB = 3.0, 6.0    # a spiky drum track's peaks, a step a round; more than this is another sound's job
 SOFTEN_ATTACK_LOST_DB = 1.0          # its own hits may lose this much attack, no more
@@ -198,25 +199,31 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 if (holder := max(share, key=share.get)) and share[holder] >= HOLDS:
                     low = [n for n in low if roles[n] == holder] or low
                 whose = f"at {hz} Hz: kick {share['kick']:.0%}, bass {share['bass']:.0%}".replace("%", " %")
+                if db < 0 and _low_room(score, f, low, roles, got, add):
+                    continue                     # kick and bass give way to each other in time before either is cut
+                one = max(low, key=lambda n: power[n], default=None)
                 step = round(max(min(db, 3.0), -3.0) * 0.85, 1)      # a level moves the whole part: a little less than a bell
+                if one and step < 0:
+                    taken = got.get("start_levels", {}).get(one, 0.0) - float(_track(score, one).get("level", 0.0))
+                    step = round(max(step, min(taken - LOW_CUT_MOST_DB, 0.0)), 1)
+                if one and step:
 
-                def levels(s, names=low, d=step):
-                    for n in names:
+                    def levels(s, n=one, d=step):
                         _level(s, n, d)
 
-                add(("tone", region), f, f"{', '.join(low)}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
-                    f"outside in {f['where']}; {whose})", levels)
+                    add(("tone", region), f, f"{one}: {step:+.1f} dB (the low end of the balance was {f['off']:+g} dB "
+                        f"outside in {f['where']}; {whose}; one part, {LOW_CUT_MOST_DB:g} dB off it at most)", levels)
             elif names and power[names[0]] >= HOLDS * sum(power.values()):
                 _drop_level(score, ("tone", region), names[:1], max(min(db, 3.0), -3.0), passages, f,
                             f"{names[0]}: {max(min(db, 3.0), -3.0):+.1f} dB in the drops (it holds most of {hz} Hz, which was "
                             f"{f['off']:+g} dB outside in {f['where']})", add)
             elif names:
-                def bells(s, names=names, h=hz, d=db):
+                def bells(s, names=names[:1], h=hz, d=db):                   # one cut, on the part that holds most of it
                     for n in names:
                         _bell(s, n, roles[n], h, d)
 
-                add(("tone", region), f, f"{', '.join(names)}: {db:+.1f} dB at {hz} Hz ({region} was {f['off']:+g} dB outside in "
-                    f"{f['where']})", bells)
+                add(("tone", region), f, f"{names[0]}: {db:+.1f} dB at {hz} Hz (it holds the most of it; {region} was "
+                    f"{f['off']:+g} dB outside in {f['where']})", bells)
         elif kind == "sub":
             for name in _top(p, "sub", roles, n=2):
                 add(("sub", name), f, f"{name}: high-pass 40 Hz (too much under 45 Hz in {f['where']})",
@@ -435,6 +442,26 @@ def uncover(score: dict, faults: list, got: dict) -> list[tuple]:
     return out
 
 
+def _low_room(score: dict, f: dict, low: list, roles: dict, got: dict, add) -> bool:
+    """Where kick and bass are both in too much low end, the bass gives way under each kick (in time, nothing off the whole).
+    False where that is done or was refused, and one part is to be cut."""
+    key = ("tone", "low room")
+    kick = next((n for n in low if roles[n] == "kick"), None) or next((n for n, r in roles.items() if r == "kick"), None)
+    basses = [n for n in low if roles[n] == "bass"
+              and not any(d.get("why") == MARK and d["kind"] == "dynamic_eq" for d in _track(score, n).get("strip") or [])]
+    if not kick or not basses or key in got.get("refused", ()):
+        return False
+
+    def change(s, names=tuple(basses), kick=kick):
+        for n in names:
+            _device(s, n, "bass", "dynamic_eq").update(shape="low", hz=LOW_ROOM_HZ, range_db=LOW_ROOM_DB, ratio=6.0,
+                                                       threshold_db=-18.0, attack_ms=1.0, release_ms=120.0, key=kick)
+
+    add(key, f, f"{', '.join(basses)}: under {LOW_ROOM_HZ:g} Hz gives way {LOW_ROOM_DB:g} dB while {kick} hits (the low end "
+        f"of the balance was {f['off']:+g} dB outside in {f['where']})", change)
+    return True
+
+
 def _drop_span(score: dict, where: str) -> tuple | None:
     return next(((s["from"], s["to"]) for s in score.get("sections") or []
                  if s["kind"] == "drop" and (s.get("name") or s["kind"]) == where), None)
@@ -512,7 +539,7 @@ FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gai
 CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
 PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
 LOUD = ("master", "clip", "density")                                    # the loudness moves: the first to give way
-LOUDNESS_LOST_LU = 0.5                  # what the rounds together may take off the loudest drop: no more
+MARGINS = {"attack": 0.5, "peak over average": 0.5, "loudest 8 bars": 0.3, "singer clarity": 0.03, "drop over build": 0.3}
 
 
 def _floors_broken(before: list, after: list) -> list:
@@ -522,15 +549,41 @@ def _floors_broken(before: list, after: list) -> list:
             and abs(f["off"]) > was.get((f["id"], f["where"]), 0.0) + 0.1]
 
 
-def cost_of_loudness(start_got: dict, got: dict, start_faults: list) -> float:
-    """By how much the loudest drop fell under the start's, where that is more than ``LOUDNESS_LOST_LU`` and the start broke no
-    floor (where it did, loudness gives way to the hits); else 0."""
-    loudest = [max((p["lufs"] for p in g["passages"] if p["kind"] == "drop" and p.get("lufs") is not None), default=None)
-               for g in (start_got, got)]
-    if None in loudest or any(f["id"] in FLOORS and f["severity"] > 0 and not f.get("remark") for f in start_faults):
-        return 0.0
-    lost = loudest[0] - loudest[1]
-    return lost if lost > LOUDNESS_LOST_LU else 0.0
+def figures(score: dict, got: dict, rendered) -> dict:
+    """The five a step may not buy anything with, each None where it cannot be read: the drops' least attack (the gate's
+    reading) and least peak over average, the remix's loudest 8 bars, how clear the singer stands over the rest (``voice_out``'s
+    index, on the tracks) and the least a drop stands over its build."""
+    drops = [p for p in got["passages"] if p["kind"] == "drop"]
+    least = lambda values: min((v for v in values if v is not None), default=None)
+    mix = getattr(rendered, "mix", None)
+    loud = render_loud.measure(mix, rendered.rate, float(score.get("bpm") or 124.0))[0] if mix is not None else None
+    clear = None
+    stems = getattr(rendered, "tracks", None) or {}
+    singer = [x for n, x in stems.items() if got["roles"].get(n) == "voice"]
+    rest = [x for n, x in stems.items() if got["roles"].get(n) != "voice"]
+    if singer and rest and rendered.rate == voice_out.RATE:
+        clear = voice_out.clarity(standards.both(sum(map(standards.both, singer))), standards.both(sum(map(standards.both, rest))))
+    return {"attack": least(p.get("attack") for p in drops),
+            "peak over average": least(p["mix"].get("peak_over_average_db") for p in drops),
+            "loudest 8 bars": loud if loud is not None else max((p["lufs"] for p in drops), default=None),
+            "singer clarity": clear,
+            "drop over build": least(d["lufs"] - b["lufs"] for b, d in zip(got["passages"], got["passages"][1:])
+                                     if b["kind"] == "build" and d["kind"] == "drop")}
+
+
+def worse(before: dict, after: dict) -> str:
+    """What a step would cost: the figures that got worse by more than their margin, and by how much; "" where none did."""
+    told = []
+    for name, margin in MARGINS.items():
+        a, b = (g.get("five", {}).get(name) for g in (before, after))
+        if a is not None and b is not None and a - b > margin + 1e-9:
+            told.append(f"{name} {a - b:.2f}" if name == "singer clarity" else f"{name} {a - b:.1f} dB")
+    return ", ".join(told)
+
+
+def _cures_a_floor(before: list, after: list) -> bool:
+    left = {(f["id"], f["where"]) for f in after if f["id"] in FLOORS and f["severity"] > 0}
+    return any((f["id"], f["where"]) not in left for f in before if f["id"] in FLOORS and f["severity"] > 0 and not f.get("remark"))
 
 
 def _kind(key) -> str:
@@ -857,9 +910,14 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     """``{"score", "notes", "faults", "weights", "report"}``: the best score found, what was changed and why, what is
     still off, and the fault weight after each render that was kept. ``render_it``: ``render.render`` or a stand-in."""
 
+    def read(s, rendered):
+        got = standards.measure(s, rendered)
+        got["five"] = figures(s, got, rendered)
+        return got
+
     def look(s):
         rendered = render_it(s, material)
-        got = standards.measure(s, rendered)
+        got = read(s, rendered)
         return got, standards.judge(s, got), rendered
 
     score = copy.deepcopy(score)
@@ -877,6 +935,11 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     had = lead_shares(got)
     used = 0
     first_attack, blocked = _attack_of(got), set()
+    refused, start_levels = set(), {t["name"]: float(t.get("level", 0.0)) for t in score.get("tracks") or []}
+
+    def cost(new_got, new_faults):               # read against the start, so that small losses do not add up over the steps
+        why = worse(start_got, new_got)
+        return "" if why and _cures_a_floor(faults, new_faults) and why.startswith("loudest") else why
     calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
     quiet = False                            # a floor broke with a loudness move in the round: loudness gives way first
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
@@ -892,7 +955,9 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         new_got, new_faults, new_rendered = look(changed)
         hurt = _hurt(peaks, first_attack, new_got)
         blocked |= hurt
-        if not hurt and not _floors_broken(faults, new_faults) and standards.penalty(new_faults) <= weights[-1] - BETTER:
+        if why := cost(new_got, new_faults):
+            told.append(f"not kept: the drum peaks first would have cost {why}")
+        elif not hurt and not _floors_broken(faults, new_faults) and standards.penalty(new_faults) <= weights[-1] - BETTER:
             score, got, faults, rendered = changed, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
             history.append(score)
@@ -906,7 +971,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             used += 1
             if recorded.clean_takes(new):             # a layer it added may be a take
                 again = render_it(new, material)
-            new_got = standards.measure(new, again)
+            new_got = read(new, again)
             new_faults = standards.judge(new, new_got)
             said = [a["say"] for a in lead if a.get("kept")]
             if broken := _floors_broken(faults, new_faults):
@@ -919,45 +984,54 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                     new_got, new_faults, again = look(new)
                     broken = _floors_broken(faults, new_faults)
                     said = [f"lead_level's levels alone, without a second voice ({a['say']})" for a in lead if a.get("kept")]
-            if not broken and new != score:
+            if not broken and new != score and (why := cost(new_got, new_faults)):
+                told.append(f"not kept: lead_level's lift would have cost {why}")
+            elif not broken and new != score:
                 score, got, faults, rendered = new, new_got, new_faults, again
                 weights.append(standards.penalty(faults))
                 history.append(score)
                 told += [f"round {len(weights) - 1}: {line}" for line in said]
     while used < trials:
-        moves = propose(score, faults, got | {"soften_blocked": blocked})
+        moves = propose(score, faults, got | {"soften_blocked": blocked, "start_levels": start_levels, "refused": refused})
         left_out = [kind for kinds in CALMER[:calm] for kind in kinds] + list(LOUD if quiet else ())
-        moves = [m for m in moves if _kind(m[0]) not in left_out]
+        moves = [m for m in moves if _kind(m[0]) not in left_out and m[0] not in refused]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
         quieter = [m for m in moves if _kind(m[0]) not in LOUD]
         fallback = quieter if 0 < len(quieter) < len(moves) else moves[:1]
-        for trial in ([moves, fallback] if len(moves) > 1 else [moves]):
-            if used >= trials:
-                break
+        queue = [moves, fallback] if len(moves) > 1 else [moves]
+        settled = costly = False
+        while queue and used < trials:
+            trial = queue.pop(0)
             used += 1
             changed = apply(score, trial)
             new_got, new_faults, new_rendered = look(changed)
             if hurt := _hurt(trial, first_attack, new_got):                          # softening took its hits: not that track, and the round is proposed anew
                 blocked |= hurt
+                settled = True
                 break
             broken = _floors_broken(faults, new_faults)
             if broken:
                 if not quiet and any(_kind(m[0]) in LOUD for m in trial):
                     quiet = True
                     told += [f"not kept: louder would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
+                    settled = True
                     break
                 if calm < len(CALMER):        # proposed anew, without what lifts, then without what colours
                     calm += 1
                     told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
+                    settled = True
                     break
                 continue
-            if lost := cost_of_loudness(start_got, new_got, first_faults):
-                if calm < len(CALMER):
-                    calm += 1
-                    told += [f"not kept: a round that would have cost the loudest drop {lost:.1f} LU"]
-                    break
+            if why := cost(new_got, new_faults):
+                told += [f"not kept: {'; '.join(note.split(' (')[0] for _, _, note, _ in trial)} would have cost {why}"]
+                costly = True
+                if len(trial) == 1:
+                    refused.add(trial[0][0])
+                else:                                # which of them costs it: each half on its own
+                    half = len(trial) // 2
+                    queue = [trial[:half], trial[half:]]
                 continue
             weight = standards.penalty(new_faults)
             if weight <= weights[-1] - BETTER:
@@ -965,10 +1039,9 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 weights.append(weight)
                 history.append(score)
                 told += [f"round {len(weights) - 1}: {note}" for _, _, note, _ in trial]
+                settled = True
                 break
-        else:
-            break
-        if used >= trials:
+        if not settled and not costly:
             break
     cap = standards.standard("limiting")["high"]
     while used < rounds and (over := (got["master"].get("max_limiting_db") or 0.0) - cap) > 0:
@@ -985,10 +1058,15 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     if said and used < rounds:
         used += 1
         score = lowered
-        got, faults, rendered = look(score)
-        weights.append(standards.penalty(faults))
-        history.append(score)
-        told += [f"last: {line}" for line in said]
+        new_got, new_faults, new_rendered = look(score)
+        if why := cost(new_got, new_faults):
+            score = history[-1]
+            told.append(f"remark: {said[0]} was not kept, it would have cost {why}")
+        else:
+            got, faults, rendered = new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            history.append(score)
+            told += [f"last: {line}" for line in said]
     # a hair under the floor of peak over average: a tenth or two less asked of the master gives it back
     hair = [f for f in faults if f["id"] == "peak_over_average" and -HAIR_DB <= f.get("off", 0.0) < 0]
     if hair and got["master"].get("lufs") is not None:
@@ -1006,6 +1084,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         new_got, new_faults, new_rendered = look(again)
         if broken := _floors_broken(faults, new_faults):
             told.append(f"remark: {said[0]} was not kept, it would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})")
+        elif why := cost(new_got, new_faults):
+            told.append(f"remark: {said[0]} was not kept, it would have cost {why}")
         else:
             score, got, faults, rendered = again, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
@@ -1014,7 +1094,9 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     again, said = cap_the_lead(score, got)
     if said:
         new_got, new_faults, new_rendered = look(again)
-        if not _floors_broken(faults, new_faults):
+        if why := cost(new_got, new_faults):
+            told.append(f"remark: {said[0]} was not kept, it would have cost {why}")
+        elif not _floors_broken(faults, new_faults):
             score, got, faults, rendered = again, new_got, new_faults, new_rendered
             weights.append(standards.penalty(faults))
             history.append(score)
