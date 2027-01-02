@@ -20,6 +20,7 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   rehearsed way is ranked, `taste.gate` is not called. Candidates are chosen by the producer's reasons and the measured checks;
   `result.json` says `taste: not judged` and the delivery gets `TASTE.txt` saying so. Single elements asked in both orders with
   a known bad example are allowed by that order; nothing here does that yet.
+- A stretch (a rehearsed way, `play --bars`) is asked only `checks.REHEARSAL_ROWS` where checks has it; a full play asks every row.
 - **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
   renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
   score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before and none of a

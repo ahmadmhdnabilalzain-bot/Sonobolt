@@ -904,7 +904,8 @@ def _played(material, tools: Studio, s: dict, folder: Path, audio: str, bars=Non
     _write(folder / f"{audio}.report.json", _json(report))
     if "credits" in (report or {}):
         _write(folder / f"{audio}.credits.txt", credits.text(report["credits"]))
-    lines = [_line(x) for x in tools.check(rendered, s, material)]
+    rows = getattr(brief.optional("checks"), "REHEARSAL_ROWS", None) if bars else None   # a stretch is asked only what means
+    lines = [_line(x) for x in tools.check(rendered, s, material, **({"only": rows} if rows else {}))]      # something on it
     warned = report.get("warnings", []) if isinstance(report, dict) else []
     lines += [{"name": "studio", "state": "unsure", "bar": None, "text": str(w)} for w in warned]
     lines += [{"name": "style_rules", "state": "fault", "bar": None, "text": x} for x in broken]

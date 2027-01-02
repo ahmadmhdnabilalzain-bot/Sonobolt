@@ -2275,3 +2275,21 @@ def test_a_long_version_that_failed_is_said_for_the_person_who_hands_over(comman
                                                           "delivery": {"ok": True, "folder": "d", "extended": "failed: no room"}})
     assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
     assert "The long version could not be made: no room The remix is delivered and complete" in capsys.readouterr().out
+
+
+def test_a_rehearsal_asks_only_the_rows_checks_names_for_one_and_a_full_play_asks_all(tmp_path, monkeypatch):
+    from djai.lean.producer import checks
+
+    monkeypatch.setattr(checks, "REHEARSAL_ROWS", ("hook", "tone"), raising=False)
+    studio, asked = Studio(), []
+    checked = studio.check
+
+    def check(rendered, s, material, only=None):
+        asked.append((label(s), only))
+        return checked(rendered, s, material)
+
+    studio.check = check
+    wish = json.dumps({"rehearse": {"from": 1, "to": 3, "base": remix(name="base"), "ways": {"plain": {}}}})
+    run(tmp_path, Model(wish, hand_in(remix(name="final"), content=True)), studio=studio)
+    assert ("base", ("hook", "tone")) in asked
+    assert ("final", None) in asked
