@@ -822,6 +822,24 @@ def test_a_draft_that_has_used_its_time_leaves_the_rest_to_the_style_and_says_so
     assert playable(got["score"], song()) == []
 
 
+@pytest.mark.parametrize("k", [0.5, 2])
+def test_a_stretched_drop_line_still_begins_on_the_drop_s_first_bar(k):
+    """A song taken in double or half time: the take stays in song bars and lasts ``k`` remix bars a song bar."""
+    onset = 1 + 10 / k                                    # the line begins on a bar line of the recounted song
+    material = SimpleNamespace(bpm=90.0, phrases=[(onset, onset + 4 / k)])
+    take = {"part": "voice", "take": [onset - 0.25 / k, onset + 4 / k], "at": 52.75, "stretch": k}
+    plan = {"sections": [{"kind": "drop", "from": 49, "to": 65, "takes": [take]}]}
+    draft._on_the_one(material, plan)
+    rows = plan["sections"][0]["takes"]
+    first = rows[0]
+    assert first["at"] + (onset - first["take"][0]) * k == pytest.approx(49, abs=0.002)
+    assert len(rows) > 1 and all(t["stretch"] == k for t in rows)
+    for t in rows[1:]:                                     # what comes again starts on a remix bar and ends in the drop
+        assert t["at"] == pytest.approx(round(t["at"]), abs=1e-3)
+        assert t["at"] + (t["take"][1] - t["take"][0]) * k <= 65 + 2e-3
+        assert t["take"][0] == pytest.approx(onset, abs=2e-3)
+
+
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
     score = drafted("afro_house")["score"]
     score["tracks"].append({"name": "saidi layer", "rhythm": "saidi", "play": [{"from": 9, "to": 17}]})

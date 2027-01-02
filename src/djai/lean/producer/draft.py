@@ -78,30 +78,36 @@ LEAD_IN_S = 0.01                # a take begins this long before the word it sta
 
 def _on_the_one(material, plan: dict) -> None:
     """A drop's sung line begins at the drop's bar 1: the silence before it is cut, a pickup stands in the hole before, and
-    where the line ends more than a bar early it comes again."""
+    where the line ends more than a bar early it comes again. A take in double or half time ("stretch": remix bars a song
+    bar) is placed by the count the forms laid it on, ``k`` bars to each of the song's."""
     for s in plan["sections"]:
-        sung = sorted((t for t in s["takes"] if t["part"] == "voice" and t.get("stretch", 1) == 1), key=lambda t: t["at"])
+        sung = sorted((t for t in s["takes"] if t["part"] == "voice"), key=lambda t: t["at"])
         if s["kind"] != "drop" or s.get("voice") == "chops" or not sung:
             continue
-        a, b = sung[0]["take"]
-        lead = LEAD_IN_S * material.bpm / 240
-        onset = next((x for x, y in sorted(material.phrases) if y > a + 1e-6 and x < b - 1e-6), None)
-        first = a if onset is None else max(a, onset)
+        k = sung[0].get("stretch", 1)
+        on = lambda x: (x - 1) * k + 1                  # a song bar in that count, and back
+        back = lambda x: (x - 1) / k + 1
+        take = sung[0]["take"]
+        begin, over = on(take[0]), on(take[1])
+        lead = LEAD_IN_S * material.bpm / 240 * k
+        onset = next((x for x, y in sorted(material.phrases) if y > take[0] + 1e-6 and x < take[1] - 1e-6), None)
+        onset = None if onset is None else on(onset)
+        first = begin if onset is None else max(begin, onset)
         down = math.ceil(first - 0.5)                   # a line that starts late in a bar is a pickup to the next one
-        start = first if first < down else max(a, down)
-        if onset is not None and onset > a - lead and first - start < lead:      # begun on a word: a breath before it
+        start = first if first < down else max(begin, down)
+        if onset is not None and onset > begin - lead and first - start < lead:      # begun on a word: a breath before it
             start = first - lead
         at = max(round(s["from"] + start - down, 4), 1)
-        moved = (at - start) - (sung[0]["at"] - a)                 # whole bars: every other take keeps its place in the bar
-        sung[0]["take"], sung[0]["at"] = [round(start, 4), b], at
+        moved = (at - start) - (sung[0]["at"] - begin)       # whole bars: every other take keeps its place in the bar
+        sung[0]["take"], sung[0]["at"] = [round(back(start), 4), take[1]], at
         for t in sung[1:]:
             t["at"] = round(t["at"] + moved, 4)
-        end = max(t["at"] + t["take"][1] - t["take"][0] for t in sung)
-        if s["to"] - end > 1 and b - down > 0.5:
-            again = max(a, down)
+        end = max(t["at"] + (t["take"][1] - t["take"][0]) * k for t in sung)
+        if s["to"] - end > 1 and over - down > 0.5:
+            again = max(begin, down)
             while s["to"] - (end := math.ceil(end - 1e-6)) > 1:
-                last = min(b, again + s["to"] - end)
-                s["takes"].append({**sung[0], "take": [again, round(last, 3)], "at": end + max(again - down, 0)})
+                last = min(over, again + s["to"] - end)
+                s["takes"].append({**sung[0], "take": [round(back(again), 4), round(back(last), 3)], "at": end + max(again - down, 0)})
                 end += last - down
 
 
