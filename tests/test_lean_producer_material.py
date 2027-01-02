@@ -384,3 +384,5 @@ def test_the_places_a_recording_can_lead_are_the_figures_and_the_instrumental_pa
     assert "the song's instruments alone: bars 45-53, melody part" in m.text()
     sung = tunes.Tune({**figure, "part": "voice"})
     assert replace(m, tunes={"riff": sung}, alone=[]).hook_places("record") == [] and isinstance(loaded.alone, list)
+    low = tunes.Tune({**figure, "part": "bass"})                      # a bass line is no place for a recording to lead
+    assert replace(m, tunes={"riff": low}, alone=[]).hook_places("record") == []
