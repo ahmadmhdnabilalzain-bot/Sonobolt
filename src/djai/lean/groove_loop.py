@@ -1511,38 +1511,14 @@ def _replacement(ph: "_Phrases") -> list[dict]:
     return ranked if lead is None else [lead, *(c for c in ranked if c is not lead)]
 
 
-def _voice_free(ph: "_Phrases") -> list[dict]:
-    """The replacement loops made only of bars nobody sings on (no beat of the vocal stem within ``MIX_MAX_VOCAL_DB`` of
-    the groove), for an opening whose voice cannot be taken out. The longest stretch first; among those, the one nearest
-    the verse's first bar in level and in chords, each counted by its place in that order."""
-    free = [c for c in _replacement(ph) if not any(ph.voiced[w : w + k].any() for w, k, _ in c["segments"])]
-    if not free:
-        return []
-    half, at = ph.f.half, ph.entry
-    unit = lambda x: x.reshape(-1, 12) - x.reshape(-1, 12).mean(axis=1, keepdims=True)
-    verse = unit(ph.f.half_mix[at])
-    level = ph.f.groove.reshape(-1, BEATS).mean(axis=1)
-    bars = lambda c: [w + i for w, k, _ in c["segments"] for i in range(int(k))]
-    off_level = [abs(float(_db(level[bars(c)].mean()) - _db(level[at]))) for c in free]
-    off_chords = []
-    for c in free:
-        mine = unit(np.mean(half[bars(c)], axis=0))
-        off_chords.append(-float(np.mean([m @ v / (np.linalg.norm(m) * np.linalg.norm(v) + 1e-9) for m, v in zip(mine, verse)])))
-    place = lambda values: np.argsort(np.argsort(values, kind="stable"), kind="stable")
-    near = place(off_level) + place(off_chords)
-    longest = [max(k for _, k, _ in c["segments"]) for c in free]
-    return [free[i] for i in sorted(range(len(free)), key=lambda i: (-longest[i], near[i], i))]
-
-
 def build(
     song: Song, *, n_bars: int = 8, entry_bar: int | None = None, window: dict | None = None, verse_bar: int | None = None,
-    opening_from: int | None = None, unvoiced: list[int] | None = None, own_opening: bool = True, clean: bool = False,
+    opening_from: int | None = None, unvoiced: list[int] | None = None, own_opening: bool = True,
 ) -> Groove:
     """The intro: the best window looped to ``n_bars`` bars at the song's own level. ``window`` asks for a given one
     instead: ``{"window_bar", "window_bars"[, "source"]}``, so an entry of ``report["candidates"]`` can be passed
     back. ``unvoiced``: intro bars (0 = first) of the song's own opening to play without their voice, whatever the
     loop stage heard there. ``own_opening=False``: a loop of the song from verse 1 on, even where it has an opening.
-    ``clean``: such a loop only of bars nobody sings on (``_voice_free``), for an opening whose voice cannot be taken out.
     Raises ``ValueError`` for a song too short to hold a two-bar window, a window that does not fit, or no such loop."""
     if song.bars < 2 or n_bars < 2:
         raise ValueError("the groove loop needs at least two bars of song and of intro")
@@ -1560,13 +1536,8 @@ def build(
     ph = _Phrases(song, f, {**entry, "entry_bar": bar}, n_bars, int(np.clip(opening_from or 0, 0, bar)))
     if window is not None and window.get("tier") == "o":
         ph.heard |= ph.faint_voices()                 # a chosen opening is cleaned as the engine's own would be
-    split = window is None and own_opening and not clean and _split_opening(ph)
-    if clean:
-        replaced = _voice_free(ph)
-        if not replaced:
-            raise ValueError("no bars without a voice can stand in for the opening")
-    else:
-        replaced = _replacement(ph) if window is None and (not own_opening or split or _silent_start(ph)) else []
+    split = window is None and own_opening and _split_opening(ph)
+    replaced = _replacement(ph) if window is None and (not own_opening or split or _silent_start(ph)) else []
     if not own_opening and not replaced:
         raise ValueError("no loop of the song can stand in for its opening")
     opening = ph.opening() if window is None and not replaced else None
@@ -1626,13 +1597,12 @@ def build(
         **({"chosen": True} if chosen else {}),
     }
     if replaced:
-        why_replaced = ("a voice in it could not be taken out" if clean else
-                        "its music and its drums take turns" if split else "it is long and near silent")
+        why_replaced = "its music and its drums take turns" if split else "it is long and near silent"
         report["opening_replaced"] = f"the song's own start is not used, {why_replaced}: the intro is full bars of the song"
     report["voice_replaced_bars"] = ph.replaced_bars(best["segments"]) if best["tier"] == "o" else []
     groove = Groove(audio=audio, n_bars=n_bars, entry_bar=bar, source=source, window_bar=w, window_bars=length,
                     layers=layers, report=report)
-    if best["tier"] != "o" or clean:     # a clean loop is judged as it is: a lift or another loop could bring a voice
+    if best["tier"] != "o":
         return groove
     lifted = _lift_quiet(ph, groove)
     if lifted is not None:

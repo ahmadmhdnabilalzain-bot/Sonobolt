@@ -72,7 +72,6 @@ HELPS = {
     "straight": {"intro_steady", "intro_gaps", "clicks", "true_peak"},
     "added_beat": {"intro_level", "intro_steady", "intro_gaps"},
     "unvoiced": {"intro_vocal"},
-    "clean_loop": {"intro_vocal"},  # an opening whose voice ``unvoiced`` left: bars nobody sings on (``best_edit`` asks)
     # a repeated opening that is uneven, thin or out of step; not intro_vocal: its own voice has the rung above
     "song_loop": {"intro_level", "intro_bass", "intro_steady", "intro_gaps", "intro_phrase", "intro_end"},
     "in_step": {"intro_phrase"},   # only a loop at least as good on every count: ``loops_no_worse``
@@ -1462,17 +1461,6 @@ def ladder(song: Song, groove: Groove, loop: Groove | None, trace: list, seed: i
                 ),
                 "auto",
             )
-        if len(loop.report.get("segments") or []) == 1 and not loop.report.get("chosen"):
-            yield (                           # the song's own whole opening, where its voice cannot be taken out
-                "clean_loop",
-                lambda: _with_beat(
-                    song, _cleaned(song, _module("groove_loop").build(
-                        song, n_bars=loop.n_bars, own_opening=False, clean=True, **_verse(song), **_scene(song),
-                        **(given or {})), trace),
-                    trace, seed, swap=False
-                ),
-                "auto",
-            )
         if len(loop.report.get("segments") or []) > 1 and not loop.report.get("chosen"):   # a short opening repeated
             yield (
                 "song_loop",
@@ -1575,42 +1563,6 @@ def voice_left_over(attempt: dict) -> bool:
     return any(c.name == "intro_vocal" for c in failures(attempt["checks"]))
 
 
-def _bar_new_faults(tried: list[dict], trace: list) -> None:
-    """The last attempt plays other bars than the song's opening: it is taken only when it has no fault the best attempt
-    before it lacks, however the two rank."""
-    new = ({c.name for c in failures(tried[-1]["checks"])}
-           - {c.name for c in failures(min(tried[:-1], key=order)["checks"])})
-    if new:
-        tried[-1]["barred"] = True
-        trace.append({"stage": f"attempt:{tried[-1]['label']}", "seconds": 0.0, "decision": "not taken",
-                      "reason": f"it brings a fault the intro did not have: {', '.join(sorted(new))}"})
-
-
-def _given_entry(intro: dict | None) -> dict:
-    """``{"entry_bar": n}`` where the intro was asked for in front of that bar, else nothing."""
-    return {"entry_bar": intro["entry_bar"]} if intro and "entry_bar" in intro else {}
-
-
-def _clean_try(song: Song, best: dict, tried: list, loop: Groove | None, trace: list, seed: int, debug: Path | None,
-               sung: tuple, given: dict) -> tuple[dict, list]:
-    """``(best, tried)`` with the one attempt more that swaps the song's own opening for a voice-free loop: only where
-    every attempt so far still holds a voice, and built once. Nothing else is built again."""
-    if not tried or not all(voice_left_over(t) for t in tried) or any(t["label"] == "clean_loop" for t in tried):
-        return best, tried
-    rung = next((r for r in ladder(song, tried[0]["groove"], loop, trace, seed, given) if r[0] == "clean_loop"), None)
-    if rung is None:
-        return best, tried
-    label, make, shape = rung
-    try:
-        more = [*tried, _attempt(label, make, shape, song, trace, seed, debug, sung=sung)]
-    except Exception as exc:  # no loop without a voice: the intro stays as it was
-        trace.append({"stage": f"attempt:{label}", "seconds": 0.0, "decision": "skipped",
-                      "reason": f"{type(exc).__name__}: {exc}"})
-        return best, tried
-    _bar_new_faults(more, trace)
-    return min((t for t in more if not t.get("barred")), key=order), more
-
-
 def best_edit(
     song: Song,
     trace: list,
@@ -1619,10 +1571,8 @@ def best_edit(
     seed: int = 0,
     debug: Path | None = None,
     intro: dict | None = None,
-    clean_loop: bool = True,
 ) -> tuple[dict, list, Groove | None]:
-    """``(best attempt, all attempts, loop)``: the first that passes every check, else the least bad one. ``clean_loop``
-    False: the voice-free loop is not tried here; the caller has another way to keep the opening first."""
+    """``(best attempt, all attempts, loop)``: the first that passes every check, else the least bad one."""
     groove, loop = first_groove(song, n_bars, trace, seed, intro)
     sung = sung_from(song, groove, loop)
     tried: list[dict] = []
@@ -1632,8 +1582,6 @@ def best_edit(
     ladder_added = False
     while steps:
         label, make, shape = steps.pop(0)
-        if label == "clean_loop":
-            continue                          # ``_clean_try``, after every other attempt
         try:
             tried.append(_attempt(label, make, shape, song, trace, seed, debug, sung=sung))
         except (
@@ -1653,7 +1601,8 @@ def best_edit(
             # an intro on other chords (no value: ``intro_decide``) is the DJ's to judge, no reason to swap a loop
             failed = {c.name for c in failures(tried[-1]["checks"])
                       if not (c.name == "intro_phrase" and c.value is None)} if tried else None
-            steps += [rung for rung in ladder(song, groove, loop, trace, seed, _given_entry(intro))
+            given = {"entry_bar": intro["entry_bar"]} if intro and "entry_bar" in intro else {}
+            steps += [rung for rung in ladder(song, groove, loop, trace, seed, given)
                       if failed is None or HELPS[rung[0]] & failed]          # a first try that broke runs them all
             ladder_added = True
     if not tried:
@@ -1665,10 +1614,7 @@ def best_edit(
                 if t["decision"] in ("failed", "skipped") and t["reason"]
             )
         )
-    best = min(tried, key=order)                                     # ties: the earlier rung
-    if clean_loop:
-        best, tried = _clean_try(song, best, tried, loop, trace, seed, debug, sung, _given_entry(intro))
-    return best, tried, loop
+    return min(tried, key=order), tried, loop                        # ties: the earlier rung
 
 
 def summarise(attempt: dict) -> dict:
@@ -2516,38 +2462,20 @@ def _build(
         rep["intro_choice"] = intro
 
     def versions(of: Song) -> tuple[dict, list, Groove | None]:
-        best, tried, loop = best_edit(of, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro, clean_loop=False)
+        best, tried, loop = best_edit(of, trace, n_bars=n_bars, seed=seed, debug=debug_dir, intro=intro)
         if asked:
             best, tried = _asked_versions(best, tried, loop, asked, of, trace, seed, debug_dir)
         return best, tried, loop
 
-    def without_voice(of: Song, best: dict, tried: list, loop: Groove | None) -> tuple[dict, list]:
-        """The voice-free loop, once the song's own opening has had every other way; orders are then made on it."""
-        if not voice_left_over(best):
-            return best, tried
-        got, more = _clean_try(of, best, tried, loop, trace, seed, debug_dir, sung_from(of, tried[0]["groove"], loop),
-                               _given_entry(intro))
-        if asked and got["label"] == "clean_loop":
-            got, more = _asked_versions(got, more, loop, asked, of, trace, seed, debug_dir)
-        return got, more
-
     best, tried, loop = versions(song)
-    own = True                                           # the voice-free loop is still to be asked about
     if cuts_heard and not laid and voice_left_over(best):
         with _stage(trace, "played_cuts") as line:
             heard = replace(song, played=cuts_heard)
             other = versions(heard)
             if better := not voice_left_over(other[0]) and order(other[0]) < order(best):
                 song, (best, tried, loop) = heard, other
-            elif voice_left_over(other[0]) and order(other[0]) < order(best):     # both keep it: on the better of the two
-                got, more = without_voice(heard, *other)
-                if better := got["label"] == "clean_loop":
-                    song, best, tried, loop = heard, got, more, other[2]
-                own = False
             line.update(decision="the intro is made of the played cuts" if better else "the intro stays made of the stems",
                         reason="the voice was still heard in it")
-    if own:
-        best, tried = without_voice(song, best, tried, loop)
     if laid:                                             # an order changes the bars it names: the intro stays, unless it plays them
         after, bars, phases = replace(song, **laid), _module("lay_bars"), [x["bar"] for x in song.report.get("new_phases") or [] if x["done"]]
         if phases and sections and best["groove"].entry_bar + 1 >= min(phases):      # the words lie elsewhere now: the entry is chosen on the song as it is
@@ -2555,7 +2483,6 @@ def _build(
         changed = [*(song.report.get("laid_bars") or []), *({"done": True, "bars": (first, song.bars)} for first in phases)]
         if copies := bars.played(changed, [*_source_bars(best["groove"]), best["groove"].entry_bar - 1]):
             best, tried, loop = versions(after)
-            best, tried = without_voice(after, best, tried, loop)
         else:
             best = {**best, "edit": bars.into(best["edit"], song, after, best["groove"].entry_bar)}
         song = after
