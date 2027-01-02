@@ -13,7 +13,7 @@ from djai.lean.producer import sound_registry, yardstick
 
 OWN_CENTS, RECORDED_CENTS = 15.0, 25.0       # ours as a program makes it; a player's recording as it was played
 BY_DESIGN = {"riser.pitched": "climbs over the note", "sweep.down": "falls over the note", "drop.sub": "falls over the note",
-             "rack.festival_lead": "a layer an octave below, as its words say"}
+             "rack.festival_lead": "a layer an octave below, as its words say", "rack.violin_shine": "the section an octave below, as its words say"}
 
 
 def asked(sound) -> list[float]:

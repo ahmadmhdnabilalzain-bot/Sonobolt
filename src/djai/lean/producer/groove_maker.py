@@ -35,7 +35,44 @@ CREDIT = "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC
 # our style -> the drummers' styles that stand for it (our judgement; the dataset has no club, house, amapiano or Gulf)
 FAMILIES = {"club": ("dance", "pop", "funk"), "house": ("dance", "funk", "soul"), "afro_house": ("afrobeat", "highlife", "afrocuban"),
             "amapiano": ("hiphop", "afrobeat"), "reggaeton": ("latin", "reggae"), "khaleeji": ("afrocuban", "latin")}
-KITS = {"afro_house": "afro"}                   # a style whose kit goes by another name
+
+
+def _bar(**lines) -> dict:
+    """A written bar: ``hh``, ``oh``, ``perc``, ``tom``, ``snare`` as ``{sixteenth: loudness % of that line's usual}``."""
+    codes = {"hh": "H", "oh": "O", "perc": "R", "tom": "T", "snare": "S"}
+    return {"b": 126, "h": sorted([[codes[k], p, v] for k, places in lines.items() for p, v in places.items()], key=lambda h: (h[1], h[0]))}
+
+
+def _at_(places, loud=100) -> dict:
+    return dict.fromkeys(places, loud)
+
+
+# A style no drummer in the library played has rows of its own, written here, straight and sparse. Future rave: the released
+# example's drop carries kick and backbeat, the kick's own top, and no running hats (the lead's reading, S5 of the style);
+# its second drop is brighter (S0); a published breakdown adds drums in a drop's second half (S3). Our own writing from those.
+_QUARTERS, _OFF = (0, 4, 8, 12), (2, 6, 10, 14)
+OWN = {"future_rave": {
+    "beats": [
+        _bar(hh=_at_(_QUARTERS, 70)),
+        _bar(hh=_at_(_QUARTERS, 60), oh=_at_(_OFF)),
+        _bar(hh={p: 100 if p % 4 == 0 else 60 for p in range(0, 16, 2)}),
+        _bar(hh=_at_(_OFF, 85)),
+        _bar(hh={**_at_(_QUARTERS, 80), 14: 55, 15: 70}),
+        _bar(hh={p: 90 if p % 4 == 0 else 55 for p in range(0, 16, 2)}, oh={14: 90}),
+        _bar(hh=_at_(_OFF, 80), perc={3: 70, 15: 60}),
+        _bar(hh=_at_(_QUARTERS, 65), oh=_at_(_OFF, 85), perc={3: 70, 9: 55, 15: 65}),
+        _bar(hh={**_at_(_QUARTERS, 85), **_at_(_OFF, 60), 7: 45, 15: 55}, perc={9: 60}),
+    ],
+    "fills": [
+        _bar(tom={12: 70, 13: 80, 14: 90, 15: 100}),
+        _bar(snare={p: 40 + 5 * (p - 8) for p in range(8, 16)}),
+        _bar(snare={12: 60, 13: 70, 14: 85, 15: 100}),
+        _bar(tom={10: 70, 12: 85, 14: 100}, snare={15: 90}),
+        _bar(oh={14: 100}, tom={12: 80}, snare={15: 70}),
+        _bar(snare={8: 60, 10: 70, 12: 80, 14: 90, 15: 100}),
+    ],
+}}
+KITS = {"afro_house": "afro", "future_rave": "club"}     # a style whose kit goes by another name, or that has none of its own
 # the dataset's notes (a Roland TD-11) -> K kick, S snare, R rim, H closed hat, P pedal, O open hat, D ride, C crash, T tom
 PITCHES = {36: "K", 38: "S", 40: "S", 37: "R", 42: "H", 22: "H", 44: "P", 46: "O", 26: "O", 51: "D", 53: "D", 59: "D",
            49: "C", 52: "C", 55: "C", 57: "C", 43: "T", 45: "T", 47: "T", 48: "T", 50: "T", 58: "T"}
@@ -55,12 +92,15 @@ def _data() -> dict:
 
 def _style(style: str) -> tuple:
     if style not in FAMILIES:
-        raise ValueError(f"style is one of {', '.join(FAMILIES)}, not {style!r}")
+        raise ValueError(f"style is one of {', '.join([*FAMILIES, *OWN])}, not {style!r}")
     return FAMILIES[style]
 
 
 def bars_of(style: str, fills: bool = False) -> list[dict]:
-    """The played bars behind a style: ``{"b": the drummer's tempo, "h": [[role, place from 0, loudness %], ...]}``."""
+    """The played bars behind a style: ``{"b": the drummer's tempo, "h": [[role, place from 0, loudness %], ...]}``; a
+    style in ``OWN`` has written ones."""
+    if style in OWN:
+        return OWN[style]["fills" if fills else "beats"]
     kind = _data()["fills" if fills else "beats"]
     return [bar for family in _style(style) for bar in kind.get(family, [])]
 

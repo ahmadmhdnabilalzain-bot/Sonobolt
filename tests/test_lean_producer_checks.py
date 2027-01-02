@@ -9,11 +9,13 @@ import copy
 import functools
 import json
 import os
+import weakref
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import soundfile as sf
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, sosfilt
 
@@ -180,6 +182,14 @@ def _score() -> dict:
 LEVELS = {"kick": 0.75, "snare": 0.35, "hats": 0.28, "bass": 0.34, "chords": 0.04, "hook": 0.08, "voice": 1.1}
 
 
+
+@pytest.fixture(autouse=True)
+def _each_line_at_its_own_grade(request, monkeypatch):
+    """In a remix a limit of our own only warns (``checks.SOURCES``). A test of a line reads the grade under that rule, so it takes every
+    line as the owner's; the tests of the rule itself end in ``as_delivered``."""
+    if not request.node.originalname.endswith("as_delivered"):
+        monkeypatch.setattr(checks, "SOURCES", {name: (checks.OWNER, what) for name, (_, what) in checks.SOURCES.items()})
+
 def _bar_s(bar: float) -> float:
     return (bar - 1) * 4 * 60.0 / BPM
 
@@ -330,9 +340,9 @@ def sound() -> dict[str, checks.Line]:
 def test_a_sound_remix_passes_every_line(sound):
     # made-up instruments have neither a style's balance nor a record's tone
     # and the made-up drums repeat, so they cannot be traced
-    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone")
+    wrong = [f"{x.name}: {x.state} {x.text}" for x in sound.values() if x.state != "ok" and x.name not in ("balance", "tone", "old_drums_trace", "tempo", "kick_key", "phone", "lyrics_kept")
              # the made-up remix leaves its sung parts without bass, its kick has no click and its build just stops: each of the three has its own sound case below
-             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", *checks.checks_steps.LINES)]   # own tests; no master report
+             and x.name not in ("low_runs", "kick_sound", "builds", "limiter", "lead_share", "singer_clear", *checks.checks_steps.LINES)]   # own tests; no master report
     assert not wrong, "\n".join(wrong)
 
 
@@ -430,7 +440,7 @@ def test_a_take_where_nobody_sings_brought_up_until_it_is_heard():
         x = tracks["voice"]
         x[int(_bar_s(29) * RATE):int(_bar_s(33) * RATE)] = _stereo(0.2 * _noise(int(_bar_s(33) * RATE) - int(_bar_s(29) * RATE), 8))
     got = checks.check(render(score, edit=lifted, material=noisy), score, noisy, only=("voice_present",))[0]
-    assert got.state == "fault" and got.bar == 29, got
+    assert got.state == "unsure" and got.bar == 29, got
 
 
 def test_a_hook_that_comes_once():
@@ -536,11 +546,221 @@ def _bleed(gain: float, late_s: float = 0.0, score: dict | None = None):
     return edit
 
 
-def test_old_drums_left_in_the_voice_are_heard():
+def _bled(gain: float) -> SimpleNamespace:
+    """The made-up song with its drums left in the singer's part, as a splitter leaves them."""
+    def take(part, a, b, bpm, stretch=1, pitch=0):
+        x = MATERIAL.take(part, a, b, bpm, stretch, pitch)
+        return x + MATERIAL.take("drums", a, b, bpm, stretch) * gain if part == "voice" else x
+    return SimpleNamespace(**{**vars(MATERIAL), "take": take})
+
+
+def _ladder(under_db: float, *, new_beat: float = 0.0, quiet: tuple[float, float] | None = None, beat_gap: float | None = None,
+            stretch: float = 1.0, master: float = 1.0) -> dict:
+    """The made-up drums left ``under_db`` under a take that is noise, and read in a mix with or without a new beat."""
+    drums = MATERIAL.take("drums", 1, 9, BPM).mean(axis=1).astype(np.float64)
+    bed = sosfilt(butter(1, 400, "lowpass", fs=RATE, output="sos"), _noise(len(drums), 5)) + 0.15 * _noise(len(drums), 6)
+    bed *= 0.1 / np.sqrt(np.mean(bed ** 2))
+    if quiet:                                                                   # seconds where the take has nothing of its own
+        bed[int(quiet[0] * RATE):int(quiet[1] * RATE)] = 0.0
+    take = (bed + drums * 0.1 / np.sqrt(np.mean(drums ** 2)) * 10 ** (under_db / 20)).astype(np.float32)
+    at = np.arange(int(len(take) * stretch)) / stretch
+    played = _stereo(np.interp(at, np.arange(len(take)), take))
+    beat = np.zeros(len(played))
+    _add(beat, MATERIAL.take("drums", 1, 9, BPM).mean(axis=1), 0.0, new_beat)
+    if beat_gap is not None:                                                    # the new beat leaves one old hit bare
+        beat[int((beat_gap - 0.03) * RATE):int((beat_gap + 0.06) * RATE)] = 0.0
+    return checks.old_heard(_stereo(take), drums, played, mix=(played + _stereo(beat)) * master, tracks=played + _stereo(beat),
+                            rate=RATE, bar_s=_bar_s(2) - _bar_s(1), stretch=stretch)
+
+
+def test_a_made_ladder_of_old_drums_is_judged_by_what_can_be_heard():
+    loud, faint = _ladder(-6), _ladder(-45)
+    assert loud["state"] == "fault" and loud["over"] >= 3, loud
+    assert faint["state"] == "ok", faint
+    steps = [_ladder(x)["worst_db"] for x in (-6, -12, -20, -30)]
+    assert steps == sorted(steps, reverse=True), steps
+    assert _ladder(-6, new_beat=2.0)["worst_db"] < loud["worst_db"] - 3                # a new beat on the same places hides it
+
+
+def test_old_drums_in_a_break_are_judged_strictly():
+    assert _ladder(-40)["state"] == "ok"
+    got = _ladder(-40, quiet=(3.0, 9.0))                                          # 4 bars with nothing but what is left
+    assert got["state"] == "fault" and any(3.0 <= x <= 9.0 for x in got["at"]), got
+
+
+def test_one_old_hit_that_can_be_heard_is_a_remark():
+    assert _ladder(-12, new_beat=2.0)["over"] == 0
+    got = _ladder(-12, new_beat=2.0, beat_gap=_bar_s(3) - _bar_s(1))
+    assert got["state"] == "unsure" and got["over"] == 1, got
+
+
+def test_old_drums_are_read_in_a_stretched_take_and_under_a_mastered_mix():
+    assert _ladder(-6, stretch=1.25)["state"] == "fault"
+    assert _ladder(-6, master=3.0)["worst_db"] == pytest.approx(_ladder(-6)["worst_db"], abs=0.5)
+
+
+def test_a_group_of_many_tracks_is_summed_one_at_a_time(monkeypatch):
+    """A whole draft has over a hundred tracks of 100 MB each: holding them all to sum them was killed for memory."""
+    alive, most, read = [], [0], checks._Remix.audio
+
+    def watched(self, name):
+        x = read(self, name)
+        alive.append(weakref.ref(x))
+        most[0] = max(most[0], sum(r() is not None for r in alive))
+        return x
+    monkeypatch.setattr(checks._Remix, "audio", watched)
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
     score = _score()
-    got = lines(score, ("old_drums", "old_drums_quiet"), edit=_bleed(1.2, score=score))
+    score["tracks"] = [{**score["tracks"][0], "name": f"k{i}"} for i in range(20)]
+    one = np.ones((RATE, 2), np.float32)
+    rendered = SimpleNamespace(rate=RATE, mix=one, tracks={f"k{i}": one * i for i in range(20)}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+    got = checks._Remix(rendered, score, MATERIAL).group("all", lambda t: True)
+    assert got.stereo[0, 0] == sum(range(20)) and most[0] <= 3, (most, got.stereo[0, 0])
+
+
+def test_a_silent_drum_part_has_no_old_hits():
+    """A separated drum part that is next to silent is its own noise: nothing of it can be left to hear."""
+    drums = (MATERIAL.take("drums", 1, 9, BPM).mean(axis=1) * 10 ** (-70 / 20)).astype(np.float32)
+    take = _stereo(MATERIAL.take("drums", 1, 9, BPM).mean(axis=1))
+    got = checks.old_heard(take, drums, take, rate=RATE, bar_s=_bar_s(2) - _bar_s(1))
+    assert got["state"] == "ok" and got["read"] == 0, got
+
+
+def test_one_call_runs_the_gate_and_the_checks_and_puts_what_refuses_first(tmp_path):
+    score = _score()
+    rendered = render(score)
+    lines_, faults = checks.report(score, MATERIAL, rendered=rendered)
+    names = [x.name for x in lines_]
+    assert "old_drums" in names and "gate kick" in names and "gate drops" in names, names
+    order = [("fault", "unsure", "not measured", "ok").index(x.state) for x in lines_]
+    assert order == sorted(order) and faults == sum(x.state == "fault" for x in lines_), lines_
+    told = checks.said(lines_)
+    assert f"{faults} fault(s)" in told and "Nothing here has been heard." in told and " old_drums:" not in told, told
+
+    path = tmp_path / "mix.wav"
+    sf.write(path, rendered.mix, RATE, subtype="FLOAT")
+    assert "file" not in [x.name for x in checks.report(score, MATERIAL, path, rendered=rendered)[0]]
+    sf.write(path, rendered.mix[::-1], RATE, subtype="FLOAT")
+    other = checks.report(score, MATERIAL, path, rendered=rendered)[0]
+    assert next(x for x in other if x.name == "file").state == "fault", other
+
+
+def test_the_command_check_takes_a_score_a_file_and_the_song(tmp_path, capsys, monkeypatch):
+    from djai.lean.producer import __main__ as command
+    from djai.lean.producer import agent
+
+    score = _score()
+    rendered = render(score)
+    monkeypatch.setattr(agent, "load", lambda folder: MATERIAL)
+    monkeypatch.setattr(agent, "written_out", lambda s, m=None: s)
+    monkeypatch.setattr(renderer, "render", lambda s, m, **kw: rendered)
+    (tmp_path / "score.json").write_text(json.dumps(score))
+    sf.write(tmp_path / "mix.wav", rendered.mix, RATE, subtype="FLOAT")
+    code = command.main(["check", str(tmp_path / "score.json"), str(tmp_path / "mix.wav"), "--song", str(tmp_path), "--json", str(tmp_path / "got.json")])
+    told = capsys.readouterr().out
+    got = json.loads((tmp_path / "got.json").read_text())
+    assert "fault(s)" in told and got["faults"] == sum(x["state"] == "fault" for x in got["lines"]) and code == (1 if got["faults"] else 0), told
+
+
+def test_old_drums_left_in_the_voice_are_heard():
+    score, song = _score(), _bled(1.2)
+    got = {x.name: x for x in checks.check(render(score, material=song), score, song, only=("old_drums", "old_drums_quiet"))}
     fires(got["old_drums"])
-    fires(got["old_drums_quiet"])
+    assert got["old_drums_quiet"].state == "unsure", got                         # its figure is told; the line above refuses
+
+
+def test_the_quiet_places_of_the_takes_are_read_by_the_material(monkeypatch):
+    """``take_clean.judge``: the take at the song's own tempo, through its track's filters, with the new kicks and snares as places in
+    song bars. Its figure for the quiet places of a take is told, and only warns."""
+    from djai.lean.producer import take_clean
+
+    asked = []
+
+    def judge(material, part, start, end, filters=(), played=(), bpm=None):
+        asked.append((part, start, end, list(filters), list(played), bpm))
+        bad = (start, end) == (9, 13)
+        return {"state": "fault" if bad else "ok", "share": 0.176 if bad else 0.0, "quiet_share": 0.31 if bad else 0.0, "under_db": -12.0, "hits_per_bar": 2.0, "flams": 0}
+    monkeypatch.setattr(take_clean, "judge", judge)
+    score = _score()
+    _named(score, "voice")["strip"] = [{"kind": "eq", "highpass": 170}]
+    got = lines(score, ("old_drums_quiet",))["old_drums_quiet"]
+    assert got.state == "unsure" and got.bar == 33 and "31 %" in got.text and "song bars 9 to 13" in got.text, got
+    part, start, end, filters, played, bpm = next(x for x in asked if x[1] == 9)
+    assert filters == [{"kind": "eq", "highpass": 170}] and bpm == score["bpm"] and played and all(9 - 1e-6 <= x < 13 for x in played), asked
+
+
+
+def test_old_drums_refuse_only_where_they_can_be_heard_in_the_finished_mix(monkeypatch):
+    """Every take of a part that is not the drums goes through ``old_heard`` as the remix plays it: the take and the song's drums at
+    the song's own tempo, the take's track, the mix and all tracks over the same frames. Its verdict is the line's."""
+    asked = []
+
+    def heard(raw_take, raw_drums, in_mix, mix=None, tracks=None, *, rate, bar_s, stretch=1.0):
+        asked.append((len(raw_take), len(raw_drums), len(in_mix), len(mix), len(tracks), stretch))
+        bad = len(asked) == 2
+        return {"state": "fault" if bad else "ok", "read": 30, "over": 5 if bad else 0, "worst_db": -2.5 if bad else -40.0, "first_s": 1.6 if bad else None, "at": []}
+    monkeypatch.setattr(checks, "old_heard", heard)
+    score = _score()
+    got = lines(score, ("old_drums",))["old_drums"]
+    takes = [p for t in score["tracks"] for p in t.get("play") or [] if "take" in p]
+    assert len(asked) == len(takes) and all(a == b and c == d == e and f == pytest.approx(SONG_BPM / BPM) for a, b, c, d, e, f in asked), asked
+    assert got.state == "fault" and got.bar == int(takes[1]["at"] + 1) and "5 old hits" in got.text and "2 dB under" in got.text, got
+
+
+def test_old_drums_far_under_the_new_beat_pass():
+    song = _bled(0.001)                                                      # 60 dB under the singer
+    got = checks.check(render(_score(), material=song), _score(), song, only=("old_drums",))[0]
+    assert got.state == "ok", got
+
+def test_a_wide_lead_and_a_wide_bass_are_not_read_as_missing():
+    """Parts are compared by the power of both channels: a part whose channels cancel in mono is still there (mono has its own line)."""
+    score = _score()
+    score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}
+    score["fx"] = []
+
+    def wide(edit, name):
+        def both(tracks):
+            edit(tracks)
+            tracks[name][:, 1] = -tracks[name][:, 1]
+        return both
+    got = lines(score, ("lead_share",), edit=wide(_lead_at(5), "hook"))["lead_share"]
+    assert got.state == "ok", got
+    got = lines(_low_bass(), ("low_runs",), edit=wide(_bass_held(3), "bass"))["low_runs"]          # mono loses it: the room says so
+    assert "there is no bass" not in got.text and "dB under the kick" not in got.text, got
+    got = lines(_low_bass(), ("low_runs",), edit=wide(_bass_held(16), "bass"))["low_runs"]
+    assert "dB under the kick: raise it" in got.text, got
+
+
+@pytest.mark.parametrize("kept, state", [(0.6, "fault"), (0.72, "ok"), (0.9, "unsure")])
+def test_at_least_70_percent_of_the_singing_stays(monkeypatch, kept, state):
+    from djai.lean.producer import forms
+
+    monkeypatch.setattr(forms, "kept_share", lambda material, ranges: kept if ranges == [(5, 13), (21, 25), (9, 13), (13, 17)] else None)
+    got = lines(_score(), ("lyrics_kept",))["lyrics_kept"]
+    assert got.state == state and f"{kept:.0%}" in got.text, got
+
+
+def test_a_lead_said_to_carry_the_songs_tune_plays_its_notes(monkeypatch):
+    monkeypatch.setitem(LEVELS, "riff", 0.05)
+    score = _score()
+    assert lines(score, ("melody_notes",))["melody_notes"].state == "ok"              # no lead claims it
+    score["tracks"].append({"name": "riff", "sound": "lead.standin", "why": "carries the song's hook",
+                            "play": [{"notes": [n[:] for n in HOOK], "bars": 4, "from": 21, "to": 29}]})
+    got = lines(score, ("melody_notes",))["melody_notes"]
+    assert got.state == "ok" and "100%" in got.text, got
+    wrong = [[bar, step, length, pitch.replace("A", "A#").replace("C", "C#").replace("E", "F").replace("D", "D#").replace("G", "G#"), v]
+             for bar, step, length, pitch, v in HOOK]
+    score["tracks"][-1]["play"][0]["notes"] = wrong
+    got = lines(score, ("melody_notes",))["melody_notes"]
+    assert got.state == "fault" and got.bar == 21 and "riff" in got.text, got
+
+
+def test_a_singer_far_under_the_beat_is_warned():
+    def sunk(tracks):
+        tracks["voice"] = tracks["voice"] * 0.02
+    assert lines(_score(), ("singer_level",))["singer_level"].state == "ok"
+    got = lines(_score(), ("singer_level",), edit=sunk)["singer_level"]
+    assert got.state == "unsure" and "under" in got.text, got
 
 
 def test_the_songs_drum_part_laid_into_the_remix():
@@ -772,7 +992,7 @@ def test_sharp_s_sounds():
 
 def test_loudness_peak_and_clipping():
     got = lines(_score(), ("loudness", "true_peak", "clipping"), after=lambda m: np.clip(m * 2.4, -1, 1))
-    assert got["loudness"].state == "fault" and got["true_peak"].state == "fault" and got["clipping"].state == "fault", got
+    assert got["loudness"].state == "unsure" and got["true_peak"].state == "fault" and got["clipping"].state == "fault", got
     fires(lines(_score(), ("loudness",), after=lambda m: m * 0.6)["loudness"])
 
 
@@ -1044,10 +1264,10 @@ def test_a_kick_with_a_click_a_body_and_a_note_of_the_key_passes(monkeypatch):
     assert got.state == "ok", got
 
 
-@pytest.mark.parametrize("broken, said", [({"click": 0.0}, "click"), ({"hz": 31.0}, "Hz"), ({"tail_s": 0.025}, "body")])
-def test_a_kick_without_click_or_body_or_off_the_chord_is_a_fault(monkeypatch, broken, said):
+@pytest.mark.parametrize("broken, state, said", [({"click": 0.0}, "fault", "click"), ({"hz": 31.0}, "fault", "Hz"), ({"tail_s": 0.025}, "unsure", "body")])
+def test_a_kick_without_click_or_off_the_released_notes_is_a_fault_and_one_without_body_is_warned(monkeypatch, broken, state, said):
     got = lines(_score(), ("kick_sound",), edit=_other_kick(monkeypatch, **broken))["kick_sound"]
-    assert got.state == "fault" and said in got.text, got
+    assert got.state == state and said in got.text, got
 
 
 def _built() -> dict:
@@ -1090,12 +1310,12 @@ def test_a_build_that_never_loses_its_lows_is_worth_a_look():
     assert got.state == "unsure" and "never" in got.text, got
 
 
-def test_a_build_with_a_riser_and_nothing_else_is_a_fault():
+def test_a_build_with_a_riser_and_nothing_else_is_warned():
     score = _built()
     score["fx"] = [{"kind": "riser", "from": 13, "to": 21}]
     _named(score, "kick").pop("moves")                                           # two things grow: the riser and the roll
     got = lines(score, ("builds",), edit=_lows_leave())["builds"]
-    assert got.state == "fault" and "grow" in got.text, got
+    assert got.state == "unsure" and "grow" in got.text, got
 
 
 def test_a_build_that_sags_further_than_released_ones_is_a_fault():
@@ -1355,7 +1575,7 @@ def test_no_part_is_louder_than_the_one_who_leads():
     score["sections"][5] = {"name": "drop 2", "kind": "break", "from": 33, "to": 41, "energy": 0.5}
     score["fx"] = []
     got = lines(score, ("lead_share",), edit=_lead_at(5, rival=2.0))["lead_share"]
-    assert got.state == "fault" and "louder" in got.text, got
+    assert got.state == "unsure" and "louder" in got.text, got
 
 
 def test_a_part_clear_in_its_own_range_is_heard_under_a_loud_low_end():
@@ -1591,3 +1811,186 @@ def test_a_room_near_the_limit_is_a_remark_and_not_a_fault(monkeypatch, under, s
     monkeypatch.setattr(checks.devices_room, "before_kicks", lambda *a, **k: {"under_120": under})
     got = lines(_low_bass(), ("low_runs",), edit=_bass_held(3))["low_runs"]
     assert got.state == state, got
+
+
+def test_each_limit_is_written_in_one_place_and_read_everywhere_else():
+    """One home a number; any other module that names it takes it from there (no figure on its own right-hand side)."""
+    import ast
+    import importlib
+    from pathlib import Path
+
+    from djai.lean.producer import kick_choice, render_loud, score, standards, style_rules
+
+    peak, ceiling, attack = (standards.standard(name)[key] for name, key in (("peak_over_average", "low"), ("true_peak", "high"), ("attack", "low")))
+    copies = {("render_loud", "DROP_PEAK_OVER_AVERAGE_DB"): peak, ("render_loud", "LEAST_ATTACK_DB"): attack, ("devices_master", "CEILING_DBTP"): ceiling,
+              ("gate", "ATTACK_DB"): attack,
+              ("checks", "LOSS_WARN_DB"): render_loud.MOST_ATTACK_LOST_DB, ("checks", "SINGER_MOST"): score.SINGER_MOST,
+              ("delivery", "SINGER_MOST"): score.SINGER_MOST, ("checks", "OFF_GRID_S"): score.OFF_GRID_S, ("checks", "HOLE_BARS"): style_rules.HOLE_MOST,
+              ("gate", "HOLE_BARS"): style_rules.HOLE_MOST, ("bass_line", "ENOUGH_DB"): -importlib.import_module("djai.lean.producer.gate").BASS_DB,
+              ("checks", "BESIDE_DB"): kick_choice.BASS_UNDER_DB}
+    from djai.lean.producer import devices_master
+
+    assert devices_master.warn_lost_db() == render_loud.MOST_ATTACK_LOST_DB and not hasattr(devices_master, "WARN_LOST_DB")
+    wrong = []
+    for (name, constant), value in copies.items():
+        module = importlib.import_module(f"djai.lean.producer.{name}")
+        if getattr(module, constant, None) is None or abs(getattr(module, constant) - value) > 1e-9:
+            wrong.append((name, constant, getattr(module, constant, None), value))
+            continue
+        for node in ast.parse(Path(module.__file__).read_text()).body:
+            if isinstance(node, ast.Assign):
+                for target, source in ((t, node.value) for t in node.targets):
+                    pairs = zip(target.elts, source.elts) if isinstance(target, ast.Tuple) and isinstance(source, ast.Tuple) else [(target, source)]
+                    for left, right in pairs:
+                        if isinstance(left, ast.Name) and left.id == constant and any(
+                                isinstance(x, ast.Constant) and isinstance(x.value, (int, float)) for x in ast.walk(right)):
+                            wrong.append((name, constant, "written again as a figure"))
+    assert not wrong, wrong
+
+
+def test_every_line_says_where_its_refusal_comes_from_as_delivered():
+    assert set(checks.SOURCES) == set(checks.NAMES)
+    assert {source for source, _ in checks.SOURCES.values()} <= {checks.OWNER, checks.RELEASES, checks.GUESS}
+    assert all(len(what) > 10 for _, what in checks.SOURCES.values())
+
+
+def test_a_limit_of_our_own_warns_and_never_refuses_as_delivered(monkeypatch):
+    for name in ("tune", "stems"):                                   # one of our own limits, one of the owner's
+        monkeypatch.setitem(checks._LINES, name, lambda r, name=name: checks.Line(name, "fault", 3, "Something is wrong with it, as read."))
+    got = lines(_score(), ("tune", "stems"))
+    assert got["tune"].state == "unsure" and "warning" in got["tune"].text and got["tune"].bar == 3, got
+    assert got["stems"].state == "fault" and "warning" not in got["stems"].text, got
+
+
+@pytest.mark.parametrize("grows, state", [(0, "fault"), (1, "unsure"), (2, "unsure")])
+def test_a_build_with_no_effect_at_all_is_refused_and_one_with_few_is_warned(monkeypatch, grows, state):
+    monkeypatch.setattr(checks, "_growing", lambda r, s: {name: [] for name in ("roll", "noise rise")[:grows]})
+    monkeypatch.setattr(checks, "_wet", lambda r, s, tracks: True)
+    got = lines(_built(), ("builds",), edit=_lows_leave())["builds"]
+    assert got.state == state, got
+
+
+def test_the_check_and_the_bass_tool_read_the_low_end_with_one_function(monkeypatch):
+    from djai.lean.producer import bass_line, gate
+
+    assert bass_line.BAND == gate.SUB_HZ and checks.SUB_HZ == gate.SUB_HZ and gate.SUB_HZ == (35.0, 80.0)
+    asked = []
+
+    def read(mono, rate, beat_s, kicks, from_s, to_s):
+        asked.append((from_s, to_s, len(kicks)))
+        return -30.0
+    monkeypatch.setattr(bass_line, "gap_db", read)
+    got = lines(_low_bass(), ("low_runs",))["low_runs"]
+    assert asked and got.state == "fault" and "-30 dB" in got.text, got
+
+
+# ---------------------------------------------------------------- faults the score alone shows, before a render
+
+@pytest.fixture
+def no_render(monkeypatch):
+    def render_(*a, **k):
+        raise AssertionError("from_score renders nothing")
+    monkeypatch.setattr(renderer, "render", render_)
+
+
+def _from(score: dict, material=MATERIAL) -> dict[str, checks.Line]:
+    got = checks.from_score(score, material)
+    assert len({x.name for x in got}) == len(got), got
+    return {x.name: x for x in got}
+
+
+def test_the_score_alone_shows_the_build_the_bass_and_the_singer(no_render):
+    got = _from(_score())
+    assert got["builds"].state == "fault" and got["builds"].bar == 17 and "4 bars" in got["builds"].text, got["builds"]
+    assert got["low_runs"].state == "fault" and got["low_runs"].bar == 9 and "verse" in got["low_runs"].text, got["low_runs"]
+    assert got["voice_present"].state == "ok" and got["stems"].state == "ok", got
+
+    score = _score()
+    notes = _named(score, "bass")["play"][0]["notes"]
+    _named(score, "bass")["play"] += [{"notes": notes, "bars": 4, "from": 9, "to": 17}, {"notes": notes, "bars": 4, "from": 29, "to": 33}]
+    assert _from(score)["low_runs"].state == "ok", _from(score)["low_runs"]
+
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] != "voice"]
+    assert _from(score)["voice_present"].state == "fault"
+
+
+def test_the_score_alone_shows_the_songs_drums_in_a_take(no_render, monkeypatch):
+    from djai.lean.producer import take_clean
+
+    asked = []
+
+    def judge(material, part, start, end, filters=(), played=(), bpm=None):
+        asked.append((part, start, end))
+        return {"state": "fault" if (start, end) == (9, 13) else "ok", "share": 0.18, "quiet_share": 0.0, "under_db": -12.0, "hits_per_bar": 2.0, "flams": 0}
+    monkeypatch.setattr(take_clean, "judge", judge)
+    score = _score()
+    voice = _named(score, "voice")
+    voice["play"] += [{"take": [9, 13], "at": 37}]              # the same piece over the same new beat: judged once
+    got = _from(score)["old_drums"]
+    assert got.state == "fault" and got.bar == 33 and "song bars 9 to 13" in got.text, got
+    assert len(asked) == len(set(asked)) == 4, asked
+
+    score = _score()
+    score["tracks"].append({"name": "break loop", "part": "drums", "play": [{"take": [1, 9], "at": 21}]})
+    got = _from(score)["old_drums"]
+    assert got.state == "fault" and got.bar == 21 and "break loop" in got.text, got
+
+
+
+def test_the_finished_singer_is_read_by_the_voices_own_measure(monkeypatch):
+    """``voice_out.measure``: its limits from released remixes refuse (words, s sounds); the others are ours and only warn."""
+    asked = []
+
+    def measure(score, material, full=None):
+        asked.append(full is not None)
+        return ["rows"]
+
+    def fake(found):
+        return SimpleNamespace(measure=measure, worst=lambda rows, n: [{"remix": [a, a + 2], "song": [1, 3], "what": what, "said": said,
+                               "hand": "mix", "fault": bad} for a, what, said, bad in found])
+    monkeypatch.setattr(checks, "_voice_out", lambda: fake([(9, "edge", "the voice starts dead", True), (21, "clear", "words of drop 1 0.30", True)]))
+    got = lines(_score(), ("singer_clear",))["singer_clear"]
+    assert got.state == "fault" and got.bar == 21 and "words of drop 1" in got.text and asked == [True], got
+    monkeypatch.setattr(checks, "_voice_out", lambda: fake([(9, "edge", "the voice starts dead", True)]))
+    got = lines(_score(), ("singer_clear",))["singer_clear"]
+    assert got.state == "unsure" and got.bar == 9, got
+    monkeypatch.setattr(checks, "_voice_out", lambda: fake([]))
+    assert lines(_score(), ("singer_clear",))["singer_clear"].state == "ok"
+    monkeypatch.setattr(checks, "_voice_out", lambda: None)
+    assert lines(_score(), ("singer_clear",))["singer_clear"].state == "not measured"
+
+
+def test_the_lead_of_a_drop_is_read_the_desks_way_only_where_it_sounds():
+    """``standards.lead_share``: a lead in every second bar is not averaged with its silences; the desk and this line say the same."""
+    def chopped(tracks):
+        x = tracks["hook"] * 40
+        for bar in range(22, 29, 2):
+            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] = 0
+        tracks["hook"] = x
+    score = _score()
+    rendered = render(score, edit=chopped)
+    got = checks.check(rendered, score, MATERIAL, only=("lead_share",))[0]
+    a, b = (int(round(_bar_s(x) * RATE)) for x in (21, 29))
+    drums = sum(rendered.tracks[n][a:b].astype(np.float64) for n in ("kick", "snare", "hats"))
+    shared = standards.lead_share(None, rendered.tracks["hook"][a:b], drums, RATE, _bar_s(2) - _bar_s(1))
+    assert f"drop 1: the lead stands {shared:+.0f} dB over the drums" in got.text, (shared, got.text)
+
+
+def test_the_dry_tracks_are_not_all_held(monkeypatch):
+    """A draft of song 99 has 85 drum tracks: each one's dry play kept for good took 4.7 GB."""
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
+    blip = SimpleNamespace(role="kick", ready=lambda: True, values=lambda given: {}, make=lambda events, rate, values: np.ones(100, np.float32))
+    monkeypatch.setattr(sound_registry, "sounds", lambda: {f"{n}.standin": blip for n in ("kick", "snare", "hat")})
+    score = _score()
+    r = checks._Remix(render(score), score, MATERIAL)
+    made = [weakref.ref(r.dry(_named(score, name))) for name in ("kick", "snare", "hats", "kick", "snare", "hats")]
+    assert all(x() is not None for x in made[-1:]) and sum(x() is not None for x in made) <= 1, [x() is not None for x in made]
+
+
+def test_the_finished_singers_reader_is_in_this_checkout():
+    """Joined with the voice builder's module, the line reads instead of saying "not measured", and hands it the render it has."""
+    import inspect
+
+    reader = checks._voice_out()
+    assert reader is not None and "full" in inspect.signature(reader.measure).parameters and callable(reader.worst)

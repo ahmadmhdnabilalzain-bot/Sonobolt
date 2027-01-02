@@ -19,7 +19,7 @@ things (a riser, a roll, a climb, a filter or level move, a room that grows, a l
 or stays, as you choose, and two builds of one remix choose differently. A hole before the drop is not asked for and is a bar
 at most. Where a build loops the singer's best line, cut it to a half, a quarter and an eighth.
 No section does an earlier one's job with nothing new. Cut the singer only at a breath.
-Loudness: -8.5 LUFS in the drop is a wish, not an order. Loudness gives way, never the hits: the drop keeps 9 dB or more of
+Loudness: -9 LUFS in the drop is a wish, not an order. Loudness gives way, never the hits: the drop keeps 9 dB or more of
 peak over average, and its attacks lose at most 1 dB to the master.
 What the owner's examples share: a lighter bass running under the singer, 3 to 6 dB under the drop's (measured on the released
 remix of store song 66: -15 to -16 dB under 120 Hz through the sung part and the build, -10 in the drop); before a drop it
@@ -80,7 +80,7 @@ sources = [
   "All pages read on 1 January 2027. Guetta and MORTEN's interviews were read too and say nothing about how they build a drop.",
 ]
 
-forms = ["verses held back", "built drops", "long mix", "short and contrasted", "sung drop, then played drop", "one hook bar in the drop"]
+forms = ["verses held back", "built drops", "long mix", "short and contrasted", "sung drop, then played drop", "one hook bar in the drop", "opens on the hook"]
 
 [tempo]
 low = 122          # S00 plays at 125; 118 to 122 is house.toml's (S000 plays at 118 and 120)
@@ -113,6 +113,7 @@ bass_with_beat = true       # DJAI-711: almost no low bass was heard; S0 leaves 
 build_least_bars = 8        # the owner: a build is of 8 bars or more
 build_growing = 3           # the owner: not dry, and growing
 lines_kept = 0.7
+first_drop_latest = 44      # bars after the DJ intro: the latest of seven released remixes (forms.FIRST_DROP_READ)
 light = {most_ratio = 2.5, most_duck_db = 3.0, never = ["saturation", "clip", "chorus", "doubler", "chain"]}
 
 # ---- drums ----
@@ -512,4 +513,4 @@ voice = 0.7
 fx = 1.3
 
 [master]
-lufs = -8.5        # a wish: gives way to the hits (see words). The loudest 8 bars (the drop); verses 2 to 3 dB under, not squeezed (S15: drops -8.5 to -8.8; S0 -8.0 over all)
+lufs = -9.0        # the one aim of every style (standards.toml loudness); a wish: gives way to the hits (see words). The loudest 8 bars (the drop); verses 2 to 3 dB under, not squeezed (S15: drops -8.5 to -8.8; S0 -8.0 over all)

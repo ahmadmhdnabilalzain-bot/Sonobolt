@@ -26,12 +26,14 @@ def noise(seconds):
 def built(tmp_path, long=8.0, **changes):
     args = {"number": 21, "rate": RATE,
             "sounds": {"remix": noise(long), "singer": tone(4), "before": tone(2, 330), "after": tone(2, 392), "instrumental": noise(long)},
-            "midis": {"Melody notes": b"MThd-one", "The singer's melody notes": b"MThd-two"},
+            "midis": {"before": b"MThd-one", "after": b"MThd-two", "singer": b"MThd-three"}, "bars": 8,
+            "rolls": {"before": [(0.0, 0.5, 69), (1.0, 0.25, 72)], "after": [(0.0, 0.5, 69), (1.0, 0.25, 72), (4.0, 1.0, 76)]},
             "keys": {"original": ("G minor", 125.0, False), "remix": ("G minor", 125.0, False)},
             "melody": "The melody in the drop is the song's own recording.",
             "places": [("First build", 2.0), ("First drop", 5.0)], "singer_words": "16 bars: a verse line, then the chorus.",
             "sides": ("The song's own instrument, as in the original.", "A qanun playing the tune."),
-            "picture": '<svg role="img" aria-label="the melody"></svg>', **changes}
+            "words_kept": 76,
+            "measured": {"singer", "key", "tempo", "clicks"}, **changes}
     got = owner_page.make(tmp_path / "page.html", **args)
     return (tmp_path / "page.html").read_text(encoding="utf-8"), got
 
@@ -45,11 +47,38 @@ def words(page):
 def test_the_page_holds_all_in_the_order_asked(tmp_path):
     page, _ = built(tmp_path)
     text = words(page)
-    order = ["Song 21", "Measured:", "Not judged", "The whole remix", "The singer over the new beat", "The melody", "Melody notes",
-             "Before", "After", "Key and tempo", "Instrumental"]
+    order = ["Song 21", "Measured:", "Not judged", "The whole remix", "The singer over the new beat", "The melody", "Original",
+             "Remix", "Key and tempo", "Instrumental"]
     assert [text.index(x) for x in order] == sorted(text.index(x) for x in order), text
-    assert page.count("<audio controls") == 5 and page.count("data:audio/mpeg;base64,") == 5 and page.count("data:audio/midi;base64,") == 2
+    assert page.count("<audio controls") == 4 and page.count("data:audio/mpeg;base64,") == 4 and page.count("data:audio/midi;base64,") == 3
     assert "G minor" in text and "125" in text and "song's own recording" in text
+
+
+def test_the_melody_is_seen_as_notes_and_heard_original_above_remix(tmp_path):
+    page, _ = built(tmp_path)
+    original, remix = page.split("<figcaption>Original</figcaption>")[1].split("<figcaption>Remix</figcaption>")
+    remix = remix.split("</figure>")[0]
+    for part, notes in ((original.split("</figure>")[0], 2), (remix, 3)):
+        assert part.count('class="note"') == notes and part.count("<svg") == 1 and part.count("<audio controls") == 1
+        assert part.index("<svg") < part.index("<audio") < part.index("data:audio/midi")      # the download small beside it
+    assert "Each block is a note" in words(page) and "polyline" not in page                   # no line of a pitch reader
+
+
+def test_the_instrumental_comes_as_a_second_page_and_the_remix_keeps_its_rate(tmp_path):
+    page, got = built(tmp_path, long=284.0)                                  # the length of the rehearsal's remix
+    size = (tmp_path / "page.html").stat().st_size
+    assert size == got["bytes"] and size < 16_000_000 and got["remix_kbps"] == 256, got
+    assert "The instrumental comes as a second file with this one." in words(page) and "folder" not in words(page)
+    second = owner_page.make_instrumental(tmp_path / "second.html", number=21, sound=noise(284), rate=RATE)
+    text = words((tmp_path / "second.html").read_text(encoding="utf-8"))
+    assert (tmp_path / "second.html").stat().st_size == second["bytes"] < 16_000_000 and second["kbps"] >= 192
+    assert "Song 21: your remix without the singer" in text and "folder" not in text
+    assert (tmp_path / "second.html").read_text(encoding="utf-8").count("<audio controls") == 1
+
+
+def test_no_notes_are_said_to_be_none_and_not_drawn(tmp_path):
+    page, _ = built(tmp_path, rolls={"before": [], "after": [(0.0, 1.0, 60)]})
+    assert page.count("<svg") == 1 and "No notes were read here." in words(page)
 
 
 def test_he_reads_plain_words_and_no_file_name_or_internal_word(tmp_path):
@@ -70,7 +99,7 @@ def test_the_places_of_the_remix_are_under_it_and_the_players_say_what_they_play
     text = words(page)
     assert text.index("The whole remix") < text.index("First build 0:02") < text.index("First drop 0:05") < text.index("The singer over")
     assert 'data-t="5.0"' in page and "16 bars: a verse line, then the chorus." in text
-    assert "Before The song's own instrument, as in the original." in text and "After A qanun playing the tune." in text
+    assert "Original The song's own instrument, as in the original." in text and "Remix A qanun playing the tune." in text
 
 
 def test_without_a_singer_or_an_instrumental_the_page_says_so_instead(tmp_path):
@@ -78,23 +107,9 @@ def test_without_a_singer_or_an_instrumental_the_page_says_so_instead(tmp_path):
     assert page.count("<audio controls") == 3 and "There is no instrumental" in words(page)
 
 
-def test_a_full_length_song_stays_under_16_mb_with_the_remix_at_a_high_rate(tmp_path):
-    page, got = built(tmp_path, long=284.0)                                  # the length of the rehearsal's remix
-    size = (tmp_path / "page.html").stat().st_size
-    assert size == got["bytes"] and size < 16_000_000, size
-    assert got["remix_kbps"] >= 192 and got["instrumental_kbps"] >= 96
-
-
-def test_the_instrumental_is_dropped_before_the_remix_is_made_worse(tmp_path):
-    page, got = built(tmp_path, long=400.0)                                  # too long for both at the remix's rate
-    assert got["remix_kbps"] >= 192 and got["instrumental_kbps"] is None and "too long to sit on this page" in words(page)
-    assert (tmp_path / "page.html").stat().st_size < 16_000_000
-
-
-def test_an_instrumental_that_cannot_fit_is_left_to_the_folder_and_said(tmp_path):
+def test_a_very_long_remix_still_fits_under_16_mb(tmp_path):
     page, got = built(tmp_path, sounds={"remix": noise(620), "singer": None, "before": tone(2), "after": tone(2), "instrumental": noise(620)})
-    assert (tmp_path / "page.html").stat().st_size < 16_000_000 and got["instrumental_kbps"] is None
-    assert "too long to sit on this page" in words(page)
+    assert (tmp_path / "page.html").stat().st_size < 16_000_000 and got["remix_kbps"] < 192
 
 
 # ------------------------------------------------------------------ on a phone
@@ -112,10 +127,11 @@ const { chromium, devices } = require('playwright');
   }))));
   const played = await page.$eval('audio', async a => { a.muted = true; await a.play(); await new Promise(r => setTimeout(r, 500)); return a.currentTime; });
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  const drawn = await page.$$eval('svg', all => all.map(s => { const r = s.getBoundingClientRect(); return [r.width, r.height]; }));
   await page.tap('button[data-t="5.0"]');
   await page.waitForTimeout(600);
   const jumped = await page.$eval('#remix', a => [a.currentTime, a.paused]);
-  console.log(JSON.stringify({ lengths, played, wide, errors, jumped }));
+  console.log(JSON.stringify({ lengths, played, wide, errors, jumped, drawn }));
   await browser.close();
 })();
 """
@@ -132,5 +148,23 @@ def test_every_sound_loads_and_plays_at_phone_size(tmp_path):
     assert done.returncode == 0, done.stderr
     got = json.loads(done.stdout.strip().splitlines()[-1])
     assert not got["errors"] and got["wide"] <= 0, got
-    assert [round(x) for x in got["lengths"]] == [8, 4, 2, 2, 8] and got["played"] > 0.1, got
+    assert [round(x) for x in got["lengths"]] == [8, 4, 2, 2] and got["played"] > 0.1, got
+    assert len(got["drawn"]) == 2 and all(w > 250 and h >= 60 for w, h in got["drawn"]), got           # the notes can be seen
     assert 5.0 < got["jumped"][0] < 7.0 and got["jumped"][1] is False, got
+
+
+def test_the_singer_s_words_kept_stand_under_key_and_tempo(tmp_path):
+    text = words(built(tmp_path)[0])
+    assert text.index("Key and tempo") < text.index("Singer's words kept 76 %") < text.index("Instrumental (the remix") 
+    assert "Singer's words kept not measured" in words(built(tmp_path, words_kept=None)[0])
+
+
+def test_the_first_lines_claim_only_what_was_measured(tmp_path):
+    text = words(built(tmp_path)[0])
+    assert ("Measured: the singer is in time with the new beat, the key and tempo are the ones shown below, and no clicks were "
+            "found in anything we made.") in text and "Not measured" not in text
+    text = words(built(tmp_path, measured={"tempo", "clicks"})[0])
+    assert ("Measured: the tempo is the one shown below and no clicks were found in anything we made. "
+            "Not measured: whether the singer is in time with the new beat and the key.") in text
+    text = words(built(tmp_path, measured={"singer", "key", "tempo"})[0])
+    assert "clicks were found" not in text and "Not measured: whether anything clicks." in text
