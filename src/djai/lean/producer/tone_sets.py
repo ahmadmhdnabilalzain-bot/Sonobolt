@@ -61,7 +61,7 @@ CHORDS = {
     "club": ("chords.wide", "keys.piano", "stab.brass", "keys.organ"),
     "afro_house": ("stab.deep", "keys.organ", "epiano.wurli", "keys.piano"),
     "amapiano": ("epiano.wurli", "keys.organ", "keys.piano", "keys.organ_stab"),
-    "house": ("keys.house_piano", "keys.organ_stab", "stab.deep", "keys.organ"),
+    "house": ("keys.house_piano", "keys.organ_stab", "keys.organ"),          # stab.deep left the middle empty
     "reggaeton": ("keys.piano", "latin.tres", "stab.brass", "keys.organ"),
     "future_rave": ("chords.wide", "stab.saw", "stab.brass"),
 }
@@ -71,7 +71,8 @@ CHORDS = {
 ALONE_DB = {"house": 8.0}                                   # every other style: ALONE_DB_USUAL
 ALONE_DB_USUAL = 4.0
 FILLING_PADS = ("pad.atmos", "pad.moving", "strings.section")      # at 0 dB, where the pad is alone with the chords
-LEAD_WIDTH = 0.8                                            # the strip "width" of a lead that has the usual lead strip
+LEAD_WIDTH = {"club": 0.6}          # the strip "width" of a lead on the usual lead strip; club's sends are the louder
+LEAD_WIDTH_USUAL = 0.8
 PADS = ("pad.warm", "pad.atmos", "pad.moving", "pad.dark", "keys.organ_deep", "strings.section")
 
 
@@ -160,6 +161,7 @@ def _pick(names: tuple, of: Card, job: str, style: str, seed: int, held: bool | 
     if not fitting:
         return None
     points = {n: (2 if held is not None and _TAGS[n][0] == held else 0) + (1 if bright is not None and _TAGS[n][1] == bright else 0)
+              + (1 if job == "lead" and sound_registry.width_to_lead(sound_registry.sounds()[n]) is None else 0)       # whole in mono
               for n in fitting}
     best = max(points.values())
     pool = [n for n in fitting if points[n] == best]
@@ -195,7 +197,7 @@ def choose(style: str, of: Card, seed: int = 0) -> dict:
         why.append("quarter tones: only what can play them leads")
     lead = _pick(LEADS[style], of, "lead", style, seed, held, bright)
     narrow = sound_registry.width_to_lead(sound_registry.sounds()[lead]) if lead else None
-    return {"lead": lead, "lead_width": min(narrow or 1.0, LEAD_WIDTH),
+    return {"lead": lead, "lead_width": min(narrow or 1.0, LEAD_WIDTH.get(style, LEAD_WIDTH_USUAL)),
             "chords": _pick(CHORDS[style], of, "chords", style, seed, None, behind),
             "pad": _pick(PADS, of, "pad", style, seed, None, behind), "pad_alone": _pick(FILLING_PADS, of, "pad", style, seed, None, behind),
             "chords_db_alone": ALONE_DB.get(style, ALONE_DB_USUAL), "why": "; ".join(why) or "by the song's number"}

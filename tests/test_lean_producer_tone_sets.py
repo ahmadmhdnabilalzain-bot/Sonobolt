@@ -102,7 +102,8 @@ def test_a_drop_with_nothing_of_the_recording_gets_a_filling_pad_and_a_narrower_
 
     for style in styles.names():
         got = tone_sets.choose(style, card(3))
-        assert got["pad_alone"] in tone_sets.FILLING_PADS and 0 < got["lead_width"] <= tone_sets.LEAD_WIDTH
+        most = tone_sets.LEAD_WIDTH.get(style, tone_sets.LEAD_WIDTH_USUAL)
+        assert got["pad_alone"] in tone_sets.FILLING_PADS and 0 < got["lead_width"] <= most
     assert tone_sets.choose("house", card(3))["chords_db_alone"] > tone_sets.choose("club", card(3))["chords_db_alone"]
     said = draft._Said()
     said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
