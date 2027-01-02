@@ -529,7 +529,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _something_leads(said, material, table, plan, score)
     _voice_sends(said, table)
     _playable(said)
-    for name in ("hook doubling", "pad under him", "hook on an instrument", "sung hook again"):
+    for name in ("hook doubling", "pad under him", "hook on an instrument", "instrument answering him", "sung hook again"):
         _refused(said, material, score, name)
     _balance_levels(said, material, score)
     (mix or MIX)(said, material, score)

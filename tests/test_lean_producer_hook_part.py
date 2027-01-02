@@ -31,6 +31,12 @@ def take(name, part, role, a, b, at):
 
 
 @pytest.fixture(autouse=True)
+def nothing_sure_sung(monkeypatch):
+    """The surely read part of the sung hook is the reading's to say; a test that has one sets it."""
+    monkeypatch.setattr(tunes, "sure_line", lambda tune: None, raising=False)
+
+
+@pytest.fixture(autouse=True)
 def fit(monkeypatch):
     monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [{"sound": "zither.qanun", "values": {"loose": 0.0},
                                                                            "octave": 1, "reason": "plucked"}])
@@ -130,3 +136,78 @@ def test_a_hole_that_begins_inside_a_bar_is_filled_from_the_next_place_on_the_gr
     made = score(take("hook", "melody", "lead", 9, 13.24, 17))
     hook_part.write(song(figure=unsure), plan(("drop", 17, 25, "none")), made)
     assert made["tracks"][-1]["play"] == [{"take": [21, 23], "at": 22}, {"take": [21, 22], "at": 24}]   # the song's place in the bar
+
+
+def sure(monkeypatch):
+    monkeypatch.setattr(tunes, "sure_line", lambda tune: tune, raising=False)
+    monkeypatch.setattr(instrument_fit, "gaps", lambda material, how, take, at, **more: {"notes": [[1, 1, 2, "D4", 0.8]]})
+
+
+def plays(made, a, b):
+    """What is played or taken over remix bars a to b, as (track, the ways of its plays there)."""
+    out = {}
+    for t in made["tracks"]:
+        for p in t["play"]:
+            lo, hi = (p["at"], p["at"] + p["take"][1] - p["take"][0]) if "take" in p else (p["from"], p["to"])
+            if lo < b and hi > a:
+                out.setdefault(t["name"], set()).add(next(k for k in ("take", "tune", "hook") if k in p) if p.get("hook") != "gaps" else "gaps")
+    return out
+
+
+def two_drops():
+    return plan(("drop", 17, 25, "none"), ("break", 25, 33, "none"), ("drop", 33, 41, "none"))
+
+
+def test_a_sung_hook_that_is_surely_read_is_played_when_the_figure_is_not(monkeypatch):
+    sure(monkeypatch)
+    made = score()
+    said = hook_part.write(song(figure={**FIGURE, "state": "unsure", "agree": 0.4}), plan(("drop", 17, 25, "none")), made)
+    track = made["tracks"][-1]
+    assert track["role"] == "lead" and track["play"] == [{"hook": "lead", "octave": 1, "from": 17, "to": 25}]
+    assert "sung hook" in said[0][1] and said[0][2] == [track["name"]]
+
+
+def test_the_last_drop_is_played_and_the_other_takes_the_singer_with_the_instrument_in_his_gaps(monkeypatch):
+    sure(monkeypatch)
+    made = score()
+    hook_part.write(song(figure=None, tunes={"sung": SUNG}), two_drops(), made)
+    assert plays(made, 33, 41) == {hook_part.ON_INSTRUMENT: {"hook"}}
+    assert plays(made, 17, 25) == {hook_part.SUNG: {"take"}, hook_part.ANSWERS: {"gaps"}}
+    answer = next(t for t in made["tracks"] if t["name"] == hook_part.ANSWERS)
+    assert answer["role"] == "lead" and answer["play"][0] == {"hook": "gaps", "song": [21, 23], "from": 17, "to": 19, "octave": 1}
+
+
+def test_two_drops_are_not_led_the_same_way_where_there_is_a_second_way(monkeypatch):
+    sure(monkeypatch)
+    made = score()
+    hook_part.write(song(), two_drops(), made)                                   # the figure is sure, and the sung line
+    assert plays(made, 33, 41) == {hook_part.ON_INSTRUMENT: {"tune"}}
+    assert plays(made, 17, 25) == {hook_part.ON_INSTRUMENT: {"hook"}}
+
+
+def test_the_biggest_drop_takes_the_played_melody_though_it_is_not_the_last(monkeypatch):
+    sure(monkeypatch)
+    made, both = score(), two_drops()
+    both["sections"][0]["energy"], both["sections"][2]["energy"] = 1.0, 0.7
+    hook_part.write(song(figure=None, tunes={"sung": SUNG}), both, made)
+    assert plays(made, 17, 25) == {hook_part.ON_INSTRUMENT: {"hook"}}
+
+
+def test_where_the_singer_leads_every_drop_the_instrument_answers_in_the_last(monkeypatch):
+    sure(monkeypatch)
+    made = score(take("voice", "voice", "voice", 5, 13, 17), take("voice 2", "voice", "voice", 5, 13, 33))
+    said = hook_part.write(song(figure=None, tunes={"sung": SUNG}),
+                           plan(("drop", 17, 25, "hook-lines"), ("break", 25, 33, "none"), ("drop", 33, 41, "hook-lines")), made)
+    assert plays(made, 17, 25) == {"voice": {"take"}}
+    assert plays(made, 33, 41) == {"voice 2": {"take"}, hook_part.ANSWERS: {"gaps"}}
+    assert "gaps" in said[0][1]
+
+
+def test_the_renderer_plays_the_sung_hook_s_surely_read_notes_beside_a_figure_too(monkeypatch):
+    sung = tunes.Tune({"bars": 2, "from": 21, "notes": [[1, 1, 4, "D4"], [1, 9, 4, "F4"]], "part": "voice"})
+    material = song(tunes={"hook": RIFF, "riff": RIFF, "sung": sung})
+    assert instrument_fit.hook_of(material) == sung                            # the figure is the "hook", the sung one is here too
+    monkeypatch.setattr(tunes, "sure_line", lambda tune: tunes.Tune({**tune, "notes": tune.notes[:1]}), raising=False)
+    assert instrument_fit.hook_of(material).notes == [[1, 1, 4, "D4"]]
+    monkeypatch.setattr(tunes, "sure_line", lambda tune: None, raising=False)
+    assert instrument_fit.hook_of(material) == sung                            # a score that asks for it is still played

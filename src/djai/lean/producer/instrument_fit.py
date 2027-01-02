@@ -167,9 +167,14 @@ GAP_STEPS = 4                   # a silence of the singer shorter than this many
 
 
 def hook_of(material) -> dict | None:
-    """The sung hook as the material marks it (notes in the song's tuning, why, where); None where the hook is none or not sung."""
-    hook = (getattr(material, "tunes", None) or {}).get("hook")
-    return hook if isinstance(hook, dict) and hook.get("part") == "voice" and hook.get("notes") else None
+    """The sung hook as the material marks it (notes in the song's tuning, why, where); None where the hook is none or not sung.
+    Only its surely read notes where the reading says which (``tunes.sure_line``)."""
+    found = getattr(material, "tunes", None) or {}
+    hook = found.get("sung") or found.get("hook")
+    if not (isinstance(hook, dict) and hook.get("part") == "voice" and hook.get("notes")):
+        return None
+    sure = getattr(tunes, "sure_line", None)
+    return (sure(hook) if sure else None) or hook
 
 
 def recorded(inst) -> tuple[float, float]:
@@ -276,10 +281,9 @@ def approaches(material) -> dict[int, float]:
     if not np.any(x):
         return {}
     midi, _, step = tunes.pitch_track(x, song.rate)
-    raw = (material.tunes.get("hook_raw") or hook)["notes"]
     sixteenth = 15.0 / material.bpm
     out = {}
-    for k, n in enumerate(raw):
+    for k, n in enumerate(hook["notes"]):
         at = ((n[0] - 1) * 16 + n[1] - 1) * sixteenth
         settled_from, end = at + 0.1, at + max(n[2] * sixteenth, 0.16)
         head = midi[int(at / step):int((at + 0.06) / step)]
@@ -287,7 +291,7 @@ def approaches(material) -> dict[int, float]:
         head, body = head[np.isfinite(head)], body[np.isfinite(body)]
         if len(head) >= 2 and len(body) >= 3:
             by = float(np.median(head) - np.median(body))
-            if 0.7 <= abs(by) <= 4.0 and k < len(hook["notes"]):
+            if 0.7 <= abs(by) <= 4.0:
                 out[k] = sc.midi(hook["notes"][k][3]) + by
     return out
 
