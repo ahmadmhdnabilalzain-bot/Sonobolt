@@ -159,7 +159,8 @@ key. The `chords=` of a score stand in its drops only (the craft builder got F a
 written before a 37-bar gap); they are now only what a third is held against.
 
 A bass line with level moves at later bars is tried at the level it has in the bars tried, not refused (craft, on the
-writer's new section levels); a written line is judged at its own level.
+writer's new section levels); a written line is judged at its own level. The bass writer owns that level: on a written line
+the chooser only reports what it finds, with no level or ducking to set (the lead's proposal).
 
 For a score with `"bass_line": true` the chooser now says that those tracks set their own level and ducking, instead of
 giving a level to write.
