@@ -52,6 +52,7 @@ VOICE_MARK, ROOM_SHARE, ROOM_DB_SUNG = "engineer voice", 0.25, 3.0   # what cove
 GAIN_LEAST, CLEAR_GAIN = 0.3, 0.01       # two kept rounds in a row under this much stop the loop; a room-making step must gain this
 VERSE_UP_MOST_DB = 3.0                  # the most a verse's own parts come up in one step
 CAP_TRIES = 2                           # the most renders to bring the limiter under its cap
+HELD_GAIN = 0.3                        # a held limiter's buses are kept clipped only where this much louder
 DRUMS_DOWN_MOST_DB = 2.0               # the most the claps, hats and percussion give way to a lead that ends short
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
@@ -977,26 +978,55 @@ def _bus_move(score: dict, faults: list, got: dict, add) -> None:
     if not left:
         return
     bus = left[0]
-    members = [n for n, r in got["roles"].items() if BUSES.get(r) == bus and "part" not in _track(score, n)]    # recordings stay clean
-    if not members or _clipped_already(score, bus, set(members)):
+    members = _clippable(score, got, bus)
+    if not members:
         return
-
-    def change(s, bus=bus, members=tuple(members)):
-        buses = s.setdefault("buses", {})
-        clip = {"kind": "clip", "why": MARK, "relative": True, "ceiling_db": BUS_CLIP_DB, "knee_db": 2.0}
-        theirs = [b for b in buses.values() if set(b["tracks"]) & set(members)]
-        for b in theirs:                                  # the producer's own bus over them: the clip goes at its end
-            b["strip"] = [*(b.get("strip") or []), clip]
-            b["why"] = f"{MARK} {bus}"
-        taken = {n for b in theirs for n in b["tracks"]}
-        if free := [n for n in members if n not in taken]:
-            # a bus of the score's own takes its tracks out of the usual one, so the usual processing is written out first
-            usual = _style_bus(s, bus) or [_said(kind, settings) for preset in USUAL_BUS.get(bus, ())
-                                           for kind, settings in devices_presets.bus_for(preset)]
-            buses[f"{MARK} {bus}"] = {"tracks": free, "strip": [*usual, clip], "why": f"{MARK} {bus}"}
-
     add(("bus", bus), quiet[0], f"{bus} bus clipped {-BUS_CLIP_DB:g} dB: it holds {held[bus]:.0%} of the highest peaks and the drop "
-        f"has {room:.1f} dB of peak over average to spare", change)
+        f"has {room:.1f} dB of peak over average to spare", lambda s, b=bus, m=members: _clip_bus(s, b, m))
+
+
+def _clippable(score: dict, got: dict, bus: str) -> tuple:
+    """The tracks a clip on this bus would take: its instruments (recordings stay clean), none where a clipper stands already."""
+    members = tuple(n for n, r in got["roles"].items() if BUSES.get(r) == bus and "part" not in _track(score, n))
+    return members if members and not _clipped_already(score, bus, set(members)) else ()
+
+
+def held_clip(score: dict, got: dict) -> list[tuple]:
+    """Where the limiter's cap, not a floor, holds the loudness under the style's aim: the drum and bass buses go into the
+    master less peaky (their own peaks clipped ``BUS_CLIP_DB`` down, once each) and the aim is asked again."""
+    style, master = score.get("style"), got.get("master") or {}
+    rule = standards.standard("loudness", style)
+    aim, lufs = rule.get("aim"), master.get("lufs")
+    if (aim is None or lufs is None or style in rule.get("no_aim_remark", ()) or master.get("held_by_the_hits")
+            or (master.get("max_limiting_db") or 0.0) < standards.standard("limiting")["high"] - 0.3
+            or lufs >= aim - standards.REMARK_SLACK):
+        return []
+    buses = [(b, m) for b in ("drums", "bass") if (m := _clippable(score, got, b))]
+    if not buses:
+        return []
+
+    def change(s, buses=tuple(buses), ask=max(_lufs(score), float(aim))):
+        for bus, members in buses:
+            _clip_bus(s, bus, members)
+        s.setdefault("master", {})["lufs"] = ask
+
+    return [(("held", "bus"), aim - lufs, f"{' and '.join(b for b, _ in buses)} buses clipped {-BUS_CLIP_DB:g} dB: the limiter, "
+             f"at its cap, held the loudest 8 bars at {lufs:.1f} LUFS ({aim:g} aimed)", change)]
+
+
+def _clip_bus(s: dict, bus: str, members: tuple) -> None:
+    buses = s.setdefault("buses", {})
+    clip = {"kind": "clip", "why": MARK, "relative": True, "ceiling_db": BUS_CLIP_DB, "knee_db": 2.0}
+    theirs = [b for b in buses.values() if set(b["tracks"]) & set(members)]
+    for b in theirs:                                  # the producer's own bus over them: the clip goes at its end
+        b["strip"] = [*(b.get("strip") or []), clip]
+        b["why"] = f"{MARK} {bus}"
+    taken = {n for b in theirs for n in b["tracks"]}
+    if free := [n for n in members if n not in taken]:
+        # a bus of the score's own takes its tracks out of the usual one, so the usual processing is written out first
+        usual = _style_bus(s, bus) or [_said(kind, settings) for preset in USUAL_BUS.get(bus, ())
+                                       for kind, settings in devices_presets.bus_for(preset)]
+        buses[f"{MARK} {bus}"] = {"tracks": free, "strip": [*usual, clip], "why": f"{MARK} {bus}"}
 
 
 def _said(kind: str, settings: dict) -> dict:
@@ -1457,6 +1487,19 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
             weights.append(standards.penalty(faults))
             history.append(score)
             told += [f"last: {line}" for line in said]
+    if moves := held_clip(score, got):       # the limiter's cap holds the loudness: here only the floors guard the hits
+        again = apply(score, moves)
+        new_got, new_faults, new_rendered = look(again)
+        why = (cost(new_got, new_faults, free=("peak over average", "attack"))
+               or ", ".join(sorted({f["id"] for f in _floors_broken(faults, new_faults)})))
+        louder = (new_got["five"].get("loudest 8 bars") or -99.0) - (got["five"].get("loudest 8 bars") or 0.0)
+        if why or louder < HELD_GAIN:
+            told.append(f"remark: {moves[0][2]} was not kept, it would have cost {why or 'nothing and gained nothing'}")
+        else:
+            score, got, faults, rendered = again, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            history.append(score)
+            told += [f"last: {moves[0][2]}"]
     # a hair under the floor of peak over average: a tenth or two less asked of the master gives it back
     hair = [f for f in faults if f["id"] == "peak_over_average" and -HAIR_DB <= f.get("off", 0.0) < 0]
     if hair and got["master"].get("lufs") is not None:

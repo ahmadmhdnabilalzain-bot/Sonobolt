@@ -1691,3 +1691,36 @@ def test_where_the_lead_ends_short_the_top_drums_come_down_first_then_the_lead_u
     up = engineer.apply(score, engineer.lead_over(score, got))
     assert (next(t for t in up["tracks"] if t["name"] == "voice")["moves"]["level"])[1] == [9, 0.9, "hold"]
     assert engineer.drums_under(score, _shares(3.0, 3.5)) == [] and engineer.lead_over(score, _shares(3.0)) == []
+
+
+def test_a_loudness_the_limiter_holds_clips_the_drum_and_bass_buses_once():
+    score = {"style": "house", "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "low", "sound": "bass.sub"}],
+             "master": {"lufs": -9.8}}
+    got = {"roles": {"kick": "kick", "low": "bass"}, "peaks": {}, "passages": [],
+           "master": {"lufs": -10.7, "max_limiting_db": 5.0, "reached": True}}
+    moves = engineer.held_clip(score, got)
+    assert len(moves) == 1
+    changed = engineer.apply(score, moves)
+    assert changed["master"]["lufs"] == -9.0, "asked for the aim again"
+    for bus in ("drums", "bass"):
+        there = changed["buses"][f"{engineer.MARK} {bus}"]
+        assert there["strip"][-1]["kind"] == "clip" and there["strip"][-1]["ceiling_db"] == engineer.BUS_CLIP_DB
+    assert engineer.held_clip(changed, got) == [], "once a bus"
+    for master in ({"lufs": -10.7, "max_limiting_db": 2.0}, {"lufs": -9.2, "max_limiting_db": 5.0},
+                   {"lufs": -10.7, "max_limiting_db": 5.0, "held_by_the_hits": True}):
+        assert engineer.held_clip(score, got | {"master": master}) == [], f"not the limiter's cap: {master}"
+
+
+def test_the_loop_frees_a_loudness_the_limiter_holds():
+    score, material = copy.deepcopy(SCORE) | {"style": "house"}, _material()
+
+    def held(s, m):                       # the limiter at its cap: 1 dB louder only once the buses go in clipped
+        out = _desk(s, m)
+        clipped = any(d["kind"] == "clip" for b in (s.get("buses") or {}).values() for d in b.get("strip") or [])
+        out.mix = out.mix * (1.122 if clipped else 1.0)
+        out.report["master"] = {"lufs": -9.7 if clipped else -10.7, "max_limiting_db": 5.0, "true_peak_dbtp": -1.0, "reached": False}
+        return out
+
+    got = engineer.improve(score, material, render_it=held)
+    buses = got["score"].get("buses") or {}
+    assert {f"{engineer.MARK} drums", f"{engineer.MARK} bass"} <= set(buses), got["notes"]
