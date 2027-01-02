@@ -459,7 +459,19 @@ octaves outside what released recordings hold, dB summed per drop, averaged over
 | 99 (craft's draft) | -2.6 / -2.7, limiter 4.76, tone 12.4 | +1.6 / +1.6, 4.21, 5.8 | +5.1 / +5.0, 4.96, 2.7 |
 | 100 (craft's draft) | -0.2 / -0.2, limiter 5.01, tone 13.3 | +3.6 / +3.5, 4.95, 7.8 | not needed |
 
-The tone figure is this page's own sum; whether it is the synth builder's "tone gate" is not confirmed.
+The tone figure in that table is this page's own sum. The synth builder's is the gate's `third_octaves` (dB outside the
+releases' 10th to 90th percentile, all bands summed, limit 35) with `tone_slope`; on the same mixes, as written ->
+after level -> after band double:
+
+| Song | third_octaves (limit 35) | tone_slope, dB an octave |
+|---|---|---|
+| 66 | 35.2 (fault) -> 25.4 -> 18.5 | -1.96 -> -1.93 -> -1.66 |
+| 99 | 50.1 (fault) -> 32.6 -> 25.3 | -2.67 (fault) -> -2.18 -> -1.88 |
+| 100 | 39.8 (fault) -> 32.0 (level alone) | -2.25 -> -2.18 |
+
+Since then (f3f4672c): a take that crosses the drop's edge is clipped to the drop (the synth builder found this by
+reading; none of the three songs' drops had one measured here), and the synth builder's made doubles
+(`doubling.made`) are tried as partners, first where every lead is a made sound.
 
 **With words read** (local Whisper on copies of the three folders; no word leaves the machine): all three are heard as
 Arabic. The chooser then puts zither.qanun first for 66 and 99, and offers nothing for 100, whose figure is in the bass.
