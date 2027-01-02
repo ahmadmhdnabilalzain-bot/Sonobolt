@@ -627,7 +627,7 @@ def _soften_move(score: dict, faults: list, got: dict, add) -> None:
 
 
 FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gain elsewhere buys one of these
-CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
+SPLIT_EXTRA = 4                          # renders beyond the rounds, for finding which move of a refused round broke it
 PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
 LOUD = ("master", "clip", "density")                                    # the loudness moves: the first to give way
 SAFEST = (("mono third", "mono", "width"), ("voice", "room", "lead", "leader", "under", "later", "uncover"), (),
@@ -1103,8 +1103,6 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
 
     def cost(new_got, new_faults):               # read against the start, so that small losses do not add up over the steps
         return worse(start_got, new_got, free=("loudest 8 bars",) if _cures_a_floor(faults, new_faults) else ())
-    calm = 0                                 # rounds that broke a floor: first no lift of the lead after that, then no tone move
-    quiet = False                            # a floor broke with a loudness move in the round: loudness gives way first
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
@@ -1181,10 +1179,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
                 weights.append(standards.penalty(faults))
                 history.append(score)
                 told += [f"round {len(weights) - 1}: {line}" for line in said]
+    most = trials + SPLIT_EXTRA
     while used < trials:
         moves = propose(score, faults, got | {"soften_blocked": blocked, "start_levels": start_levels, "refused": refused})
-        left_out = [kind for kinds in CALMER[:calm] for kind in kinds] + list(LOUD if quiet else ())
-        moves = [m for m in moves if _kind(m[0]) not in left_out and m[0] not in refused]
+        moves = [m for m in moves if m[0] not in refused]
         if not moves:
             break
         # all at once; if that is no better, the tone and balance without the loudness moves (or the heaviest alone); then stop
@@ -1202,27 +1200,16 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
                 settled = True
                 break
             broken = _floors_broken(faults, new_faults)
-            if broken:
-                if not quiet and any(_kind(m[0]) in LOUD for m in trial):
-                    quiet = True
-                    told += [f"not kept: louder would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
-                    settled = True
-                    break
-                if calm < len(CALMER):        # proposed anew, without what lifts, then without what colours
-                    calm += 1
-                    told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
-                    settled = True
-                    break
-                continue
-            if why := cost(new_got, new_faults):
-                told += [f"not kept: {'; '.join(note.split(' (')[0] for _, _, note, _ in trial)} would have cost {why}"]
+            if why := f"broken a floor ({', '.join(sorted({f['id'] for f in broken}))})" if broken else cost(new_got, new_faults):
+                said = why if broken else f"cost {why}"
+                told += [f"not kept: {'; '.join(note.split(' (')[0] for _, _, note, _ in trial)} would have {said}"]
                 costly = True
                 if len(trial) == 1:
-                    refused.add(trial[0][0])
-                else:                  # which of them costs it: each kind on its own, one kind in halves
+                    refused.add(trial[0][0])          # only what broke it is taken back: the rest is tried on
+                else:                  # which of them it was: each kind on its own, one kind in halves
                     groups, half = _by_kind(trial), len(trial) // 2
                     queue = (groups if len(groups) > 1 else [trial[:half], trial[half:]]) + (queue if split else [])
-                    split = True
+                    split, trials = True, most
                 continue
             weight = standards.penalty(new_faults)
             if weight <= weights[-1] - BETTER:

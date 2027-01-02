@@ -1446,3 +1446,19 @@ def test_under_the_floor_of_peak_over_average_the_master_comes_down_first_and_al
     assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)]))) == []
     deep = standards.judge(score, _got([_drop("drop 1", -9.0, peaks=5.0)]))
     assert engineer.apply(score, engineer.floor_first(score, deep))["master"]["lufs"] == -11.0, "2 dB a step at most"
+
+
+def test_a_round_with_one_move_that_breaks_a_floor_keeps_the_other_three(monkeypatch):
+    move = lambda key, mark: (key, 1.0, mark, lambda s, m=mark: s.setdefault("marks", []).append(m))
+    batch = [move(("tone", "a"), "trim"), move(("tone", "b"), "bad"), move(("slope", "c"), "shelf"), move(("voice",), "lift")]
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [m for m in batch if m[2] not in score.get("marks", [])
+                                                                         and m[0] not in got.get("refused", ())])
+    floor = {"id": "attack", "where": "drop 1", "severity": 2.0, "off": -2.0}
+    monkeypatch.setattr(standards, "judge", lambda s, got: [{"id": "tone", "where": "drop 1", "severity": 9.0 - len(s.get("marks", []))},
+                                                            *([floor] if "bad" in s.get("marks", []) else [])])
+    monkeypatch.setattr(standards, "penalty", lambda faults: sum(f["severity"] for f in faults))
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=6, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert sorted(got["score"]["marks"]) == ["lift", "shelf", "trim"], got["notes"]
+    assert any(n.startswith("not kept: bad would have broken a floor (attack)") for n in got["notes"]), got["notes"]
