@@ -235,10 +235,11 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
-    bar = lambda s: int(under(s["from"]) or 1)
+    bars = first["to"] - first["from"]
+    bar = lambda s: max(1, min(int(under(s["from"]) or 1), int(material.bars) + 1 - bars))     # the build takes that much of the song
     try:
         offered, left, _ = offers(material, first["from"], bar(first), second["from"] if second else 0,
-                                  bars=first["to"] - first["from"], style=score["style"], bpm=score["bpm"],
+                                  bars=bars, style=score["style"], bpm=score["bpm"],
                                   second_music_bar=bar(second) if second else 0, beat=beat or None)
     except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
         said.gap("builds", "buildups_fit", exc)
@@ -303,7 +304,8 @@ def _playable(said: _Said) -> None:
         sound = known.get(t.get("sound"))
         if sound is None or sound.ready() or not (made := scores.made_instead(sound)):
             continue
-        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written")
+        dropped = ", without its settings (they are the old sound's)" if t.pop("values", None) is not None else ""
+        said.gap(f"sound {sound.name} on {t['name']}", "draft", f"its recordings are not on this machine; {made!r} is written{dropped}")
         t["sound"] = made
 
 
@@ -312,9 +314,6 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers`` and ``groove`` stand for those tools (the defaults: the
     studio's own). ``ValueError`` when there is no such style or form."""
     table, said = styles.style(style, variant), _Said()
-    form = form or (table.forms[0] if table.forms else None)
-    if form not in forms.names():
-        raise ValueError(f"name a form: {', '.join(forms.names())}")
     if bpm is None:
         _, bpm, _, way = styles._taken(table.tempo, material.bpm)
         bpm = round(bpm, 2)
@@ -324,8 +323,18 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     drums = drum_sets.choose(style, drum_sets.card(material), seed)
     said.chose("drum set", "drum_sets", f"{drums['kit']}: clap {drums['sounds']['clap']}, hats {drums['sounds']['hat']}, "
                f"percussion {drums['sounds']['perc']}; {drums['why']}")
-    plan = forms.plan(form, material, "full", bpm)
-    said.chose("form", "form", f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in plan["notes"]))
+    by, why = "form", ""
+    if form is None and hasattr(styles, "form_for"):    # the style tool picks and says why
+        picked = styles.form_for(material, table, bpm)
+        form, by, why = picked["name"], "styles", picked["why"]
+    form = form or (table.forms[0] if table.forms else None)
+    if form is None:                                    # the style names none: the studio's own pick, as its "suits" tool takes it
+        form, by = styles._form_for(table, material, bpm, []), "styles"
+    try:
+        plan = forms.plan(form, material, "full", bpm)
+    except KeyError as exc:
+        raise ValueError(f"there is no form {form!r}: {', '.join(forms.names())}") from exc
+    said.chose("form", by, f"{form}: {plan['bars']} bars" + "".join(f"; {n}" for n in [why, *plan["notes"]] if n))
     sections = []
     for s in plan["sections"]:
         row = {k: s[k] for k in ("name", "kind", "from", "to", "energy")}

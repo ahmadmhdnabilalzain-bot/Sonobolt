@@ -251,3 +251,65 @@ def test_every_style_can_be_drafted_with_its_set(style):
     got = drafted(style)
     assert playable(got["score"], song()) == []
     assert any(c["what"] == "drum set" for c in got["choices"]) and any(t["name"].startswith("groove") for t in got["score"]["tracks"])
+
+
+def test_a_style_that_names_no_form_gets_the_studio_s_own_pick():
+    assert not styles.style("house").forms
+    got = draft.draft(song(), "house", kick=kick, offers=proposer([]))
+    assert [x["tool"] for x in got["choices"] if x["what"] == "form"] == ["styles"]
+
+
+def test_a_name_the_form_tool_knows_is_taken_though_it_is_no_listed_form(monkeypatch):
+    real, asked = draft.forms.plan, []
+
+    def plan(name, material, length=None, bpm=None, **more):
+        asked.append(name)
+        return real(FORM, material, length, bpm, **more)
+
+    monkeypatch.setattr(draft.forms, "plan", plan)
+    draft.draft(song(), "house", "house: piano: sing it through", kick=kick, offers=proposer([]))
+    assert asked[0] == "house: piano: sing it through"          # later asks are the style rules reading the forms
+
+
+def test_a_name_nothing_knows_is_refused_by_the_form_tool():
+    with pytest.raises(ValueError):
+        draft.draft(song(), "club", "no such form", kick=kick, offers=proposer([]))
+
+
+def test_the_form_is_the_style_tool_s_pick_with_its_reason(monkeypatch):
+    asked = []
+
+    def form_for(material, style, bpm):
+        asked.append((style.name, bpm))
+        return {"name": FORM, "idea": "built", "why": "keeps the lines and drops where the release did"}
+
+    monkeypatch.setattr(draft.styles, "form_for", form_for, raising=False)
+    got = draft.draft(song(), "club", kick=kick, offers=proposer([]))
+    assert asked == [("club", got["score"]["bpm"])]
+    line = next(x for x in got["choices"] if x["what"] == "form")
+    assert line["tool"] == "styles" and line["answer"].startswith(f"{FORM}: ") and "drops where the release did" in line["answer"]
+    asked.clear()
+    draft.draft(song(), "club", "long mix", kick=kick, offers=proposer([]))
+    assert asked == []                                       # a form that was asked for is taken as it is
+
+
+def test_the_song_bar_under_a_build_leaves_the_build_its_length_before_the_song_ends(monkeypatch):
+    asked = []
+    monkeypatch.setattr(draft, "_under", lambda plan: (lambda bar: 119.0))            # near the end of a 120-bar song
+    drafted(offers=proposer(asked))
+    bars = asked[0]["bars"]
+    assert asked[0]["music_bar"] == 120 + 1 - bars and asked[0]["second_music_bar"] == 120 + 1 - bars
+
+
+def test_a_stand_in_sound_does_not_take_over_the_old_sound_s_settings(monkeypatch):
+    kit = sound_registry.sounds()["kit.club_kick"]
+    monkeypatch.setitem(sound_registry.sounds(), "kit.club_kick", replace(kit, ready=lambda: False))
+    monkeypatch.setattr(draft.scores, "made_instead", lambda sound: "kick.punch" if sound.name == "kit.club_kick" else None)
+
+    def tuned(*a):
+        return {**kick(*a), "sound": "kit.club_kick", "values": {"tune": 58.27, "flip": 1}}
+
+    got = draft.draft(song(), "club", FORM, kick=tuned, offers=proposer([]))
+    made = track(got["score"], "kick")
+    assert made["sound"] == "kick.punch" and "values" not in made
+    assert any("kit.club_kick" in x["what"] and "settings" in x["why"] for x in got["not_known"])
