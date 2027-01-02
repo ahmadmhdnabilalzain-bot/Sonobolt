@@ -255,6 +255,12 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
                 what = f"{', '.join(names)}: {db:+.1f} dB in the drops (they stood over what leads them)"
             else:
                 db = min(abs(f["off"]) + 0.5, 4.0) * (1 if f["off"] < 0 else -1)
+                if kind == "lead_over_drums" and f["off"] < 0 and f.get("top") is not None:
+                    # to the near edge and no further, and no bar of it past the far one
+                    high = standards.standard("lead_over_drums")["high"]
+                    db = min(-f["off"] + 0.3, high - f["top"])
+                    if db < 0.1:
+                        continue
                 what = f"{', '.join(names)}: {db:+.1f} dB in the drops ({'the singer' if who == 'voice' else 'the tune'} leads them)"
             _drop_level(score, "leader" if db > 0 or kind == "lead_over_drums" else "under", names, db, passages, f, what, add)
         elif kind == "kick_over_bass":
@@ -804,6 +810,24 @@ def _give_back(score: dict, before: dict, got: dict) -> tuple[dict, list[str]]:
     return new, told
 
 
+def cap_the_lead(score: dict, got: dict) -> tuple[dict, list[str]]:
+    """No bar of the one who leads stands more than the far edge over the drums: where one does, it comes down by that much."""
+    high = standards.standard("lead_over_drums")["high"]
+    new, told = copy.deepcopy(score), []
+    for p in got["passages"]:
+        top, span = p.get("lead_top"), _drop_span(score, p["name"]) if p["kind"] == "drop" else None
+        who = standards.leader(p, got["roles"]) if span else None
+        if top is None or not who or top <= high + 0.3:
+            continue
+        names = [n for n in p["tracks"] if got["roles"][n] == who]
+        down = round(max(high - top, -6.0), 1)
+        for name in names:
+            if not _section_level(new, name, [span], down):
+                _level(new, name, down)
+        told.append(f"{p['name']}: {', '.join(names)} {down:+g} dB: its loudest bar stood {top:.1f} dB over the drums, {high:g} at most")
+    return new, told
+
+
 def _hurt(moves: list, first_attack: dict, got: dict) -> set:
     """The softened tracks whose own hits lost their attack; one whose hits cannot even be found any more has lost all."""
     now = _attack_of(got)
@@ -839,8 +863,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
     trials = rounds - 1 - (1 if rounds >= 5 else 0)   # the last rounds are kept for the limiter's cap and the build's step
     lead = []
     # where a tune lies under the drums, the lead's order: the drum peaks first, the tune second (``lead_level``), loudness last
-    def under(faults):
-        return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" and f["off"] < 0 for f in faults)
+    def under(faults):                                   # under the drums, or over the far edge: ``lead_level`` does both
+        return any(f["id"] == "lead_over_drums" and f.get("leader") == "lead" for f in faults)
 
     if under(faults) and used < trials and (peaks := [m for m in propose(score, faults, got) if _kind(m[0]) in PEAKS]
                                             + uncover(score, faults, got)):
@@ -962,6 +986,14 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             weights.append(standards.penalty(faults))
             history.append(score)
             told += [f"last: {line}" for line in said]
+    again, said = cap_the_lead(score, got)
+    if said:
+        new_got, new_faults, new_rendered = look(again)
+        if not _floors_broken(faults, new_faults):
+            score, got, faults, rendered = again, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            history.append(score)
+            told += [f"last: {line}" for line in said]
     # the style's balance, last: what the pass moved out of it is given back; if a cure and the balance exclude each other
     # (a floor breaks), the balance stays and the cure is taken back step by step
     for step, state in enumerate(reversed(history)):
@@ -1039,8 +1071,9 @@ HANDS = {"attack": "kick", "kick_over_bass": "kick", "lead_over_drums": "lead so
          "bass_out": "arrangement", "later_drop": "arrangement", "verse_under_drop": "arrangement", "third_mono_loss": "lead sound"}
 
 
-def next_hand(score: dict, faults: list) -> list[dict]:
-    """``[{"hand", "bars": [from, to] or None, "why"}]`` for what is still off, the heaviest first, one a hand and place."""
+def next_hand(score: dict, faults: list, got: dict | None = None) -> list[dict]:
+    """``[{"hand", "bars": [from, to] or None, "why"}]`` for what is still off, the heaviest first, one a hand and place; with
+    the measures (``got``), a drop whose lead leaves bars bare asks the arrangement for what should sound there."""
     spans = {(s.get("name") or s["kind"]): [s["from"], s["to"]] for s in score.get("sections") or []}
     out: list = []
     for f in sorted(faults, key=lambda f: -f["severity"]):
@@ -1052,6 +1085,11 @@ def next_hand(score: dict, faults: list) -> list[dict]:
             more = (f"; over {SOFTEN_MOST_DB:g} dB of softening is another sound's job: take another {f.get('track', 'clap')}"
                     if f["id"] == "one_track_peaks" else "")
             out.append({"hand": hand, "bars": bars, "why": standards.line(f) + more})
+    for p in (got or {}).get("passages", []):
+        if p["kind"] == "drop" and p.get("bare_bars", 0) >= max(2, p.get("bars", 0) / 4):
+            out.append({"hand": "arrangement", "bars": spans.get(p["name"]), "why": f"{p['name']}: nothing leads in {p['bare_bars']} of "
+                        f"{p['bars']} bars: something else should play there (the chords' body, the instrument's answer); the lead is "
+                        "not raised for them"})
     return out
 
 
@@ -1085,7 +1123,7 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
         remarks.append(f"the loudest drop is {max(loudest):.1f} LUFS (aim {standards.standard('loudness')['aim']:g}); stopped by "
                        f"{stopped_by(got['measured'])}")
     return {"score": got["score"], "table": rows, "unmet": unmet, "remarks": remarks, "notes": got["notes"], "report": got["report"],
-            "next": next_hand(got["score"], got["faults"])}
+            "next": next_hand(got["score"], got["faults"], got["measured"])}
 
 
 def summary(got: dict) -> dict:
