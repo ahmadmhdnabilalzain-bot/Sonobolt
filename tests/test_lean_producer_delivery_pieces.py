@@ -184,3 +184,32 @@ def test_the_same_line_one_note_late_does_not_pass_and_the_line_itself_does(soun
     assert passes(audio, notes, sound)
     late = [SimpleNamespace(start=b.start, length=b.length, pitch=a.pitch) for a, b in zip(notes, notes[1:])]
     assert not passes(audio, late, sound)
+
+
+def test_the_page_does_not_place_the_melody_in_a_drop_where_it_is_not():
+    score = {"sections": [section("chorus", 1, 9), section("drop", 9, 17)]}
+    lead = {"name": "hook", "part": "melody", "play": [{"take": [3, 7], "at": 1}]}
+    assert delivery._plain_melody(True, None, lead, False, delivery.in_a_drop(score, lead)) == (
+        "The melody is the song's own recording. It is not played in the drops.")
+    lead["play"].append({"take": [3, 7], "at": 9})
+    assert delivery._plain_melody(True, None, lead, False, delivery.in_a_drop(score, lead)) == (
+        "The melody in the drop is the song's own recording.")
+
+
+def test_an_instrument_that_doubles_the_recording_is_heard_and_named_with_it():
+    lead = {"name": "hook", "part": "melody", "play": [{"take": [3, 7], "at": 9}]}
+    score = {"tracks": [lead, {"name": "double", "sound": "zither.qanun", "play": [{"under": "melody", "song": [3, 7], "from": 9, "to": 13}]},
+                        {"name": "elsewhere", "sound": "wind.flute", "play": [{"under": "melody", "song": [3, 7], "from": 40, "to": 44}]},
+                        {"name": "with the voice", "sound": "reed.oboe", "play": [{"under": "voice", "from": 9, "to": 13}]}]}
+    doubles = delivery.doubles(score, lead, 9, 17)
+    assert [t["name"] for t in doubles] == ["double"]
+    assert delivery._sides(True, "melody", lead, doubles)[1] == "The same recording with a qanun playing along, as the remix plays it."
+    assert delivery._sides(True, "melody", lead, [])[1] == "The same recording, as the remix plays it."
+
+
+def test_a_drawing_the_pitch_reader_could_hardly_fill_is_left_out():
+    read, unread = np.where(np.arange(100) < 60, 60.0, np.nan), np.where(np.arange(100) < 5, 60.0, np.nan)
+    drawn = delivery.picture([("The singer", read, 0.01, [], 4), ("The melody", unread, 0.01, [], 4)])
+    assert drawn.count("<svg") == 1 and "The singer" in drawn and "The melody" not in drawn
+    assert delivery.picture([("The melody", unread, 0.01, [], 4)]) == ""
+    assert "The melody" in delivery.picture([("The melody", unread, 0.01, [(0.0, 0.5, 60)], 4)])      # written notes are shown

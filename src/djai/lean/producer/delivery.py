@@ -59,6 +59,7 @@ INSTRUMENT_WORDS = (                               # what a sound of those famil
     ("mallet", "a marimba"), ("reed.oboe", "an oboe"), ("reed.sax", "a saxophone"), ("reed.chanter", "a bagpipe chanter"),
     ("wind.bamboo", "a bamboo flute"), ("wind", "a flute"), ("zither.qanun", "a qanun"), ("zither", "a zither"))
 MELODY_BARS = 8
+DRAWN_SHARE = 0.2                                  # of a drawing's frames with a pitch read, under which it is not drawn
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
@@ -640,6 +641,7 @@ def read_midi(data: bytes) -> tuple[float, int]:
 def picture(panels: list[tuple[str, np.ndarray, float, list, float]]) -> str:
     """The melody drawn: for each panel the heard pitch as a line and the written notes as bars. ``panels``: ``(title, midi per
     frame, seconds a frame, [(start s, end s, pitch)], its length in bars)``."""
+    panels = [x for x in panels if x[3] or np.isfinite(x[1]).mean() >= DRAWN_SHARE]    # a few dashes look like a fault
     values = [p for panel in panels for _, _, p in panel[3]] + [float(v) for panel in panels for v in panel[1][np.isfinite(panel[1])]]
     if not values:
         return ""
@@ -695,21 +697,36 @@ def _instrument(track: dict) -> str:
     return next((words for start, words in INSTRUMENT_WORDS if f"{family}.{what}".startswith(start)), "a new instrument")
 
 
-def _plain_melody(recorded: bool, tune, track: dict, singers_too: bool) -> str:
-    """Which melody the page shows, in the owner's words."""
+def in_a_drop(score: dict, track: dict) -> bool:
+    """Whether any drop of the remix plays ``track``."""
+    return any(a < x["to"] and b > x["from"] for x in score.get("sections") or [] if x.get("kind") == "drop"
+               for a, b in map(_span, track.get("play") or []))
+
+
+def doubles(score: dict, track: dict, first: float, last: float) -> list[dict]:
+    """The instrument tracks that lie under ``track``'s part in remix bars ``first`` to ``last``: heard with it."""
+    return [x for x in score.get("tracks") or [] if "sound" in x and any(
+        p.get("under") == track.get("part") and p.get("from", first) < last and p.get("to", last) > first for p in x.get("play") or [])]
+
+
+def _plain_melody(recorded: bool, tune, track: dict, singers_too: bool, dropped: bool = True) -> str:
+    """Which melody the page shows, in the owner's words. ``dropped``: a drop of the remix plays it."""
     if recorded:
-        said = "The melody in the drop is the song's own recording."
+        said = ("The melody in the drop is the song's own recording." if dropped else
+                "The melody is the song's own recording. It is not played in the drops.")
     else:
         line = "the line the singer sings" if tune.part in VOICE_PARTS else "the returning line of the song"
         said = f"The melody is {line}, played in the remix on {_instrument(track)}."
     return said + (" The singer's melody is there as notes too." if singers_too else "")
 
 
-def _sides(recorded: bool, part: str, track: dict) -> tuple[str, str]:
-    """What plays in the melody before and after."""
+def _sides(recorded: bool, part: str, track: dict, doubled: list = ()) -> tuple[str, str]:
+    """What plays in the melody before and after. ``doubled``: the instruments playing along with a recorded lead."""
     before = "The singer, as in the original." if part == "voice" else "The song's own instrument, as in the original."
     by = _instrument(track)
-    after = "The same recording, as the remix plays it." if recorded else f"{by[0].upper()}{by[1:]} playing {'the sung line' if part == 'voice' else 'the tune'}."
+    along = " and ".join(dict.fromkeys(_instrument(x) for x in doubled))
+    after = (f"The same recording{f' with {along} playing along' if along else ''}, as the remix plays it." if recorded else
+             f"{by[0].upper()}{by[1:]} playing {'the sung line' if part == 'voice' else 'the tune'}.")
     return before, after
 
 
@@ -793,7 +810,9 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     tune_after = _mono(alone.tracks[new_track["name"]])
     # the melody as he hears it: eight bars of the same music before and after
     m_first, m_last = melody_window(score, new_track)
-    heard_after = _mono(whole.stretch(m_first, m_last).tracks[new_track["name"]])
+    along = doubles(score, new_track, m_first, m_last) if recorded else []
+    stretch = whole.stretch(m_first, m_last).tracks
+    heard_after = np.sum([_mono(stretch[x["name"]]) for x in (new_track, *along)], axis=0, dtype=np.float32)
     heard_before = _joined([_before(material, part, a, b) for a, b in song_spans(new_track, None if recorded else tune, m_first, m_last)], rate)
     # the singer over the new beat: a verse line and the chorus where the remix has both
     pieces, singer_words = singer_pieces(score, material, studio)
@@ -821,7 +840,7 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
     clock = studio.clock(bpm, rate)
     notes = [] if recorded else studio.notes_of(new_track, studio.sounds().get(new_track["sound"]), score, material, clock)
     if recorded:
-        check("notes", True, "the drop's melody is the song's own recording: there are no new notes to check")
+        check("notes", True, "the melody is the song's own recording: there are no new notes to check")
     else:
         card = studio.sounds().get(new_track["sound"])
         right, heard, written = notes_heard(tune_after, rate, notes, clock.frame(first), studio.pitch_track, bool(card and card.struck))
@@ -991,8 +1010,8 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
                                    "after": files["3_melody_after"], "instrumental": files.get("7_instrumental")},
                            keys={"original": (keys["original"]["key_claimed"], float(material.bpm), False),
                                  "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
-                           melody=_plain_melody(recorded, tune, new_track, "The singer's melody notes" in notes_files),
-                           places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track),
+                           melody=_plain_melody(recorded, tune, new_track, "The singer's melody notes" in notes_files, in_a_drop(score, new_track)),
+                           places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track, along),
                            words_kept=kept, measured=measured)
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
                                             "singer_bars": pieces, "melody_bars": [m_first, m_last], "words_kept": kept,
