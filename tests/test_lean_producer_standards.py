@@ -1569,3 +1569,18 @@ def test_after_a_floor_s_cure_the_loudness_is_measured_from_there(monkeypatch):
     monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {"loudest 8 bars": -10.5 if s.get("marks") else -9.0})
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=6, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
     assert got["score"]["marks"] == ["eased", "trim"], got["notes"]
+
+
+def test_a_thin_third_is_lifted_a_little_on_the_part_that_fills_it_and_the_next_one_where_that_is_refused():
+    k = min(range(len(passage.CENTRES)), key=lambda i: abs(passage.CENTRES[i] - 4032))
+    thirds = lambda share: [10 * np.log10(share) if i == k else -200.0 for i in range(len(passage.CENTRES))]
+    got = _got([_drop("drop 1", -9.0, bass_out_db=12.0)])
+    got["passages"][0]["tracks"] = {n: {"thirds": thirds(v)} for n, v in (("kick", 0.26), ("pad", 0.26), ("voice", 0.48))}
+    fault = {"id": "tone", "region": "2 to 5 kHz", "hz": 4032, "off": -3.0, "value": -29.0, "severity": 3.0, "where": "drop 1"}
+    moves = engineer.propose(SECTIONED, [fault], got)
+    assert [m[0] for m in moves] == [("thin", "2 to 5 kHz", "voice")]
+    voice = next(t for t in engineer.apply(SECTIONED, moves)["tracks"] if t["name"] == "voice")
+    assert next(d for d in voice["strip"] if d["kind"] == "eq" and d.get("why") == engineer.MARK)["bands"] == [[4032, 3.0, 0.7]], "3 dB at most"
+    again = engineer.propose(SECTIONED, [fault], got | {"refused": {moves[0][0]}})
+    assert [m[0] for m in again] == [("thin", "2 to 5 kHz", "pad")], "never the kick"
+    assert engineer.propose(SECTIONED, [fault | {"hz": 63, "region": "50 to 100 Hz"}], got) == [], "the low end is never boosted"

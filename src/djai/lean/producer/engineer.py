@@ -47,6 +47,7 @@ FLOOR_SPARE_DB, FLOOR_MOST_DB = 0.2, 2.0      # the master down for a floor: wha
 FLOOR_CLIP_DB = 3.0                          # or the drum bus clipped this much less, which is where the peaks go
 SUSTAIN_UP_DB, SUSTAIN_DUCK_DB = 1.5, 5.0    # what sustains, up where too little stands between the kicks, ducked this deep
 CLEAR_LEAST = 0.50                     # a singer brought down from far over the drums stays at least this clear (the lead)
+THIN_OVER_HZ, THIN_SHARE, THIN_MOST_DB = 900, 0.2, 3.0    # what a thin third may be lifted from, who may, how far
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -191,8 +192,9 @@ def propose(score: dict, faults: list, got: dict) -> list[tuple]:
             region = f["region"] if kind == "tone" else "126 to 317 Hz"
             hz = f["hz"] if kind == "tone" else 200
             # twice the excess on a cut: a lighter part is clipped and limited less, which gives part of the cut back
-            if f["off"] <= 0:
-                continue                  # a thin third is cured by what is over, never by adding: the hits pay for boosts
+            if f["off"] <= 0:              # what is over is cut first; a thin third of the presence is lifted a little
+                _thin_move(score, f, p, roles, got, add)
+                continue
             db = -min(2 * f["off"] + 0.5, 4.0)
             among = ("kick", "bass") if region == "50 to 100 Hz" and db > 0 else None
             # every track that holds a real share of the faulty third: the bell then moves the sum by about its own gain,
@@ -571,6 +573,24 @@ def _sustain_move(score: dict, f: dict, p: dict, roles: dict, add) -> None:
 
     add(("between", f["where"]), f, f"{', '.join(names)}: {SUSTAIN_UP_DB:+g} dB in {f['where']}, ducked under {kick}: between the kicks "
         f"the drop stood {f['value']:g} dB against on them", change)
+
+
+def _thin_move(score: dict, f: dict, p: dict | None, roles: dict, got: dict, add) -> None:
+    """A third octave from ``THIN_OVER_HZ`` up under the releases' low edge: one part that fills it (never a drum or the
+    bass) comes up there a little; one already refused leaves the next. Kept only as every step is."""
+    if f["id"] != "tone" or not p or f["hz"] < THIN_OVER_HZ:
+        return
+    third = min(range(len(passage.CENTRES)), key=lambda i: abs(passage.CENTRES[i] - f["hz"]))
+    power = {n: 10 ** (t["thirds"][third] / 10) for n, t in p["tracks"].items() if "thirds" in t}
+    total = sum(power.values())
+    names = sorted((n for n in power if roles[n] not in (*standards.GROUPS["drums"], "bass", "fx") and power[n] >= THIN_SHARE * total),
+                   key=lambda n: -power[n])
+    one = next((n for n in names if ("thin", f["region"], n) not in got.get("refused", ())), None)
+    if not one or total <= 0:
+        return
+    db = round(min(-f["off"] + 0.5, THIN_MOST_DB), 1)
+    add(("thin", f["region"], one), f, f"{one}: {db:+g} dB at {f['hz']} Hz (it fills most of what is there; {f['region']} was "
+        f"{f['off']:+g} dB outside in {f['where']})", lambda s, n=one, h=f["hz"], d=db: _bell(s, n, roles[n], h, d))
 
 
 def _low_room(score: dict, f: dict, low: list, roles: dict, got: dict, add) -> bool:
