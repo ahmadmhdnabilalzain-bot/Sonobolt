@@ -291,8 +291,10 @@ In the first real run a club kick was written without "sustain" and read 14 dB d
 kit kicks (future rave uses club's) now take the chooser's own "sustain" (0.7, 0.5, 0.65, `drum_kits.SUSTAIN`) as their
 default; a written value stays. The remark on a thin kick says what to write, measured on that kick
 (`kick_choice.body_cure`). With only tune and length, 120 to 150 BPM: no thinner than -6 dB at 100 ms and clear by the next
-beat. **Open:** a kick written without a length takes the kit's 0.43 to 0.50 s and is only 4 to 6 dB down at 200 ms, where
-the released ones are 25 to 57.
+beat. **The length too:** a club, house or Afro house kit kick written without "length" takes the chooser's own, as at 124 BPM
+(0.26, 0.26, 0.51 s, `drum_kits.usual_length`). Club and house then read 25 dB or more down at 200 ms, as the released
+ones. **Afro house does not** (about 4 dB down): its chooser length is long and no Afro house kick has been read, so
+neither number was changed.
 
 ## The clap against the singer (2 January 2027): neither cure stands
 

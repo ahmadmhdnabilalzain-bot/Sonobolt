@@ -39,6 +39,7 @@ RANGES = {"club": (45.0, 62.0), "house": (43.0, 62.0), "afro": (38.0, 62.0), "am
 # 39 Hz, but in its bass part: the kick's tail or a held bass note, not known. So Afro house has no centre of its own.
 CENTRE_HZ = 54.0
 SUSTAIN = drum_kits.SUSTAIN
+usual_length = drum_kits.usual_length
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
 NEXT_DB = -18.0         # and just before the next beat
@@ -346,13 +347,6 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
     advice = (f'give the bass track "duck": {{"by": "{by}", "depth_db": {depth}, "beats": {beats:g}}}' if not left else
               "ducking alone does not clear it: shorten those notes or move them off the beat")
     return [f"{said}: {advice}"]
-
-
-def usual_length(kit: str, bpm: float) -> float:
-    """The length the chooser writes: club and house full to 100 ms and gone by 200, as the two released club kicks read
-    (0.88 of a beat still rang at 200 ms)."""
-    long_ = {"amapiano": 0.7, "afro": 1.05, "club": 0.53, "house": 0.53}.get(kit, 0.88)
-    return round(float(np.clip(long_ * 60 / bpm, 0.24, 0.55)), 2)
 
 
 def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub",

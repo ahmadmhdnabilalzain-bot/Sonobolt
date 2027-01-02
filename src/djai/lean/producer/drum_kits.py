@@ -65,7 +65,16 @@ DIP_DB: dict[str, float] = {}
 # in ``HELD_ALWAYS``, so that a hand-written kick without "sustain" is not thin (one was 14 dB down at 100 ms, where the
 # released club kicks are 2 to 4 down).
 SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
-HELD_ALWAYS = ("club", "house", "afro")
+HELD_ALWAYS = ("club", "house", "afro")        # these take the chooser's "sustain" and "length" when none is written
+# The length the chooser writes, in beats: club and house full to 100 ms and gone by 200, as the two released club kicks
+# read (0.88 of a beat still rang at 200 ms); no Afro house kick has been read. A kit's default is the one at 124 BPM.
+LENGTH_BEATS = {"amapiano": 0.7, "afro": 1.05, "club": 0.53, "house": 0.53}
+
+
+def usual_length(kit: str, bpm: float = 124) -> float:
+    return round(min(max(LENGTH_BEATS.get(kit, 0.88) * 60 / bpm, 0.24), 0.55), 2)
+
+
 KNOCK_BELOW = {"house": 700, "afro": 700}       # Hz: the recorded bass drum's beater knock is kept under this
 VARIED = ("afro",)                              # the kick's length, click and level differ a little from hit to hit
 ROUNDS = ((1.0, 0.0, 0.0), (0.9, 0.05, -0.8), (1.06, -0.05, -0.4))    # three in turn: length, click added, dB
