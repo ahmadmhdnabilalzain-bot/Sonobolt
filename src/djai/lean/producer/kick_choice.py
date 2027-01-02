@@ -40,6 +40,9 @@ RANGES = {"club": (45.0, 62.0), "house": (43.0, 62.0), "afro": (38.0, 62.0), "am
 CENTRE_HZ = 54.0
 SUSTAIN = {"club": 0.7, "house": 0.5, "afro": 0.65, "amapiano": 0.0, "reggaeton": 0.4, "khaleeji": 0.5}
 CLICK = {"club": 0.35, "house": 0.35, "afro": 0.25, "amapiano": 0.12, "reggaeton": 0.35, "khaleeji": 0.35}
+# a kick whose note falls in the 63 Hz third (56 to 71 Hz) piles that third over what released drops carry: it rings shorter
+THIRD_63 = (63.5 * 2 ** (-1 / 6), 63.5 * 2 ** (1 / 6))
+SHORT_63 = 0.6
 BODY_DB = -20.0         # the low band's level 100 ms after the strike, against its loudest
 NEXT_DB = -18.0         # and just before the next beat
 OVER_DB = 3.0           # the kick's low peak over the bass's
@@ -310,6 +313,8 @@ def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club
     long_ = {"amapiano": 0.7, "afro": 1.05}.get(kit, 0.88)
     wished = {"tune": round(hz, 2), "length": round(float(np.clip(long_ * beat, 0.28, 0.55)), 2), "click": CLICK[kit],
               "sustain": SUSTAIN[kit]}
+    if THIRD_63[0] <= hz < THIRD_63[1]:
+        wished["length"] = round(wished["length"] * SHORT_63, 2)
     if name not in sounds or not sounds[name].ready():
         stand_in, wished["click"] = name, 1.0                # a made kick needs all the click it has
         made = [f"kick.{MADE[kit]}", *sorted(n for n in sounds if n.startswith("kick."))]
