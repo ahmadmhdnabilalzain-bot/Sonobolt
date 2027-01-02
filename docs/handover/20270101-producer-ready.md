@@ -15,7 +15,7 @@ One line each, `ok` / `missing` / `not known`; exit 1 on anything missing:
 | song folder | a part the booth's song reads (`booth.song` `PARTS`, `FILES`, `mix`) or `song.json` is not there or broken |
 | tempo, key and bars | `song.json` lacks one |
 | lyric lines | neither `words.json` nor `structure.json` holds any (a folder built with `--no-sections` has none) |
-| output folder, room | OUT inside the checkout or not writable; under 10 GB of disk free (4 GB of kept tracks at most) |
+| output folder, room | OUT inside the checkout or not writable; under 5 GB of disk free (4 GB of kept tracks at most; a run's folder was 229 MB on song 95, 8 turns) |
 | memory, cores | under 8 GB free (`MEASURED_PEAK`: 7.9 GB, song 66, `99276cd3`; the one place to change it); 8 to 9.5 GB is "not known" (99 held 9.3) |
 | ffmpeg, synthesizer | ffmpeg or Surge XT not there (`DJAI_WITHOUT_SURGE=1` lets it through) |
 | sound packs | recordings a style plays are not here; named with the command that fetches them |
