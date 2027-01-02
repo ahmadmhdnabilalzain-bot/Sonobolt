@@ -172,3 +172,13 @@ def test_the_words_say_the_language_and_the_note_only_where_none_were_read():
     assert fit.NOT_KNOWN in fit._said(["x"], types.SimpleNamespace(), False)
     assert fit._said(["x"], types.SimpleNamespace(language="en"), False) == "x"
     assert fit._said(["x"], types.SimpleNamespace(), True) == "x"                    # the notes already say whose family
+
+
+def test_a_sound_that_folds_badly_to_mono_is_offered_with_the_width_it_needs_alone(all_here, slow_fiddle, monkeypatch):
+    from djai.lean.producer import sound_registry as reg
+
+    monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("it loses 5 dB in mono", narrow=True)})
+    got = fit.sung(sung_song())
+    assert '"width": 0.3' in next(c["reason"] for c in got["candidates"] if c["sound"] == "strings.violin")
+    monkeypatch.setitem(reg.NOT_FOR, "strings.violin", {reg.DROP_LEAD: reg.Limit("dull")})
+    assert "strings.violin" in {name for name, why in fit.sung(sung_song())["refused"] if "dull" in why}

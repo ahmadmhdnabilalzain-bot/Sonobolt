@@ -250,6 +250,12 @@ def sung(material, originals: Sequence[str] = (), *, most: int = 6) -> dict:
         if fit.family in heard:
             points += 2.0
             reasons.append("the original plays an instrument of its family")
+        if limit := sound_registry.NOT_FOR.get(fit.sound, {}).get(sound_registry.DROP_LEAD):
+            if not limit.narrow:
+                refused.append((fit.sound, f"may not carry a drop alone: {limit.why}"))
+                continue
+            reasons.append(f'alone on the tune in a drop its strip needs {{"kind": "width", "width": {sound_registry.NARROW}}} '
+                           f"({limit.why})")
         found.append({"sound": fit.sound, "points": points, "reason": _said(reasons, material, oriental), "octave": octave,
                       "range": [low + 12 * octave, high + 12 * octave], "recorded": [bottom, top], "attack_ms": round(1000 * attack, 1),
                       "short_ms": round(1000 * short, 1), "ornaments": _allows(inst), "layers": layers, "takes": takes,
