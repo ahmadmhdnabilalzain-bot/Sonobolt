@@ -968,6 +968,22 @@ def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
     assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
 
 
+def test_a_written_note_is_judged_where_it_sounds_and_left_out_when_not_heard_there():
+    """A build's pulse takes its chords from another place of the song: what is the song's own there may not be here."""
+    material = _keyed(sung={5: (62, 66, 69)}, chords=[[1, "Am"], [5, "D"]])          # F sharp is heard in song bar 5 only
+    clip = lambda at, *pitches: {"notes": [[1, 1, 16, x] for x in pitches], "bars": 1, "from": at, "to": at + 1}
+    score = {"bars": 32, "tracks": [
+        {"name": "song", "part": "melody", "play": [{"take": [1, 33], "at": 1}]},
+        {"name": "pulse", "sound": "keys.organ", "play": [clip(5, "D4", "F#4", "A4"), clip(9, "D4", "F#4", "A4"), clip(10, "F#4")]},
+        {"name": "kick", "sound": "hit.kick_house", "play": [clip(9, "F#2")]}]}
+    said = draft._Said()
+    draft._only_heard(said, material, score)
+    pulse = score["tracks"][1]["play"]
+    assert [[n[3] for n in p["notes"]] for p in pulse] == [["D4", "F#4", "A4"], ["D4", "A4"]]    # a clip left empty is gone
+    assert score["tracks"][2]["play"] == [clip(9, "F#2")]                                        # a drum is no note
+    assert said.choices[-1]["tracks"] == ["pulse"] and "2 notes" in said.choices[-1]["answer"]
+
+
 def test_a_chord_note_out_of_key_that_the_song_does_not_sound_is_not_written():
     """Held chords, pads and build pulses are all written from these: an open fifth where the third is out and unheard."""
     said = draft._Said()

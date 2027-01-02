@@ -279,11 +279,11 @@ def _in_key(said: _Said, material):
             return True
         try:
             return checks._the_songs_own(straight, material, bar, pc, read)
-        except Exception as exc:  # noqa: BLE001 - not read is not shown: the note is left out, and that is said
+        except Exception as exc:  # noqa: BLE001 - what cannot be read changes no chord, and that is said
             if not unread:
                 said.gap("chords in key", "checks", exc)
                 unread.append(1)
-            return False
+            return True
 
     def mended(name: str, bar: float) -> str:
         try:
@@ -897,6 +897,62 @@ def _balance_levels(said: _Said, wrong: list) -> None:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
 
 
+def _only_heard(said: _Said, material, score: dict) -> None:
+    """The last pass over the written notes, each judged where it sounds by the checks' reading: one outside the key that is
+    not heard there is left out. The chords alone do not settle it: a build's pulse takes its chords from another place of
+    the song, and what is the song's own there may not be here."""
+    moves = sorted({p.get("pitch", 0) for t in score["tracks"] if t.get("part") == "voice" for p in t.get("play") or []
+                    if "take" in p}, key=abs)
+    inside = checks.key_pcs(material, moves[0] if moves else 0)
+    if inside is None:
+        return
+    sounds, read, gone, unread = sound_registry.sounds(), {}, {}, []
+
+    def heard(pc: int, bar: float) -> bool:
+        try:
+            return checks._the_songs_own(score, material, bar, pc, read)
+        except Exception as exc:  # noqa: BLE001 - what cannot be read takes no note away, and that is said
+            if not unread:
+                said.gap("notes not of the song", "checks", exc)
+                unread.append(1)
+            return True
+
+    for track in list(score["tracks"]):
+        sound = sounds.get(track.get("sound"))
+        if sound is None or sound.kind == "drum" or not any("notes" in p for p in track.get("play") or []):
+            continue
+        plays = []
+        for play in track["play"]:
+            if "notes" not in play:
+                plays.append(play)
+                continue
+            begin, long = play.get("from", play.get("at", 1)), play.get("bars", 1)
+            end = play.get("to", begin + long)
+
+            def foreign(note) -> bool:
+                pc = round(scores.midi(note[3]) if isinstance(note[3], str) else note[3]) % 12
+                at = begin + (note[0] - 1) + (note[1] - 1) / 16
+                while pc not in inside and at < end - 1e-6:             # every time the clip comes round
+                    if not heard(pc, min(at + note[2] / 32, end - 0.01)):
+                        return True
+                    at += long
+                return False
+
+            kept = [note for note in play["notes"] if not foreign(note)]
+            if len(kept) < len(play["notes"]):
+                gone.setdefault(track["name"], []).extend([begin] * (len(play["notes"]) - len(kept)))
+            if kept:
+                plays.append({**play, "notes": kept})
+        track["play"] = plays
+        if not plays:
+            score["tracks"].remove(track)
+    if gone:
+        said.chose("notes not of the song", "checks", "; ".join(
+            f"{name}: {len(bars)} note{'s' if len(bars) > 1 else ''} at bar{'s' if len(set(bars)) > 1 else ''} "
+            f"{', '.join(f'{b:g}' for b in sorted(set(bars))[:8])}" for name, bars in gone.items())
+            + " left out: outside the key and not heard there", list(gone))
+
+
 LEAD_AIM_DB = 4.5     # the lead over its drums in the draft: later steps take about a dB of it, and 3 is the floor
 
 
@@ -1091,6 +1147,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
     there is no such style or form."""
     said = _Said()
+    as_read = material                                  # what the checks will read of it
     material = _in_key(said, _heard_in_key(said, material))
     if variant is None:                                 # the style tool's pick of its own kinds, where it has any
         try:
@@ -1223,6 +1280,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
+    _only_heard(said, as_read, score)                   # after everything that writes a note
     broken = _handed_out(said, material, score)
     said.timed()
     return {"score": score, "choices": said.choices, "not_known": said.not_known, "broken": broken}
