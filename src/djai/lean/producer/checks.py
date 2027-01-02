@@ -42,6 +42,9 @@ SINGER_MOST, LEAD_OVER_HZ = 2, standards.LEAD_OVER_HZ   # semitones a take may m
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
+# The bass beside the kick, both tracks in 36 to 141 Hz: the released remix of one store song, split, holds it 6.8 dB under its drums in the
+# drop and 4.3 under the singer; 10 leaves 3 dB of room. A remix of ours with kick 93 % and bass 6 % of the lows reads 12.
+BESIDE_HZ, BESIDE_DB = (36.0, 141.0), 10.0
 
 @dataclass(frozen=True)
 class Line:
@@ -724,6 +727,19 @@ def _between_kicks(r: _Remix, kicks: list[float], from_s: float, to_s: float) ->
     return float(10 * np.log10(low / whole + 1e-20)) if whole > 0 else None
 
 
+def _beside_kick(r: _Remix, kick: _Audio, bass: _Audio, s: dict) -> float | None:
+    """dB the bass tracks lie under the kick tracks in 36 to 141 Hz over the bars of section ``s`` in which both play; None without such bars."""
+    sos = butter(4, BESIDE_HZ, "bandpass", fs=r.rate, output="sos")
+    a, b = int(s["from"]), int(s["to"])
+    rows = []
+    for x in (kick, bass):
+        low = np.square(sosfilt(sos, x.mono[r.frame(a):r.frame(b)]))
+        rows.append(np.array([low[r.frame(k) - r.frame(a):r.frame(k + 1) - r.frame(a)].sum() for k in range(a, b)]))
+    k, low = rows
+    both = (k > 1e-4 * k.max(initial=0)) & (low > 1e-4 * low.max(initial=0)) & (k > 1e-6) & (low > 1e-6)
+    return _db(float(k[both].sum())) - _db(float(low[both].sum())) if both.any() else None
+
+
 def _low_runs(r: _Remix) -> Line:
     bass = r.group("bass", lambda t: r.role(t) == "bass" or t.get("part") == "bass")
     kicks = _kick_times(r)
@@ -753,8 +769,14 @@ def _low_runs(r: _Remix) -> Line:
             if thin else f"The low end runs through all {len(rows)} sections with a beat or the singer, the thinnest {min(u for _, u, _ in rows):.0f} dB under the whole")
     if high > BASS_TOP_HZ:
         text += f". The bass line sounds an octave too high: the lowest partial of its notes lies at {high:.0f} Hz in the middle, and above {BASS_TOP_HZ:.0f} Hz nothing is felt"
-    state = FAULT if high > BASS_TOP_HZ or any(under < floor - 1 for _, under, floor in thin) else UNSURE if thin else OK
-    return Line("low_runs", state, int(thin[0][0]["from"]) if thin else None, f"{text}. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most "
+    kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
+    quiet = [] if kick is None or bass is None else [(s, d) for s, _, _ in rows if (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.5]
+    if quiet:
+        text += (". The bass is there but too quiet beside the kick: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.0f} dB under it" for s, d in quiet[:6])
+                 + f"; at most {BESIDE_DB:g} in 36 to 141 Hz")
+    state = FAULT if high > BASS_TOP_HZ or quiet or any(under < floor - 1 for _, under, floor in thin) else UNSURE if thin else OK
+    worst = thin[0][0] if thin else quiet[0][0] if quiet else None
+    return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most "
                 f"{-SUB_DB:.0f} dB under with a beat, {-SUNG_SUB_DB:.0f} where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare "
                 "mix-in or mix-out, are left out. This judges the remix for a dance floor; "
                 "it is not a judgement of the original song.")
@@ -2184,15 +2206,17 @@ def _builds(r: _Remix) -> Line:
         start = max(lows[bars[0]], lows[a - 1]) if runs_in else lows[bars[0]]
         kinds = {w for m in buildups.builds_in(r.score) if a <= m["from"] < b for w in m["ingredients"]}
         keeps = bool(kinds & {"lows_stays", "widen_then_alone"})                   # written to keep its lows, or to lose them at the end
+        # the last bar before a drop may be a hole (released remixes do it), tails and all: it is no fall and no sudden stop
+        into_drop = any(x["kind"] == "drop" and x["from"] == s["to"] for x in every)
+        read = [k for k in bars if not (into_drop and k == b - 1)]
         full = float(np.median([lows[k] for x in every if x["kind"] == "drop" for k in range(int(x["from"]), int(x["to"])) if k in lows] or [start]))
         if start > full - 20 and not keeps:
             if lows[bars[-1]] > start - 6:
                 doubts.append((a, f"the lows of the build at bar {a} never leave"))
-            elif not any(start - 18 <= lows[k] <= start - 3 for k in bars):
-                gone = next(k for k in bars if lows[k] < start - 18)
+            elif not any(start - 18 <= lows[k] <= start - 3 for k in bars) and (gone := next((k for k in read if lows[k] < start - 18), None)) is not None:
                 doubts.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
-        fallen = [(k, ref - loud(k, k + 1)) for k in bars if ref - loud(k, k + 1) > 3 and not (keeps and k >= b - 1)]
+        fallen = [(k, ref - loud(k, k + 1)) for k in read if ref - loud(k, k + 1) > 3 and not (keeps and k >= b - 1)]
         if fallen:
             doubts.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
         if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):

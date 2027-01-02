@@ -463,6 +463,10 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     out += [f"  {r.verdict.upper() if r.verdict == FAULT else r.verdict:12s} {r.name:14s} {r.value}  [allowed: {r.allowed}]" + (f"  {r.note}" if r.note else "") for r in rules]
     faults = [r.name for r in rules if r.verdict == FAULT]
     out.append(f"  {len(faults)} fault(s){': ' + ', '.join(faults) if faults else ''}; {sum(r.verdict == MISSING for r in rules)} not measured; taste: not judged")
+    if not found["drops_s"]:                                    # a sheet with three of the owner's points unread never reads as well
+        out.append("  drops not found: three points not read (the kick, the build-up, the two build-ups alike); give them with --drop")
+    elif len(found["drops_s"]) == 1:
+        out.append("  one drop found: the two build-ups are not compared")
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
@@ -482,7 +486,7 @@ def main(argv: list[str] | None = None) -> int:
     sys.stdout.write(said(rules, found, Path(a.file).name) + "\n")
     if a.json:
         a.json.write_text(json.dumps({**found, "rules": [asdict(r) for r in rules], "false_alarm": FALSE_ALARM, "limits": LIMITS, "taste": "not judged"}, indent=1))
-    return 1 if any(r.verdict == FAULT for r in rules) else 0
+    return 1 if any(r.verdict == FAULT for r in rules) else 0 if found["drops_s"] else 2          # 2: no fault, but not all read
 
 
 if __name__ == "__main__":

@@ -236,3 +236,15 @@ def test_a_quiet_file_of_ours_is_warned_about_loudness():
 def test_a_kick_body_under_38_hz_is_outside_where_released_kicks_lie():
     got = {r.name: r for r in gate.judge(remix(kick_hz=37.4), bpm=BPM, drop=DROPS[0] * BAR)[0]}["kick"]
     assert got.verdict == gate.FAULT and "body" in got.note, got
+
+
+def test_a_file_in_which_no_drop_is_found_is_never_called_well(tmp_path, capsys, monkeypatch):
+    found = {"ours": True, "bpm": 128.0, "bar_one_s": 0.0, "drops_s": []}
+    rules = [gate.Rule("running_bass", "-3 dB", "x", gate.PASS), gate.Rule("kick", "-", "x", gate.MISSING, "too few kicks")]
+    monkeypatch.setattr(gate, "judge", lambda x, **_: (rules, found))
+    monkeypatch.setattr(gate, "read", lambda path: None)
+    code = gate.main([str(tmp_path / "x.wav")])
+    told = capsys.readouterr().out
+    assert code == 2 and "drops not found: three points not read (the kick, the build-up, the two build-ups alike)" in told, (code, told)
+    one = gate.said(rules, {**found, "drops_s": [30.0]}, "x")
+    assert "drops not found" not in one and "one drop found: the two build-ups are not compared" in one, one

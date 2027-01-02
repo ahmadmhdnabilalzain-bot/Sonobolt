@@ -1488,3 +1488,39 @@ def test_two_builds_made_of_the_same_sounds_are_the_same_build_whatever_the_sing
         _lows_leave(first=25)(tracks)
     got = lines(score, ("builds",), edit=both)["builds"]
     assert got.state == "fault" and "is the same as" in got.text and got.bar == 25, got
+
+
+def _bass_at(under_db: float):
+    """An ``edit`` that sets the bass ``under_db`` under the kick in 36 to 141 Hz, over the whole remix."""
+    def edit(tracks):
+        sos = butter(4, [36, 141], "bandpass", fs=RATE, output="sos")
+
+        def power(x):
+            return float(np.mean(sosfilt(sos, x.mean(axis=1)) ** 2))
+        a, b = int(_bar_s(21) * RATE), int(_bar_s(29) * RATE)
+        tracks["bass"] = tracks["bass"] * float(np.sqrt(power(tracks["kick"][a:b]) / power(tracks["bass"][a:b]) * 10 ** (-under_db / 10)))
+    return edit
+
+
+@pytest.mark.parametrize("under, told", [(13, True), (6, False)])
+def test_a_bass_that_is_there_but_too_quiet_beside_the_kick(under, told):
+    got = lines(_low_bass(), ("low_runs",), edit=_bass_at(under))["low_runs"]
+    assert ("beside the kick" in got.text and got.state == "fault") is told, got
+
+
+def _bar_down(bar: int, by: float = 0.6):
+    """The lows leave step by step, and one bar of everything is turned down: a hole with tails in it, or a sag."""
+    def edit(tracks):
+        _lows_leave()(tracks)
+        for x in tracks.values():
+            x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 1) * RATE)] *= by
+    return edit
+
+
+def test_the_hole_in_the_last_bar_before_a_drop_is_no_fall():
+    score = _built()
+    score["fx"] = [f for f in score["fx"] if f["kind"] != "silence"]          # a hole with tails, which the score does not call a silence
+    got = lines(score, ("builds",), edit=_bar_down(20))["builds"]
+    assert "level falls" not in got.text and "stop at once" not in got.text, got
+    earlier = lines(score, ("builds",), edit=_bar_down(18))["builds"]
+    assert "level falls" in earlier.text and "bar 18" in earlier.text, earlier

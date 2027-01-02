@@ -33,7 +33,7 @@ Each is proven in `tests/test_lean_producer_checks.py` by a broken made-up remix
 | `energy_curve` L | pairs of sections written 0.15 apart that measure that way round | under 85 % / under 70 % | chosen | |
 | `voice_bare` L | bars before the first drop where the singer stands without low end | under 8: unsure only | human remixes do 14 to 30 | |
 | `low_steady` | low end of the drops bar to bar (8th bars and taken-out lows left out) | 3 / 6 dB | human remixes keep about 1 dB | |
-| `low_runs` | every section with a beat or the singer (builds and a bare mix-in or mix-out left out): 35 to 62 Hz under the whole mix in the gaps between kicks, as the bass line tool reads it; the bass tracks' lowest partial | -12 dB with a beat, -20 for the singer alone; lowest partial over 80 Hz is `an octave too high` | DJAI-711; released remixes 9 to 10 dB (the lead's figure, method not seen) | a standard for dance remixes, not a judgement of the original song: 5 of 6 original pop records fail it in places; chords without a bass elsewhere |
+| `low_runs` | every section with a beat or the singer (builds and a bare mix-in or mix-out left out): 35 to 62 Hz under the whole mix in the gaps between kicks, as the bass line tool reads it; the bass tracks' lowest partial; and where kick and bass play, the bass tracks beside the kick tracks in 36 to 141 Hz | -12 dB with a beat, -20 for the singer alone; lowest partial over 80 Hz is `an octave too high`; bass more than 10 dB under the kick: fault | DJAI-711; released remixes 9 to 10 dB (the lead's figure, method not seen); one split released remix of a store song holds its bass 6.8 dB under its drums in the drop, 4.3 under the singer (`remix-parts.json`), with 3 dB of room | a standard for dance remixes, not a judgement of the original song: 5 of 6 original pop records fail it in places; chords without a bass elsewhere |
 | `singer` L | straight runs of the song's own voice found in the mix against the bars where the score puts singing; a loop too short for a run counts bar by bar where the mix fits the very song bar the score names (within 3 % of the best fit anywhere; one bar, not two, at a loop's joint) | under 50 % / under 20 % | the lead's method; shares and 3 % chosen. Store song 66, a drop of 2-bar loops: as written 100 % of 16 bars; voice left out 0 %; another song's singer at the same places 0 % | short cries under a drop; takes at half or double time; one song measured for the loop case |
 | `old_drums_trace` L | straight runs of the song's drum part found where no take is written | 4 bars: fault (unsure where the singer is found too) | the lead's method | mostly blind under new drums: it says `not measured` when 16 bars laid into a copy are not found |
 | `voice_present` | bars where the voice is sung (within 12 dB of its usual) and within 18 dB of the mix; also a take where nobody sings, lifted until heard (fault) | under 25 % / under 15 % of bars | sung rule from `song_check.sheet`; shares chosen | whether the words fit |
@@ -204,7 +204,8 @@ score check's (`checks`: `builds`).
 
 With the score's tempo and drop times (`--bpm`, `--drop`), version 11 fails all five: `kick`, `build`, `builds_differ`,
 `running_bass`, `low_middle`. Without them three of the five are lost, because version 11's drop stands only 2 to 3 dB over its build
-and the drop finder finds none (it also read 130.4 BPM for 128). So for our own files always give the drops.
+and the drop finder finds none (it also read 130.4 BPM for 128). So for our own files always give the drops. A sheet without them now says "drops not found: three points not read" and the command exits
+with 2, not 0, when no row faulted.
 
 ## The gate: audio only (`producer/gate.py`)
 
