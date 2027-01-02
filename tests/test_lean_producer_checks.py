@@ -9,6 +9,7 @@ import copy
 import functools
 import json
 import os
+import weakref
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -595,6 +596,33 @@ def test_one_old_hit_that_can_be_heard_is_a_remark():
 def test_old_drums_are_read_in_a_stretched_take_and_under_a_mastered_mix():
     assert _ladder(-6, stretch=1.25)["state"] == "fault"
     assert _ladder(-6, master=3.0)["worst_db"] == pytest.approx(_ladder(-6)["worst_db"], abs=0.5)
+
+
+def test_a_group_of_many_tracks_is_summed_one_at_a_time(monkeypatch):
+    """A whole draft has over a hundred tracks of 100 MB each: holding them all to sum them was killed for memory."""
+    alive, most, read = [], [0], checks._Remix.audio
+
+    def watched(self, name):
+        x = read(self, name)
+        alive.append(weakref.ref(x))
+        most[0] = max(most[0], sum(r() is not None for r in alive))
+        return x
+    monkeypatch.setattr(checks._Remix, "audio", watched)
+    monkeypatch.setattr(checks, "AUDIO_BYTES", 1)
+    score = _score()
+    score["tracks"] = [{**score["tracks"][0], "name": f"k{i}"} for i in range(20)]
+    one = np.ones((RATE, 2), np.float32)
+    rendered = SimpleNamespace(rate=RATE, mix=one, tracks={f"k{i}": one * i for i in range(20)}, at=lambda bar: int(round(_bar_s(bar) * RATE)), report={})
+    got = checks._Remix(rendered, score, MATERIAL).group("all", lambda t: True)
+    assert got.stereo[0, 0] == sum(range(20)) and most[0] <= 3, (most, got.stereo[0, 0])
+
+
+def test_a_silent_drum_part_has_no_old_hits():
+    """A separated drum part that is next to silent is its own noise: nothing of it can be left to hear."""
+    drums = (MATERIAL.take("drums", 1, 9, BPM).mean(axis=1) * 10 ** (-70 / 20)).astype(np.float32)
+    take = _stereo(MATERIAL.take("drums", 1, 9, BPM).mean(axis=1))
+    got = checks.old_heard(take, drums, take, rate=RATE, bar_s=_bar_s(2) - _bar_s(1))
+    assert got["state"] == "ok" and got["read"] == 0, got
 
 
 def test_old_drums_left_in_the_voice_are_heard():

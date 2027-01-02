@@ -346,8 +346,11 @@ class _Remix:
     def group(self, key: str, wanted: Callable[[dict], bool]) -> _Audio | None:
         """The tracks that ``wanted`` picks, summed; None when none of them has audio."""
         if key not in self._groups:
-            found = [x for t in self.tracks(wanted) if (x := self.audio(t["name"])) is not None]
-            self._groups[key] = _Audio(sum(found), self.rate) if found else None
+            total = None                      # one at a time: a hundred tracks held together take over 10 GB
+            for t in self.tracks(wanted):
+                if (x := self.audio(t["name"])) is not None:
+                    total = np.array(x, np.float32) if total is None else np.add(total, x, out=total)
+            self._groups[key] = None if total is None else _Audio(total, self.rate)
         return self._groups[key]
 
     @property
@@ -1206,6 +1209,7 @@ HEARD_SPREAD_DB = (10.0, 25.0)        # a loud third octave also hides beside it
                                       # octave taken for one Bark, crude; the usual slopes of the spread of masking)
 HEARD_FULL_SPL = 96.0                 # dB SPL taken for full scale, a loud listening (ours): below the ear's threshold in quiet nothing is heard
 HEARD_ASIDE_S = 0.093                 # s before and after a hit where the same reading is taken, to tell a hit from what only keeps its time
+HEARD_SILENT_DB = -60.0               # dB full scale: where the drum part is quieter than this around a strike, no drum is struck
 HEARD_CHANCE = 6.9                    # n times the squared mean of n phases: chance gives this once in a thousand (Rayleigh's test)
 
 
@@ -1303,6 +1307,9 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
     take = raw_take[:, None] if raw_take.ndim == 1 else raw_take
     strikes = (_strikes(raw_drums, rate) * rate).astype(int)
     strikes = strikes[strikes < min(len(take), len(raw_drums))]
+    ms = int(0.02 * rate)
+    loud = [np.mean(np.square(raw_drums[max(x - ms // 4, 0):x + ms], dtype=np.float64)) > 10 ** (HEARD_SILENT_DB / 10) for x in strikes]
+    strikes = strikes[np.array(loud, bool)]
     if not len(strikes):
         return {"state": OK, **none}
     if len(strikes) < 4:
