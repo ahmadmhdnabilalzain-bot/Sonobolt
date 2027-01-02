@@ -25,8 +25,8 @@ import numpy as np
 
 from . import styles
 
-BRIGHT_HZ, DULL_HZ = 3000.0, 1500.0         # spectral centroid (by level) of the song's parts summed: over, under
-DENSE, SPARSE = 2.5, 1.2                    # onsets of the drum part a beat: from there up, from there down
+BRIGHT, DULL = 3.0, 1.0             # % of the energy of the song's parts summed that lies over 4 kHz: from there up, down
+DENSE, SPARSE = 2.5, 1.6            # onsets of the drum part a beat: from there up, from there down
 SWUNG_MS = 5.0                              # the song's second and fourth sixteenth this late or more is swing
 
 # style -> three kits: the style's own, a crisp one, a warm one; clap, hat, open hat, and the percussion that came with it
@@ -61,7 +61,7 @@ class Card:
     cents: int
     chords: tuple[str, ...]
     swing_ms: float = 0.0               # how late its own drums (or bass) play the second and fourth sixteenth
-    bright_hz: float | None = None      # None: not read
+    top: float | None = None            # % of the mix's energy over 4 kHz; None: not read
     density: float | None = None
 
 
@@ -84,10 +84,10 @@ def number(card: Card) -> int:
 def choose(style: str, card: Card, seed: int = 0) -> dict:
     """``{"kit", "sounds", "busy", "different", "groove_seed", "fill_seed", "swing", "why"}``; another ``seed``, another set."""
     mine, options, why = int.from_bytes(hashlib.sha256(f"{number(card)}:{seed}".encode()).digest()[:6], "big"), kits(style), []
-    if card.bright_hz is not None and card.bright_hz >= BRIGHT_HZ:
+    if card.top is not None and card.top >= BRIGHT:
         kit = options[2]
         why.append("a bright mix: the warm kit")
-    elif card.bright_hz is not None and card.bright_hz <= DULL_HZ:
+    elif card.top is not None and card.top <= DULL:
         kit = options[1]
         why.append("a dull mix: the crisp kit")
     else:
@@ -111,7 +111,7 @@ def choose(style: str, card: Card, seed: int = 0) -> dict:
 
 
 def _listen(material) -> tuple[float | None, float | None]:
-    """``(spectral centroid of the parts summed in Hz, onsets of the drum part a beat)``; None where there is no audio."""
+    """``(% of the parts' summed energy over 4 kHz, onsets of the drum part a beat)``; None where there is no audio."""
     try:
         bars = material.bars + 1
         parts = {p: np.asarray(material.take(p, 1, bars, material.bpm), np.float64).mean(axis=1) for p in material.parts}
@@ -120,25 +120,25 @@ def _listen(material) -> tuple[float | None, float | None]:
         return None, None
     size = 4096
     frames = mix[: len(mix) // size * size].reshape(-1, size) * np.hanning(size)
-    level = np.abs(np.fft.rfft(frames, axis=1)).sum(axis=0)       # by level, not power: by power the bass alone decides
-    bright = float((level * np.fft.rfftfreq(size, 1 / material.rate)).sum() / level.sum()) if level.sum() > 0 else None
+    power = (np.abs(np.fft.rfft(frames, axis=1)) ** 2).sum(axis=0)
+    top = float(100 * power[np.fft.rfftfreq(size, 1 / material.rate) >= 4000].sum() / power.sum()) if power.sum() > 0 else None
     drums = parts.get("drums")
     if drums is None or not np.any(drums):
-        return bright, None
+        return top, None
     hop = material.rate // 100
     level = 10 * np.log10(np.square(drums[: len(drums) // hop * hop]).reshape(-1, hop).mean(axis=1) + 1e-10)
     rise = np.maximum(np.diff(level), 0.0)
     loud = level[1:] > level.max() - 35
     onsets = (rise > 6.0) & loud & (rise >= np.concatenate(([0.0], rise[:-1]))) & (rise > np.concatenate((rise[1:], [0.0])))
-    return bright, float(onsets.sum() / (material.bars * 4))
+    return top, float(onsets.sum() / (material.bars * 4))
 
 
 def card(material) -> Card:
     swing = (getattr(material, "beat_line", None) or {}).get("swing") or {}
     late = [swing[name] for name in ("e", "a") if name in swing]
-    bright, density = _listen(material)
+    top, density = _listen(material)
     return Card(float(material.bpm), int(material.bars), str(material.key), int(getattr(material, "cents", 0)),
-                tuple(name for _, name in material.chords), float(np.mean(late)) if late else 0.0, bright, density)
+                tuple(name for _, name in material.chords), float(np.mean(late)) if late else 0.0, top, density)
 
 
 def main(argv: list[str]) -> int:
@@ -150,7 +150,7 @@ def main(argv: list[str]) -> int:
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args(argv)
     got = card(material.load(args.folder))
-    sys.stdout.write(f"{got.bpm:g} BPM, {got.key}, swing {got.swing_ms:+.0f} ms, brightness {got.bright_hz or 0:.0f} Hz, "
+    sys.stdout.write(f"{got.bpm:g} BPM, {got.key}, swing {got.swing_ms:+.0f} ms, over 4 kHz {got.top or 0:.1f} %, "
                      f"{got.density or 0:.1f} onsets a beat\n")
     for style in [args.style] if args.style else styles.names():
         s = choose(style, got, args.seed)

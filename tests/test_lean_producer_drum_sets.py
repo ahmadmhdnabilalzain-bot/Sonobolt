@@ -11,8 +11,8 @@ from djai.lean.producer import styles, yardstick
 STYLES = tuple(styles.names())
 
 
-def card(bpm=124.0, bars=120, key="G minor", chords=("Gm", "Cm", "Eb", "F"), swing_ms=0.0, bright_hz=None, density=None, cents=0):
-    return D.Card(bpm, bars, key, cents, tuple(chords), swing_ms, bright_hz, density)
+def card(bpm=124.0, bars=120, key="G minor", chords=("Gm", "Cm", "Eb", "F"), swing_ms=0.0, top=None, density=None, cents=0):
+    return D.Card(bpm, bars, key, cents, tuple(chords), swing_ms, top, density)
 
 
 SIX = (card(), card(96, 101, "A minor", ("Am", "Dm", "E")), card(125, 150, "D minor", ("Dm", "Bb", "C")),
@@ -61,7 +61,7 @@ def test_only_hats_and_percussion_take_the_songs_swing_and_no_more_than_the_styl
 
 def test_the_song_decides_where_it_can():
     for style in STYLES:
-        dark, bright = D.choose(style, card(bright_hz=900.0)), D.choose(style, card(bright_hz=5000.0))
+        dark, bright = D.choose(style, card(top=0.5)), D.choose(style, card(top=4.0))
         assert dark["kit"] == D.kits(style)[1]["name"], style                    # a dull song takes the crisp kit
         assert bright["kit"] == D.kits(style)[2]["name"], style                  # a bright one the warm one
         assert D.choose(style, card(density=4.0))["busy"] < D.choose(style, card(density=0.8))["busy"]
@@ -73,7 +73,7 @@ def test_the_card_is_read_from_the_material():
                                beat_line={"swing": {"e": 10.0, "and": -30.0, "a": 30.0}})
     got = D.card(material)
     assert (got.bpm, got.bars, got.key, got.cents, got.chords) == (124.0, 12, "G minor", 1, ("Gm", "Cm"))
-    assert got.swing_ms == pytest.approx(20.0) and got.bright_hz is None and got.density is None   # no audio to read here
+    assert got.swing_ms == pytest.approx(20.0) and got.top is None and got.density is None   # no audio to read here
 
 
 def test_another_seed_can_change_every_part_of_a_set():
@@ -81,3 +81,14 @@ def test_another_seed_can_change_every_part_of_a_set():
     for part in ("kit", "groove_seed", "fill_seed", "different"):
         assert len({s[part] for s in seen}) >= 3, part
     assert len({s["sounds"]["perc"] for s in seen}) >= 3
+
+
+def test_the_top_of_a_mix_is_the_share_of_its_energy_over_4_khz():
+    import numpy as np
+
+    t = np.arange(44100 * 8) / 44100
+    low, high = np.sin(2 * np.pi * 200 * t), 0.2 * np.sin(2 * np.pi * 8000 * t)
+    stereo = lambda x: np.stack((x, x), axis=1)
+    material = SimpleNamespace(bpm=120.0, bars=4, key="G minor", cents=0, chords=[], rate=44100, parts=["music", "drums"],
+                               take=lambda part, a, b, bpm: stereo(low if part == "music" else high))
+    assert D.card(material).top == pytest.approx(100 * 0.04 / 1.04, abs=0.3)
