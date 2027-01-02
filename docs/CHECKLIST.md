@@ -772,12 +772,12 @@ Includes track analysis.
 - [~] DJAI-706 Melody of song 21 at 70-80 %: chords, bass and hook treatment corrected in the full-length trial; owner's verdict open.
 - [~] DJAI-707 Full-length remix to judge: first one sent (song 21, 4:02); the producer itself must deliver one every time.
 - [~] DJAI-708 MIDI for the producer: no licensed source of ready song MIDI found; reader from the recording to be tested, free pattern MIDI being collected.
-- [~] DJAI-709 Example set 4: tempo, form, tone measured; parts being split.
-- [~] DJAI-710 Example set 5 (Afro house): tempo, form, tone measured; parts being split.
-- [ ] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: as tools with checks.
-- [ ] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose.
-- [ ] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner.
-- [~] DJAI-714 Example set 6: tempo and levels measured; form, tone and parts open.
+- [x] DJAI-709 Example set 4: tempo, form, tone and parts measured; its figures stand in the producer's standards.
+- [x] DJAI-710 Example set 5 (Afro house): tempo, form, tone and parts measured; its figures stand in the producer's standards.
+- [~] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: tools and checks built and measured (parts one to three on `main`, four and five on the way); not heard by anyone yet.
+- [~] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose: built, read on 18 drops of seven released remixes and on loud passages of 243 released recordings (mostly pop).
+- [~] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner: parts one to three on `main`, part four being mended, part five being joined.
+- [x] DJAI-714 Example set 6 (future rave): tempo, levels, form, tone and parts measured; the style is built from it.
 - [~] DJAI-715 Nothing to download by hand for the owner: request withdrawn; oud, zurna, riq from sources we can fetch ourselves, or named as missing.
 - [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
 - [ ] DJAI-717 Privacy of the public repository: parked by the owner, everything stays as it is until the owner brings it up.
