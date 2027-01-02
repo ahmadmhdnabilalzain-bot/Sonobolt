@@ -23,10 +23,15 @@ import json
 import math
 import re
 import sys
+import time
 from pathlib import Path
 
-from . import agent, bass_line, buildups_fit, chord_body, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
+import numpy as np
 
+from . import agent, bass_line, buildups_fit, chord_body, drum_sets, engineer, forms, hook_part, kick_choice, lead_level, pattern_tools, render, rhythm_choice, score as scores, short_score, sound_registry, style_rules, styles, tone_sets
+
+BOUND_S = 600.0                   # a draft that has used this long starts no more of what renders
+LATE = "the draft had used 10 minutes: this is left to the style and the engineer's pass"
 PHRASED = "bass.log"              # a style whose bass is a log drum plays its own phrases, not the song's bass line
 LOWEST = 28                       # E1: the lowest note of a phrased bass
 SUNG_ENERGY = 0.4                 # the quietest phrase a section with a bass takes (our judgement)
@@ -47,6 +52,10 @@ class _Said:
     def __init__(self):
         self.choices, self.not_known, self.tracks = [], [], []
         self.bass = False               # the song's bass as the style rules read it: not yet read
+        self.until = time.monotonic() + BOUND_S
+
+    def late(self) -> bool:
+        return time.monotonic() >= self.until
 
     def add(self, track: dict) -> str:
         name, k = track["name"], 2
@@ -404,6 +413,9 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
     builds = [s for s in plan["sections"] if s["kind"] == "build"]
     if not builds:
         return
+    if said.late():
+        said.gap("builds", "buildups_fit", LATE)
+        return
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
     bars = first["to"] - first["from"]
@@ -598,44 +610,106 @@ def _balance_levels(said: _Said, wrong: list) -> None:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
 
 
+AUDITION_BARS = 2
+
+
 def _first_mix(said: _Said, material, score: dict) -> None:
-    """The draft is rendered once; the level tool's answer for every drop is written into it, so that whoever mixes next
-    starts with each lead over its drums, and then the chord part where a drop has a hole in the middle (``chord_body``).
-    Nothing is rendered again to check the limiter: the engineer's pass does that, on the tracks this render leaves in the
-    cache."""
+    """Each drop is played by itself, as a score of its own (``short_score``), and read: the level tool's answer is written
+    into the draft, so that whoever mixes next starts with each lead over its drums, and then the chord part where a drop has
+    a hole in the middle (``chord_body``). The whole remix is never rendered here: the engineer's pass does that."""
+    wish = score.get("bass_line")
+    if wish:                                # written, not levelled: levelling it here would read the whole remix
+        score_to_write = {**score, "bass_line": {**(wish if isinstance(wish, dict) else {}), "level": False}}
+    else:
+        score_to_write = score
     try:
-        full = agent.written_out(score, material)
-        made = render.render(full, material)
-        answers = lead_level.for_render(full, made, material)
-    except Exception as exc:  # noqa: BLE001 - no render, no levels from it
+        full = agent.written_out(score_to_write, material)
+    except Exception as exc:  # noqa: BLE001 - what cannot be written out cannot be read
         said.gap("first mix", "lead_level", exc)
+        return
+    kept: dict = {}                                                            # the auditions of this run
+    for drop in [s for s in full["sections"] if s["kind"] == "drop"]:
+        if said.late():
+            said.gap("first mix", "lead_level", f"from bar {drop['from']:g} on: {LATE}")
+            return
+        _drop_mix(said, material, score, full, drop, kept)
+
+
+def _drop_mix(said: _Said, material, score: dict, full: dict, drop: dict, kept: dict) -> None:
+    a = drop["from"]
+    try:
+        short = short_score.window(full, a, drop["to"])
+        if score.get("bass_line"):
+            short = bass_line.levelled(short, material)[0]                     # its level, read on this drop
+        made = render.render(short, material)
+        answers = lead_level.for_render(short, made, material)
+    except Exception as exc:  # noqa: BLE001 - no render, no levels from it
+        said.gap(f"first mix at bar {a:g}", "lead_level", exc)
         return
     names = {t["name"] for t in said.tracks}
     for answer in answers:
+        there = _there(answer, a)
         if not answer["moves"]:
             if answer.get("fault"):
-                said.gap(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+                said.gap(f"lead at bar {there['from']:g}", "lead_level", answer["say"])
             continue
         moves = []
-        for move in answer["moves"]:
+        for move, moved in zip(answer["moves"], there["moves"]):
             name = move["add"]["name"] if "add" in move else move["track"]
             if "add" in move or name in names:
-                moves.append(move)
+                moves.append((move, moved))
                 names.add(name)
             else:
                 said.gap("first mix", "lead_level", f"{name!r} is written only when the studio plays: its move is not in the draft")
-        _written_in(said, score, lead_level.apply(score, {**answer, "moves": moves}))
-        full = lead_level.apply(full, {**answer, "moves": moves})
-        said.chose(f"lead at bar {answer['from']:g}", "lead_level", answer["say"])
+        _written_in(said, score, lead_level.apply(score, {**there, "moves": [m for _, m in moves]}))
+        short = lead_level.apply(short, {**answer, "moves": [m for m, _ in moves]})
+        said.chose(f"lead at bar {there['from']:g}", "lead_level", answer["say"])
     try:
-        bodies = chord_body.for_render(full, made, material)
+        bodies = chord_body.for_render(short, made, material, play=_audition(said, short, material, kept))
     except Exception as exc:  # noqa: BLE001 - the lead's levels stand without it
         said.gap("chord part of the drops", "chord_body", exc)
         return
     for answer in bodies:
         if answer.get("add") or (answer.get("move") and answer["move"]["track"] in {t["name"] for t in said.tracks}):
-            _written_in(said, score, chord_body.apply(score, answer))
-            said.chose(f"chord part at bar {answer['from']:g}", "chord_body", answer["say"])
+            there = _there(answer, a)
+            _written_in(said, score, chord_body.apply(score, there))
+            said.chose(f"chord part at bar {there['from']:g}", "chord_body", answer["say"])
+
+
+def _there(answer: dict, a: float) -> dict:
+    """An answer given on a short score that starts at remix bar ``a``, in the bars of the whole remix."""
+    def moved(track: dict) -> dict:
+        points = {k: [[p[0] + a - 1, *p[1:]] for p in m] for k, m in (track.get("moves") or {}).items()}
+        return {**track, "play": short_score.back(track["play"], a), **({"moves": points} if points else {})}
+
+    out = {**answer, "from": answer["from"] + a - 1, "to": answer["to"] + a - 1}
+    if "moves" in answer:
+        out["moves"] = [{**m, "add": moved(m["add"])} if "add" in m else m for m in answer["moves"]]
+    if answer.get("add"):
+        out["add"] = moved(answer["add"])
+    return out
+
+
+def _audition(said: _Said, short: dict, material, kept: dict):
+    """``chord_body``'s way to hear a part: the part alone (with the kick that ducks it and the voice it gives way to) over
+    the drop's first ``AUDITION_BARS`` bars, laid over the whole drop. The same part (sound, notes, strip) is played once a
+    run."""
+    def play(track: dict, companions: list):
+        a, b = track["play"][0]["from"], track["play"][0]["to"]
+        heard = min(b - a, AUDITION_BARS)
+        alone = {k: v for k, v in short.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [*companions, track]}
+        two = short_score.window(alone, a, a + heard)
+        part = next(t for t in two["tracks"] if t["name"] == track["name"])
+        key = json.dumps({k: v for k, v in part.items() if k != "name"}, sort_keys=True, default=str)
+        if key not in kept:
+            if said.late():
+                raise TimeoutError(LATE)
+            got = render.render(two, material)
+            kept[key] = got.tracks[track["name"]][got.at(1):got.at(1 + heard)]
+        x = kept[key]
+        return np.resize(x, (int(round(len(x) * (b - a) / heard)), *x.shape[1:]))
+
+    return play
 
 
 def _written_in(said: _Said, score: dict, new: dict) -> None:
