@@ -178,15 +178,16 @@ def _under_him(sent: np.ndarray, frames: int, rate: int) -> np.ndarray:
     return gain(per_frame(-SUNG_DUCK_DB * follow(busy, 10, 180, rate), frames)).astype(np.float32)
 
 
-def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
+def returns(sends: dict, clock: Clock, total: int, kept: dict | None = None) -> np.ndarray:
     """``sends``: {(kind, spans of silence): (total, 2) of what is sent}, taken out as they are played. What was sent before a
     silence is rung out apart from what is sent after it, and cut where the silence begins. A key with a third part holds the
-    singer's sends: their reverb gives way to him (the echo does so by itself)."""
+    singer's sends: their reverb gives way to him (the echo does so by itself). (kind, spans, "sung" or "", width): the return's
+    side against its middle. ``kept``: gets each kind's return over the whole remix, the singer's apart."""
     out = np.zeros((total, 2), np.float32)
     edge = int(EDGE_S * clock.rate)
 
     def one(job: tuple):
-        kind, spans, buf, sung, c0, c1 = job
+        kind, spans, buf, sung, width, c0, c1 = job
         on = np.flatnonzero(np.maximum(np.abs(buf[c0:c1, 0]), np.abs(buf[c0:c1, 1])) > 1e-6)
         if not len(on):
             return None
@@ -196,6 +197,9 @@ def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
         y = run(kind, devices.returns(kind, clock.bpm), sent, tail)[:c1 - first]
         if sung and kind != "echo":
             y *= _under_him(sent, len(y), clock.rate)[:, None]
+        if width != 1.0:
+            mid, side = 0.5 * (y[:, 0] + y[:, 1]), 0.5 * (y[:, 0] - y[:, 1]) * np.float32(width)
+            y = np.stack((mid + side, mid - side), axis=1)
         if first + len(y) >= c1 and len(y) > edge:
             y[-edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
         for a, b in spans:
@@ -206,9 +210,12 @@ def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
         (kind, spans), buf = key[:2], sends.pop(key)
         cuts = [0, *(a for a, _ in spans if 0 < a < total), total]
         for c0, c1 in zip(cuts, cuts[1:]):
-            if got := one((kind, spans, buf, len(key) > 2, c0, c1)):
+            sung, width = key[2:3] == ("sung",), key[3] if len(key) > 3 else 1.0
+            if got := one((kind, spans, buf, sung, width, c0, c1)):
                 first, y = got
                 out[first:first + len(y)] += y
+                if kept is not None:
+                    kept.setdefault(f"{kind} (singer)" if sung else kind, np.zeros_like(out))[first:first + len(y)] += y
     return out
 
 

@@ -937,3 +937,49 @@ def test_a_written_send_of_the_styles_own_is_the_same_sound_not_twice_as_much(qu
         return render(s, SONG, cache=cache).mix
 
     assert np.array_equal(played(), played(sends=dict(styles.style("club").sends["voice"])))
+
+
+# ---------------------------------------------------------------- the returns and buses by themselves, and a send's width
+def sent(width=None, **voice):
+    s = score()
+    track(s, "pad")["sends"] = {"hall": -6, "echo": -12}
+    track(s, "voice")["sends"] = {"hall": -6}
+    if width is not None:
+        track(s, "pad")["send_width"] = width
+    track(s, "voice").update(voice)
+    return s
+
+
+def test_returns_and_buses_are_given_only_when_asked_and_add_up_to_what_goes_into_the_master(quick, cache):
+    plain = render(sent(), SONG, cache=cache)
+    asked = render(sent(), SONG, cache=cache, parts=True)
+    assert plain.returns is None and plain.buses is None
+    assert np.array_equal(plain.mix, asked.mix)
+    assert set(asked.returns) == {"hall", "echo", "hall (singer)"}
+    assert set(asked.buses) == {"desk drums", "bass", "desk music", "desk voice"} or set(asked.buses) >= {"desk drums", "desk voice"}
+    total = sum(asked.returns.values()) + sum(asked.buses.values())
+    assert np.abs(total - asked.into).max() < 1e-5
+    part = render(sent(), SONG, bars=(7, 9), cache=cache, parts=True)
+    assert part.returns["hall"].shape == part.mix.shape
+    assert np.array_equal(part.returns["hall"], asked.returns["hall"][asked.at(7):asked.at(9)])
+
+
+def test_a_sends_width_narrows_what_comes_back_and_one_is_as_made(quick, cache):
+    usual = render(sent(), SONG, cache=cache, parts=True)
+    assert np.array_equal(render(sent({"hall": 1}), SONG, cache=cache).mix, usual.mix)
+    mono = render(sent({"hall": 0}), SONG, cache=cache, parts=True)
+    half = render(sent({"hall": 0.5}), SONG, cache=cache, parts=True)
+    side = lambda x: rms(x[:, 0] - x[:, 1])
+    mid = lambda x: x[:, 0] + x[:, 1]
+    assert side(usual.returns["hall"]) > 1e-4
+    assert side(mono.returns["hall"]) < 1e-7
+    assert side(half.returns["hall"]) == pytest.approx(0.5 * side(usual.returns["hall"]), rel=0.01)
+    assert np.allclose(mid(mono.returns["hall"]), mid(usual.returns["hall"]), atol=1e-5)
+    assert np.array_equal(mono.returns["echo"], usual.returns["echo"])
+    assert np.array_equal(mono.returns["hall (singer)"], usual.returns["hall (singer)"])
+
+
+def test_a_sends_width_the_renderer_cannot_honour_is_refused(cache):
+    for bad in ({"plate": 0.5}, {"hall": 2}, {"hall": "narrow"}):
+        with pytest.raises(RenderError, match="send_width"):
+            render(sent(bad), SONG, cache=cache)
