@@ -25,7 +25,7 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import buildups, checks_steps, drum_kits, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
+from . import buildups, checks_steps, devices_room, drum_kits, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
 from .score import midi, singer_key
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
@@ -42,9 +42,10 @@ SINGER_MOST, LEAD_OVER_HZ = 2, standards.LEAD_OVER_HZ   # semitones a take may m
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
-# The bass beside the kick, both tracks in 36 to 141 Hz: the released remix of one store song, split, holds it 6.8 dB under its drums in the
-# drop and 4.3 under the singer; 10 leaves 3 dB of room. A remix of ours with kick 93 % and bass 6 % of the lows reads 12.
+# The bass beside the kick, both tracks in 36 to 141 Hz: a remark over this (one split released remix holds its bass 6.8 dB under its drums in the
+# drop and 4.3 under the singer). The fault is the empty place before the kick (``gate.ROOM_DB``); this names its cause.
 BESIDE_HZ, BESIDE_DB = (36.0, 141.0), 10.0
+BASS_GAP_MS = 60.0                              # a bass silent longer than this before the kick is named as short (about an eighth of a beat)
 
 @dataclass(frozen=True)
 class Line:
@@ -740,6 +741,42 @@ def _beside_kick(r: _Remix, kick: _Audio, bass: _Audio, s: dict) -> float | None
     return _db(float(k[both].sum())) - _db(float(low[both].sum())) if both.any() else None
 
 
+def _stops_before(r: _Remix, bass: _Audio, drops: list[dict], kicks: list[float]) -> float:
+    """Milliseconds the bass has been silent when a kick of a drop strikes, the middle one: since its level (under 141 Hz, 5 ms) was
+    last within 12 dB of its own in the drops."""
+    y = sosfiltfilt(butter(4, BESIDE_HZ[1], "lowpass", fs=r.rate, output="sos"), bass.mono)
+    level = uniform_filter1d(np.square(y), max(r.rate // 200, 1))
+    usual = float(np.mean([np.mean(np.square(y[r.frame(s["from"]):r.frame(s["to"])])) for s in drops]))
+    reach, near, gaps = int(r.beat_s * r.rate), int(0.02 * r.rate), []          # the last 20 ms hold the filter's smear of the next note
+    for t in kicks:
+        at = int(t * r.rate)
+        if reach <= at <= len(level) and any(r.seconds(s["from"]) < t < r.seconds(s["to"]) for s in drops):
+            sounding = np.flatnonzero(level[at - reach:at - near] > usual * 10 ** -1.2)
+            gaps.append((reach - 1 - sounding[-1] if len(sounding) else reach) / r.rate * 1000)
+    return float(np.median(gaps)) if gaps else 0.0
+
+
+def _room(r: _Remix, bass: _Audio | None, kick: _Audio | None, drops: list[dict], kicks: list[float]) -> tuple[float | None, list[str]]:
+    """The room before the kicks of the drops as the gate reads it (``devices_room``) and, where it is too empty, what empties it."""
+    try:
+        got = devices_room.before_kicks(r.mix.stereo, [(r.frame(s["from"]), r.frame(s["to"])) for s in drops],
+                                        (np.array(kicks) * r.rate).astype(int), r.rate)
+    except ValueError:
+        return None, []
+    under = got["under_120"]
+    if under >= -gate.ROOM_DB - 0.05:
+        return under, []
+    if bass is None or not any(np.any(bass.mono[r.frame(s["from"]):r.frame(s["to"])]) for s in drops):
+        return under, ["there is no bass in the drop"]
+    why = []
+    quiet = [d for s in drops if kick is not None and (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.05]
+    if quiet:
+        why.append(f"the bass is there but {max(quiet):.0f} dB under the kick: raise it")
+    if (stops := _stops_before(r, bass, drops, kicks)) > BASS_GAP_MS:
+        why.append(f"its notes stop {stops:.0f} ms before the kick: lengthen them")
+    return under, why or ["neither the level of the bass nor the length of its notes explains it"]
+
+
 def _low_runs(r: _Remix) -> Line:
     bass = r.group("bass", lambda t: r.role(t) == "bass" or t.get("part") == "bass")
     kicks = _kick_times(r)
@@ -771,12 +808,17 @@ def _low_runs(r: _Remix) -> Line:
         text += f". The bass line sounds an octave too high: the lowest partial of its notes lies at {high:.0f} Hz in the middle, and above {BASS_TOP_HZ:.0f} Hz nothing is felt"
     kick = r.group("kick", lambda t: "sound" in t and r.role(t) == "kick")
     held = [s for s, _, _ in rows if "no bass" not in str(s.get("why") or "").lower()]          # the form may leave a section without one
+    drops = [s for s in held if s["kind"] == "drop"]
+    under, why = _room(r, bass, kick, drops, kicks) if drops else (None, [])
+    if why:
+        text += f". In the drops the 100 ms before a kick lie {-under:.1f} dB under their own level below 120 Hz, at most {gate.ROOM_DB:g} (released remixes): {'; '.join(why)}"
+    elif under is not None:
+        text += f". In the drops the 100 ms before a kick lie {max(-under, 0):.1f} dB under their own level below 120 Hz, at most {gate.ROOM_DB:g}"
     quiet = [] if kick is None or bass is None else [(s, d) for s in held if (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.05]
-    if quiet:
-        text += (". The bass is there but too quiet beside the kick: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.1f} dB under it" for s, d in quiet[:6])
-                 + f"; at most {BESIDE_DB:g} in 36 to 141 Hz")
-    state = FAULT if high > BASS_TOP_HZ or quiet or any(under < floor - 1 for _, under, floor in thin) else UNSURE if thin else OK
-    worst = thin[0][0] if thin else quiet[0][0] if quiet else None
+    if quiet and not why:                              # on its own a remark: the place before the kick is what is judged
+        text += (". Worth a look, the bass is there but quiet: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.1f} dB under the kick" for s, d in quiet[:6]))
+    state = FAULT if high > BASS_TOP_HZ or why or any(under_ < floor - 1 for _, under_, floor in thin) else UNSURE if thin or quiet else OK
+    worst = thin[0][0] if thin else drops[0] if why else quiet[0][0] if quiet else None
     return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most "
                 f"{-SUB_DB:.0f} dB under with a beat, {-SUNG_SUB_DB:.0f} where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare "
                 "mix-in or mix-out, are left out. This judges the remix for a dance floor; "
