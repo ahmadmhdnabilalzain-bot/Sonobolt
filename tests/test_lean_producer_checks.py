@@ -2380,3 +2380,15 @@ def test_a_signal_lets_its_spectrum_go_and_the_energy_lines_their_copies():
     assert not {"beat", "beat_original", "original"} & set(remix.__dict__) and "beat" not in remix._groups
     got = checks.check(render(score), score, MATERIAL, only=("energy_hits", "energy_sections", "energy_curve", "tone"))
     assert all(x.state != "fault" or "stopped" not in x.text for x in got), got
+
+
+def test_a_lead_take_where_the_instruments_stand_alone_is_the_hook():
+    material = SimpleNamespace(**{**vars(MATERIAL), "hook_places": lambda use: [(13.0, 17.0, "music")]})
+    score = _score()
+    _named(score, "voice")["play"] = [{"take": [5, 9], "at": 9}]                   # no sung hook anywhere
+    _named(score, "hook")["play"] = []
+    score["tracks"].append({"name": "riff", "part": "music", "role": "lead", "play": [{"take": [13, 17], "at": 9}, {"take": [13, 17], "at": 33}]})
+    got = lines(score, ("hook",), material=material)["hook"]
+    assert got.state == "ok" and got.bar == 9, got
+    score["tracks"][-1]["role"] = "song"                                           # under the singer it stays what it was
+    assert lines(score, ("hook",), material=material)["hook"].state != "ok"

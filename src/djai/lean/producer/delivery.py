@@ -719,8 +719,9 @@ def _read(tune) -> list[tuple[float, float]]:
 
 def _places(material) -> dict:
     """Where the song's hook is, in song bars: ``material.hook_places``, the one list everything reads (the lead, 2 January).
-    ``"chop"`` for the singer, ``"instrument"`` for what an instrument plays."""
-    return {use: [(float(a), float(b)) for a, b in material.hook_places(use)] for use in ("chop", "instrument")}
+    ``"chop"`` for the singer, ``"instrument"`` for what an instrument plays, ``"record"`` for where a recording of the
+    song's instruments can lead."""
+    return {use: [(float(a), float(b)) for a, b, *_ in material.hook_places(use)] for use in ("chop", "instrument", "record")}
 
 
 def _on_hook(a: float, b: float, places: list) -> bool:
@@ -769,7 +770,7 @@ def _hook_plays(track: dict, score: dict, material, places: dict, move: float) -
         return "instrument", [], "figure"
     for play in track.get("play") or []:
         if "sound" not in track:
-            if track.get("part") in ("melody", "music") and "take" in play and _on_hook(*map(float, play["take"]), played):
+            if track.get("part") in ("melody", "music") and "take" in play and _on_hook(*map(float, play["take"]), played + places["record"]):
                 found.append((*_span(play), float(play["take"][0]), float(play.get("stretch", 1)), float(play.get("pitch", 0))))
                 which.add("figure")
             continue
@@ -777,7 +778,7 @@ def _hook_plays(track: dict, score: dict, material, places: dict, move: float) -
         of = None
         if "under" in play and "song" in play:
             a, b = map(float, play["song"])
-            if play["under"] in (*VOICE_PARTS, "melody", "music") and _on_hook(a, b, either):
+            if play["under"] in (*VOICE_PARTS, "melody", "music") and _on_hook(a, b, either + ([] if play["under"] in VOICE_PARTS else places["record"])):
                 of = "sung" if play["under"] in VOICE_PARTS else "figure"
         else:                                          # a tune read from the song: the hook where its own bars are
             tune = (tunes.get(play["tune"]) if play.get("tune") in ("riff", "hook", "sung") else
@@ -840,7 +841,12 @@ def hook_spans(material, best: dict) -> list[tuple[float, float]]:
     source = best["tracks"][0][1][0][2]                       # the song bar of the first piece; none for new notes
     if source is None:
         source = float(tune.from_)
-    a, b = next(((a, b) for a, b in listed if a - 1e-6 <= source < b - 1e-6), listed[0])
+    recorded = places["record"] if best["of"] == "figure" else []
+    here = [(a, b) for a, b in listed + recorded if a - 1e-6 <= source < b - 1e-6]
+    a, b = here[0] if here else (listed or recorded)[0]
+    if here and here[0] not in listed and b - a > MELODY_BARS:      # a long passage: eight bars of it, from the take
+        a = max(a, min(source, b - MELODY_BARS))
+        b = a + MELODY_BARS
     return [(a, a + max(b - a, SHOWN_BARS))]
 
 
@@ -1082,7 +1088,9 @@ def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Stud
         along, spans = [], hook_spans(material, best)
         stretch = whole.stretch(m_first, m_last).tracks
         heard_after = np.sum([_mono(stretch[track["name"]]) for track, _ in best["tracks"]], axis=0, dtype=np.float32)
-        heard_before = _joined([_before(material, "voice" if best["of"] == "sung" else "melody", a, b) for a, b in spans], rate)
+        taken = best["tracks"][0][0].get("part")
+        of_song = "voice" if best["of"] == "sung" else taken if taken in ("melody", "music") else "melody"
+        heard_before = _joined([_before(material, of_song, a, b) for a, b in spans], rate)
     # the singer over the new beat: a verse line and the chorus where the remix has both
     pieces, singer_words = singer_pieces(score, material, studio)
     sung_over, lags = [], []
