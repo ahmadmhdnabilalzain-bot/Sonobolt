@@ -62,7 +62,8 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
     rows, hook_takes = {}, []
     for s in plan["sections"]:
         for t in s["takes"]:
-            clip = {k: v for k, v in t.items() if k != "part"}
+            clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
+            cut = t.get("highpass")
             if t["part"] == "voice":
                 key = ("voice chops" if s["kind"] == "drop" else "voice", t["part"], "voice")
             elif "lead" in s["plays"]:
@@ -70,17 +71,23 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
                 hook_takes.append(clip)
             else:
                 key = ("song under him" if t["part"] in ("melody", "music") else t["part"], t["part"], "song")
+            if cut:                                             # the form cleans this take: a track of its own
+                key = (f"{key[0]} above {cut:g} Hz", key[1], key[2], cut)
             rows.setdefault(key, []).append(clip)
     names = []
-    for (name, part, role), plays in rows.items():
+    for (name, part, role, *cut), plays in rows.items():
         track = {"name": name, "part": part, "role": role, "play": plays}
-        if name == "hook":
+        if role == "lead":                                  # the recording stays light; a higher cut of the form's holds
             track["strip"] = [dict(d) for d in style_rules.LIGHT_STRIP]
+            if cut:
+                track["strip"][0]["highpass"] = max(cut[0], track["strip"][0]["highpass"])
+        elif cut:
+            track["strip"] = [{"kind": "eq", "highpass": cut[0]}]
         names.append(said.add(track))
     said.chose("takes", "form", f"{sum(len(v) for v in rows.values())} takes of the song", names)
     if hook_takes:
         said.chose("recorded hook's chain", "style_rules", "its light strip", ["hook"])
-    return hook_takes, [p for (name, _, role), plays in rows.items() if role == "voice" for p in plays]
+    return hook_takes, [p for (_, _, role, *_cut), plays in rows.items() if role == "voice" for p in plays]
 
 
 def _under(plan: dict):

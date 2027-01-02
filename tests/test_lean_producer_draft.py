@@ -180,3 +180,22 @@ def test_a_kick_chooser_that_refuses_the_bass_line_is_asked_without_it(monkeypat
     got = draft.draft(song(), "club", FORM, kick=refuses_lines, offers=proposer([]))
     assert track(got["score"], "kick")["values"] == {"tune": 58.27}
     assert [x["why"] for x in got["not_known"] if x["what"] == "kick against the bass line"] == ["bar 52 does not lie in bars 1 to 25"]
+
+
+def test_a_take_the_form_high_passes_goes_on_a_track_of_its_own_with_that_strip(monkeypatch):
+    from djai.lean.producer import forms
+
+    real = forms.plan
+
+    def filtered(*a, **k):
+        plan = real(*a, **k)
+        verse = next(s for s in plan["sections"] if any(t["part"] == "voice" for t in s["takes"]))
+        next(t for t in verse["takes"] if t["part"] != "voice")["highpass"] = 180
+        return plan
+
+    monkeypatch.setattr(draft.forms, "plan", filtered)
+    score = drafted()["score"]
+    mine = [t for t in score["tracks"] if t.get("strip") == [{"kind": "eq", "highpass": 180}]]
+    assert len(mine) == 1 and mine[0]["part"] != "voice" and len(mine[0]["play"]) == 1
+    assert not any("highpass" in p for t in score["tracks"] for p in t["play"])
+    assert playable(score, song()) == []
