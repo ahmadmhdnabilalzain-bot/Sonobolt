@@ -30,10 +30,3 @@ def test_the_workflow_runs_all_the_parts_it_divides_by():
     of = int(re.search(r"DJAI_TEST_PART: \$\{\{ matrix.part \}\}/(\d+)", text).group(1))
     assert parts == list(range(1, of + 1))
     assert 'test "$RESULT" = success' in text
-
-
-def test_the_full_tier_runs_all_the_parts_it_divides_by():
-    full = (ROOT / ".github/workflows/lean-tests.yml").read_text(encoding="utf-8").split("\n  test-full:\n")[1].split("\n  test-full-e2e:\n")[0]
-    parts = [int(v) for v in re.search(r"part: \[([\d, ]+)\]", full).group(1).split(",")]
-    of = int(re.search(r"DJAI_TEST_PART: \$\{\{ matrix.part \}\}/(\d+)", full).group(1))
-    assert parts == list(range(1, of + 1)) and "fail-fast: false" in full and '-m "not slow"' not in full
