@@ -443,7 +443,7 @@ def test_the_low_end_of_a_section_without_a_kick_is_read_whole():
     assert got == pytest.approx(-7.0, abs=0.5)                                                   # 0.125 of 0.625
 
 
-@pytest.mark.parametrize("clap, wanted", ((False, -12.0), (True, -9.5)))
+@pytest.mark.parametrize("clap, wanted", ((False, -9.5), (True, -9.5)))
 def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(clap, wanted):
     song, score = drop_score()
     score["sections"] = [{"name": "b", "kind": "verse", "from": 1, "to": 5, "energy": 0.5},
@@ -457,7 +457,7 @@ def test_a_section_without_a_kick_is_read_whole_and_aimed_by_what_sounds_there(c
     played = Played(stereo(low + other))
     played.tracks = {"bass line": stereo(low), "bass line top": stereo(0 * low), "pad": stereo(other)}
     out, said = level_of(score, song, played)
-    # as much other sound as bass: -15 for the singer alone wants more than the 12 dB it may turn; -10 wants 9.5
+    # as much other sound as bass: -10, with the singer alone as with a beat, wants 9.5 dB off
     assert levels(out)[1] == pytest.approx(wanted, abs=0.4) and any(("without a kick" if clap else "singer alone") in x for x in said)
 
 
@@ -738,3 +738,65 @@ def test_the_measuring_render_masters_in_two_rounds_and_puts_the_number_back(mon
     with pytest.raises(RuntimeError):
         bass_line._render({}, None)
     assert seen == [2] and render_loud.ROUNDS == was > 2
+
+
+# ---- every 16 beats --------------------------------------------------------------------------------------------------
+
+def long_made(weak: tuple = (13, 17), by: float = 0.2):
+    """24 bars at 120 BPM: a kick on every beat and a held low note, ``by`` as loud in the remix bars ``weak``."""
+    t = np.arange(24 * 2 * RATE) / RATE
+    into = t % 0.5
+    kick = 0.5 * np.sin(2 * np.pi * 60 * into) * np.exp(-into / 0.05)
+    g = np.where((t >= (weak[0] - 1) * 2) & (t < (weak[1] - 1) * 2), by, 1.0)
+    bass = 0.12 * g * np.sin(2 * np.pi * 41 * t) * np.clip((into - 0.12) / 0.05, 0, 1)
+    stereo = lambda x: np.stack([x, x], 1).astype(np.float32)
+    played = Played(stereo(kick + bass + 0.1 * np.sin(2 * np.pi * 1000 * t)))
+    played.tracks = {"kick": stereo(kick), "bass line": stereo(bass), "bass line top": stereo(0 * bass)}
+    return played
+
+
+def long_score():
+    song, _ = minor_song(0)
+    score = remix(song, bars=24, kind="drop", energy=1.0, bass_line=True)
+    score["tracks"] = [{"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 25}]}]
+    score["sections"] = [{"name": "a", "kind": "drop", "from": 1, "to": 25, "energy": 1.0}]
+    score["bars"] = 24
+    return song, score
+
+
+def per_bar(score, bars=24):
+    points, out = levels(score), []
+    for bar in range(1, bars + 1):
+        out.append(points[max(b for b in points if b <= bar)])
+    return out
+
+
+def test_sixteen_beats_thinner_than_the_rest_of_their_section_are_raised_on_their_own():
+    from djai.lean.producer import gate
+
+    song, score = long_score()
+    played = long_made()
+    out, said = level_of(score, song, played)
+    db = per_bar(out)
+    assert max(db[:12]) == min(db[:12]) == db[16] and min(db[12:16]) > db[0] + 3
+    x = played.mix + np.concatenate([np.full(2 * RATE, 10 ** (v / 20) - 1, np.float32) for v in db])[:, None] * played.tracks["bass line"]
+    heard = gate.Song(x, bpm=BPM, scored=True)
+    assert min(heard.between(a, a + 4) for a, _ in bass_line.heard_blocks(heard)) >= -10.0
+    assert any("bars 13 to 16" in s for s in said)
+
+
+def test_the_gate_asks_the_tool_which_sixteen_beats_are_heard(monkeypatch):
+    from djai.lean.producer import gate
+
+    heard = gate.Song(long_made().mix, bpm=BPM, scored=True)
+    assert bass_line.heard_blocks(heard) == [(8, True), (12, True)]
+    assert gate.running_bass(heard).value.endswith("of 2 blocks thin")
+    monkeypatch.setattr(bass_line, "heard_blocks", lambda song: [])
+    assert gate.running_bass(heard).verdict == gate.MISSING
+
+
+def test_a_stretch_the_bass_does_not_play_in_is_left_at_its_sections_level():
+    song, score = long_score()
+    out, _ = level_of(score, song, long_made(by=0.0))
+    db = per_bar(out)
+    assert max(db) == min(db)
