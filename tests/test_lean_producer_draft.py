@@ -882,6 +882,21 @@ def test_a_build_shorter_than_its_section_and_a_missing_one_are_named():
     assert "8 bars in a section of 12" in why["build at bar 41"] and "no build written" in why["build at bar 69"]
 
 
+def test_a_build_nothing_is_offered_for_carries_the_kick_and_clap_to_its_last_bar():
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        raise ValueError("no build passes on this song")
+
+    said, score = draft._Said(), {"style": "club", "bpm": 125.0, "fx": [], "chops": {}}
+    kick = said.add({"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 25, "to": 41}]})
+    said.add({"name": "groove hats", "sound": "hat.soft", "play": [{"pattern": "..x...x...x...x.", "from": 25, "to": 41}]})
+    draft._builds(said, song(), three_builds(), score, [], offers, 0)
+    tracks = {t["name"]: t for t in said.tracks}
+    assert [(q["from"], q["to"]) for q in tracks[kick]["play"]] == [(25, 41), (17, 24), (41, 52), (69, 80)]
+    assert [(q["from"], q["to"]) for q in tracks["groove hats"]["play"]] == [(25, 41)]
+    assert [x["why"] for x in said.not_known] == ["no build passes on this song"] + [
+        "no build written: the kick and clap carry these bars to the last"] * 3
+
+
 def test_an_offer_with_a_fault_is_written_and_the_fault_said():
     def offers(material, first, music_bar, second=0, builds=None, **more):
         return [{**built(at, long), "fault": "falls 27 dB"} for at, long, _, _ in builds], [], None
@@ -898,6 +913,23 @@ def test_only_pieces_of_a_bar_or_less_are_called_chops():
     draft._takes(said, {"sections": [drop]})
     got = {t["name"]: [p["at"] for p in t["play"]] for t in said.tracks}
     assert got == {"voice in drops": [17], "voice chops": [23, 24]}
+
+
+def test_a_chord_outside_the_key_read_once_is_taken_as_misread():
+    material = song()
+    material.chords = sorted([*material.chords, [33.5, "Dbm"]])
+    got = drafted(material=material)
+    assert "Dbm" not in [c[1] for c in got["score"]["chords"]]
+    assert [x["why"] for x in got["not_known"] if x["what"] == "chords"] == [
+        "song bar 33.5 reads Dbm, outside G minor and seldom heard: taken as misread, the chord before it is held"]
+    assert material.chords != [] and ["Dbm"] == [c[1] for c in material.chords if c[1] == "Dbm"]     # the song's own is left
+
+
+def test_a_chord_outside_the_key_that_the_song_holds_is_kept():
+    material = song()
+    material.chords = [[b, "Dbm" if 9 <= b < 41 else name] for b, name in material.chords]
+    said = draft._Said()
+    assert draft._heard_in_key(said, material).chords == material.chords and said.not_known == []
 
 
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
