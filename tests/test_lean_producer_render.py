@@ -1057,3 +1057,27 @@ def test_tracks_only_gives_the_same_tracks_and_runs_no_desk(quick, cache, monkey
     assert alone.report["seconds"] == full.report["seconds"] and alone.report["bpm"] == full.report["bpm"]
     some = render(s, SONG, bars=(7, 9), cache=cache, tracks_only=True)
     assert some.at(7) == 0 and np.array_equal(some.tracks["bass"], full.tracks["bass"][full.at(7):full.at(9)])
+
+
+def test_the_slowest_tracks_are_made_first():
+    """Only the order the builders take them in: a hat made hit by hit costs ten times a note of anything else."""
+    def job(sound=None, notes=0, takes=0):
+        return types.SimpleNamespace(sound=None if sound is None else types.SimpleNamespace(name=sound), notes=[0] * notes, takes=[0] * takes)
+
+    jobs = [job("bass.sub", notes=400), job("kit.club_openhat", notes=300), job(takes=13), job("kit.club_kick", notes=340),
+            job("kit.club_shaker", notes=600), job("perc.tek", notes=100)]
+    assert sorted(range(len(jobs)), key=lambda k: -renderer._cost(jobs[k])) == [4, 1, 2, 0, 3, 5]
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="the builders are forked only here")
+def test_a_forked_builder_keeps_its_linear_algebra_to_one_thread(monkeypatch):
+    """The builders run side by side already; threads of their own only spin, which took a tenth of a cold render."""
+    threadpoolctl = pytest.importorskip("threadpoolctl")
+
+    def told(job, material):
+        return [d["num_threads"] for d in threadpoolctl.threadpool_info() if d["user_api"] == "blas"]
+
+    monkeypatch.setattr(renderer, "build", told)
+    jobs = [types.SimpleNamespace(sound=None, notes=[], takes=[0]) for _ in range(2)]
+    for counts in renderer._build_all(jobs, None, 2):
+        assert counts and set(counts) == {1}
