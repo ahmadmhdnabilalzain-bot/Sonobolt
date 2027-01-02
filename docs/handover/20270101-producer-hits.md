@@ -194,3 +194,31 @@ cause. Measured on each kick's first 120 ms, as energy under the weight:
 - In other released remixes the splitter puts the kick's lows into the bass part, so no range can be read there (lead).
   The rule is now: a lead at least 3 dB over the drums from 500 Hz up.
 - Not measured: lead against drums on songs 99 and 100. Nobody has heard these kicks.
+
+## Mono and stray peaks (1 January 2027, house style and production on song 99)
+
+**Mono.** Every drum sound measured by third octaves, 50 Hz to 12.8 kHz, stereo against (L+R)/2. Over 1 dB were: every kit
+hat, open hat, shaker, ride and percussion (2 to 2.7 dB above 5 kHz: the second take widening the tops), some kit claps
+(1.3 to 1.7), most recorded hand percussion (up to 12 dB: spaced microphones), the Latin percussion (up to 12) and the
+made hats, rides and tambourine (1.1 to 3.6: two noises side by side).
+
+- `drum_maker.mono_safe`: in a third that cancels, the quieter channel is drawn toward the louder one until it loses no
+  more than 0.7 dB; the rest is not touched, the level as a whole is kept and no new highest sample is made. Called by the
+  kits (on what they make; their recordings go in as published), the made hats, rides, bright shaker and tambourine, the
+  recorded hits and the Latin percussion. `latin.timbale_high` takes its left channel instead: a cure brought the right
+  one's late ring 30 ms ahead of the stick. Recorded hi-hats now end a stroke when the next one starts, as the kits do
+  (ringing strokes of one open hat summed to +3.4 dBFS once the two microphones agreed).
+- One left: `shaker.soft` reads 1.0 dB at 1 kHz; curing it broke its forward and back strokes.
+- Kits: level within 0.1 dB, first 10 ms within 0.6 dB. Made and Latin: level within 0.6, first 10 ms within 0.9.
+- Recorded hits keep every file at the same peak, so their level moved by up to 1.7 dB (`hit.ride`) and the first 10 ms by
+  up to 1.8, but for `hit.frame_small` (+6.4: it now strikes on its beat), `hit.bongo_high` (-3.0) and `hit.cowbell` (-1.7).
+
+**Peaks.** No stray sample in the made claps: their noise bursts all stood 18 to 21 dB over their own first 100 ms (kit
+claps 12 to 19, snares 7 to 15), `clap.house` 19. `hit.clap_solo` did have one (6.7 dB over everything around it).
+
+- `drum_maker.tame`: tips more than 15 dB over the hit's first 100 ms are rounded, both channels alike, and the level is
+  kept. On every made, kit and recorded clap and snare. The made ones still peak at -3 dBFS (their builder's rule), so
+  they read 2.7 to 5.5 dB louder at that peak (the level table and drum map are rewritten); `hit.clap_solo`'s stray sample
+  was its whole attack.
+- Not held: `rack.clap_stack` (the racks part's) stands 16 to 19 dB over its average, its layers being held already.
+- Nobody has heard any of it.

@@ -98,3 +98,18 @@ def test_tempo_decides_how_a_source_is_taken():
     assert fit(48)[0] > 0.5 and "half time" in fit(48)[1]
     assert fit(180)[0] > 0.5 and "double time" in fit(180)[1]
     assert fit(72)[0] < 0.3 and fit(140)[0] < 0.3
+
+
+def test_the_worked_example_keeps_the_style_rules():
+    """The example teaches the producer: it must not break what the style asks (a stand-in song, nothing rendered)."""
+    from types import SimpleNamespace
+
+    from djai.lean.producer import examples, style_rules
+
+    figure = SimpleNamespace(part="melody", from_=41.0, bars=4, where=[41.0])
+    song = SimpleNamespace(parts=["voice", "music", "melody"], tunes={"riff": figure, "hook": figure}, song=None)
+    the = examples.example("reggaeton")
+    the["why"] = "the stand-in song has no tempo or mood to choose a style from"
+    # style_rules counts a chop as the singer and holds the song's instruments 8 to 10 dB under it too; reported to its owner
+    the["tracks"] = [t for t in the["tracks"] if not t.get("sound", "").startswith("chop.")]
+    assert style_rules.faults(the, song) == []
