@@ -1,6 +1,7 @@
 """The singer as the remix's whole chain puts it out, line by line against the same line in the original (DJAI-716).
 
-    python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]
+    python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]        a remix of ours, from its score
+    python -m djai.lean.producer.voice_out --finished MIX --voice VOICE ...           a finished file, split into parts
 
 The remix is played twice more as ``render_versions.stem`` gives it: the singer alone and everything else, both at the
 finished mix's levels, so that what is read is what comes out of strips, sends, ducking, room and master. For every line
@@ -16,9 +17,16 @@ the singer sings in it:
 ``edge``      the voice starts or stops within 5 ms from or to silence: a cut word or breath
 ``phrase``    in a drop: does the take begin and end where the singer pauses
 
-``worst`` picks the three worst places and says whose hand mends each. ``lines_of`` and ``read`` work on any voice and
-backing pair (a released remix split into parts), where no score says which take is which: echo, breaths and phrases
-are then not read.
+``worst`` picks the three worst places and says whose hand mends each. A finished file with its split parts (a released
+remix) has no score: ``clear``, ``s_rise`` and ``edge`` are read, echo, breaths and phrases are not. ``finished`` takes
+
+    --finished MIX          the finished file
+    --voice VOICE           its voice part, sample for sample with MIX
+    --rest PART ...         its other parts (added up); left out: MIX less VOICE
+    --original-voice V      the song's voice part ┐ for ``was`` and ``s_rise``: without them the lines are only set
+    --original-rest P ...   the song's other parts┘ against nothing
+    --places P.json         [[remix from s, to s, song from s, to s], ...]: which line of the song each line is; without
+                            it every line is set against the middle line of the song
 
 Limits: the index here has no masking spread and no hearing threshold, and a value says nothing by itself: read it
 against ``was``. The split parts of a song bleed into each other, which makes ``was`` a little worse than the record. Taps,
@@ -28,8 +36,11 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 
 import numpy as np
+import soundfile as sf
+import soxr
 from scipy.signal import butter, sosfiltfilt
 
 from . import devices, render_versions, voice
@@ -122,6 +133,33 @@ def read(singer: np.ndarray, rest: np.ndarray, spans: list[tuple[int, int]]) -> 
                     "s_over": sibilance(singer[a:b], loud),
                     "edge": sum(a - voice._s(0.05) <= e <= b + voice._s(0.05) for e in edges)})
     return out
+
+
+def finished(mix: np.ndarray, singer: np.ndarray, rest: np.ndarray | None = None, old_voice: np.ndarray | None = None,
+             old_rest: np.ndarray | None = None, places: list | None = None) -> list[dict]:
+    """The rows of a finished file that has no score (see the module's words). ``places``: seconds, as ``--places``."""
+    n = min(len(mix), len(singer))
+    singer = singer[:n]
+    rest = mix[:n] - singer if rest is None else rest[:n]
+    rows = read(singer, rest, lines_of(singer))
+    old = []
+    if old_voice is not None and old_rest is not None:
+        old = read(old_voice[:len(old_rest)], old_rest[:len(old_voice)], lines_of(old_voice[:len(old_rest)]))
+    middle = {key: float(np.median([r[key] for r in old if r[key] is not None])) if any(r[key] is not None for r in old) else None
+              for key in ("clear", "s_over")}
+    for row in rows:
+        was, over = middle["clear"], middle["s_over"]
+        for a, b, x, y in places or []:
+            if old and min(b, row["to_s"]) - max(a, row["from_s"]) > 0.5 * (row["to_s"] - row["from_s"]):
+                shift = x + (row["from_s"] - a)                          # the same words, at the same pace
+                s, e = int(max(shift, x) * RATE), int(min(shift + row["to_s"] - row["from_s"], y) * RATE)
+                if e - s > voice._s(0.3):
+                    was, over = clarity(old_voice[s:e], old_rest[s:e]), sibilance(old_voice[s:e])
+                break
+        row |= {"clear": None if row["clear"] is None else round(row["clear"], 2), "was": None if was is None else round(was, 2),
+                "s_rise": None if row["s_over"] is None or over is None else round(row["s_over"] - over, 1),
+                "remix": [row["from_s"], row["to_s"]], "song": None, "echo": None, "breath": None, "phrase": None}
+    return rows
 
 
 # ------------------------------------------------------------------------------------------------ with a score
@@ -245,14 +283,15 @@ def worst(rows: list[dict], n: int = 3) -> list[dict]:
         if (what, round(row["remix"][0])) in seen:
             continue
         seen.add((what, round(row["remix"][0])))
-        out.append({"remix": row["remix"], "song": row["song"], "what": what, "said": said, "hand": HAND[what]})
+        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": HAND[what]})
         if len(out) == n:
             break
     return out
 
 
-def table(rows: list[dict]) -> str:
-    """The summary of a remix's lines and its three worst places. Song bars count from 1."""
+def table(rows: list[dict], seconds: bool = False) -> str:
+    """The summary of a remix's lines and its three worst places. Song bars count from 1; ``seconds``: a finished file,
+    its places in seconds."""
     if not rows:
         return "The singer is in no take of this score."
 
@@ -261,28 +300,65 @@ def table(rows: list[dict]) -> str:
         return f"{float(np.median(values)):.2f}" if values else "-"
 
     count = {what: sum(any(f[1] == what for f in faults_of(r)) for r in rows) for what in HAND}
-    out = [f"{len(rows)} lines. Words over the rest (0 to 1), middle: {middle('clear')} (the song {middle('was')}).",
-           "Lines with a fault: " + ", ".join(f"{what} {n}" for what, n in count.items()) + "."]
-    out += [f"{k}. remix bar {w['remix'][0]:g} to {w['remix'][1]:g} (song bar {w['song'][0]:g}): {w['said']}. Mends: {w['hand']}."
-            for k, w in enumerate(worst(rows), 1)]
+    if seconds:
+        count = {what: count[what] for what in ("clear", "s_rise", "edge")}
+    out = [f"{len(rows)} lines. Words over the rest (0 to 1), middle: {middle('clear')} (the song {middle('was')}). s sounds against "
+           f"the song, middle: {middle('s_rise')} dB.", "Lines with a fault: " + ", ".join(f"{what} {n}" for what, n in count.items()) + "."
+           + (" Echo, breaths and loops are not read without a score." if seconds else "")]
+    for k, w in enumerate(worst(rows), 1):
+        where = f"second {w['remix'][0]:g} to {w['remix'][1]:g}" if seconds else \
+            f"remix bar {w['remix'][0]:g} to {w['remix'][1]:g} (song bar {w['song'][0]:g})"
+        out.append(f"{k}. {where}: {w['said']}. Mends: {w['hand']}.")
     return "\n".join(out)
 
 
+def _args(argv: list[str]) -> dict[str, list[str]]:
+    out: dict[str, list[str]] = {"": []}
+    key = ""
+    for word in argv:
+        if word.startswith("--"):
+            key = word[2:]
+            out[key] = []
+        else:
+            out[key if key and (key in ("rest", "original-rest") or not out[key]) else ""].append(word)
+    return out
+
+
+def _audio(paths: list[str]) -> np.ndarray:
+    """The files added up, stereo at 44.1 kHz."""
+    total = np.zeros((0, 2), np.float32)
+    for path in paths:
+        x, rate = sf.read(path, dtype="float32", always_2d=True)
+        x = np.repeat(x, 2, 1) if x.shape[1] == 1 else x[:, :2]
+        x = x if rate == RATE else soxr.resample(x, rate, RATE).astype(np.float32)
+        if len(x) > len(total):
+            total = np.concatenate((total, np.zeros((len(x) - len(total), 2), np.float32)))
+        total[:len(x)] += x
+    return total
+
+
 def main(argv: list[str]) -> int:
-    keep = argv[argv.index("--json") + 1] if "--json" in argv else None
-    argv = [a for a in argv if a not in ("--json", keep)]
-    if len(argv) != 2:
-        print("python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]")
+    given = _args(argv)
+    keep = (given.get("json") or [None])[0]
+    if given.get("finished") and given.get("voice"):
+        old = given.get("original-voice")
+        rows = finished(_audio(given["finished"]), _audio(given["voice"]), _audio(given["rest"]) if given.get("rest") else None,
+                        _audio(old) if old else None, _audio(given["original-rest"]) if given.get("original-rest") else None,
+                        json.loads(Path(given["places"][0]).read_text(encoding="utf-8")) if given.get("places") else None)
+        seconds = True
+    elif len(given[""]) == 2:
+        from . import material
+
+        m = material.load(given[""][0])
+        rows, seconds = measure(json.loads(Path(given[""][1]).read_text(encoding="utf-8")), m), False
+    else:
+        print("python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json [--json OUT]\n"
+              "python -m djai.lean.producer.voice_out --finished MIX --voice VOICE [--rest PART ...] [--original-voice V "
+              "--original-rest PART ...] [--places P.json] [--json OUT]")
         return 2
-    from pathlib import Path
-
-    from . import material
-
-    m = material.load(argv[0])
-    rows = measure(json.loads(Path(argv[1]).read_text(encoding="utf-8")), m)
     if keep:
         Path(keep).write_text(json.dumps(rows, indent=1), encoding="utf-8")
-    print(table(rows))
+    print(table(rows, seconds))
     return 0
 
 

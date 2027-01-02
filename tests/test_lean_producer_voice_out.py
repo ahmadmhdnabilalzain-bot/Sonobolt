@@ -88,3 +88,28 @@ def test_a_score_is_measured_line_by_line_and_a_loud_beat_is_named():
     first, second = rows[0], rows[-1]
     assert second["clear"] < first["clear"] and second["phrase"] is True and first["phrase"] is None
     assert voice_out.table(rows).startswith(f"{len(rows)} lines.")
+
+
+def test_one_command_reads_a_finished_file_with_its_parts(tmp_path, capsys):
+    import json
+
+    import soundfile as sf
+
+    gap = np.zeros(R // 2)
+    say = lambda hz: tone(1.0, hz)[:, 0]
+    sung = _stereo(np.concatenate((gap, say(262), gap, say(330), gap)))
+    beat = _noise(len(sung) / R, 0.02, 4)[:len(sung)]
+    mix = sung + beat
+    mix[int(2 * R):] += 5 * beat[int(2 * R):]                                        # the second line is buried
+    for name, x in (("mix", mix), ("voice", sung), ("ov", sung), ("or", beat)):
+        sf.write(tmp_path / f"{name}.wav", x, R, subtype="FLOAT")
+    (tmp_path / "places.json").write_text(json.dumps([[0.5, 1.5, 0.5, 1.5], [2.0, 3.0, 2.0, 3.0]]))
+    assert voice_out.main(["--finished", str(tmp_path / "mix.wav"), "--voice", str(tmp_path / "voice.wav"), "--original-voice",
+                           str(tmp_path / "ov.wav"), "--original-rest", str(tmp_path / "or.wav"), "--places", str(tmp_path / "places.json"),
+                           "--json", str(tmp_path / "rows.json")]) == 0
+    rows = json.loads((tmp_path / "rows.json").read_text())
+    assert len(rows) == 2 and rows[1]["clear"] < rows[0]["clear"] - 0.1 and rows[1]["was"] > rows[1]["clear"] + 0.1
+    said = capsys.readouterr().out
+    assert said.startswith("2 lines.") and "second 2" in said and "not read without a score" in said
+    assert voice_out.main([]) == 2
+
