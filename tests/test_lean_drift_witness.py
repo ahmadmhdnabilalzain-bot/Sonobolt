@@ -1,0 +1,107 @@
+"""A second reading of the song's drift where the drum windows fail it or cannot read it: the single attacks, the kick first
+(DJAI-538, 662). Made-up drums and notes with known hit times; no recordings."""
+from __future__ import annotations
+
+from types import SimpleNamespace
+
+import numpy as np
+from test_lean_grid_view import BARS, BEAT1, BPM, R, T, _drums, _hit
+
+from djai.lean import drift_witness, grid_view, groove_build
+
+
+def late(bar):                      # bars 17 to 32 come 13 ms early
+    return -13.0 if 16 <= bar < 32 else 0.0
+
+
+def _song(drums, **parts):
+    two = lambda x: np.stack([x, x], 1).astype(np.float32)          # noqa: E731
+    silent = np.zeros_like(drums)
+    stems = {"drums": two(drums), **{name: two(parts.get(name, silent)) for name in ("bass", "other", "vocals")}}
+    return SimpleNamespace(report={}, stems=stems, rate=R, bpm=BPM, beat0=int(BEAT1 * R))
+
+
+def _notes(shift=lambda bar: 0.0, every=1):
+    """A low note on every ``every``-th beat."""
+    x = np.zeros(int((BEAT1 + BARS * 4 * T + 0.5) * R), np.float32)
+    t = np.arange(int(0.2 * R)) / R
+    note = (np.sin(2 * np.pi * 90 * t) * np.minimum(t / 0.002, 1) * np.exp(-t / 0.05)).astype(np.float32)
+    for beat in range(0, BARS * 4, every):
+        _hit(x, BEAT1 + beat * T + shift(beat // 4) / 1000, note)
+    return x
+
+
+def _plain(song):
+    """The drum windows alone, as the build read them before."""
+    view = grid_view.measure(song.stems["drums"], bpm=BPM, beat1_s=song.beat0 / R, intro_bars=0, drums=song.stems["drums"], rate=R)
+    return next(c for c in grid_view.verdict(view) if c.name == "grid_drift")
+
+
+def _one_kick_a_bar(hats_shift):
+    return _drums(kick_beats=(0,), hats=False, voice=False) + _drums(shift=hats_shift, kick_beats=(), voice=False, seed=1)
+
+
+def test_hats_that_come_early_over_a_steady_kick_are_said_and_are_no_fault():
+    song = _song(_one_kick_a_bar(late))
+    assert _plain(song).judged and not _plain(song).passed                       # the drum windows read the hats
+    check = groove_build.song_drift(song)
+    assert check.passed and check.judged and check.value <= grid_view.DRUMS_DRIFT_LIMIT_MS
+    assert "hats early over a steady kick" in check.why and "bars 17-32" in check.why          # said, never hidden
+
+
+def test_a_kick_that_moves_stays_a_fault():
+    song = _song(_drums(shift=late, voice=False))
+    check = groove_build.song_drift(song)
+    assert check.judged and not check.passed and check.value > 10
+
+
+def test_without_drums_the_notes_are_read_and_a_move_of_theirs_is_a_fault():
+    nothing = _notes() * 0
+    moved = groove_build.song_drift(_song(nothing, bass=_notes(late)))
+    assert moved.judged and not moved.passed and 11 < moved.value < 15 and "bass" in moved.why
+    still = groove_build.song_drift(_song(nothing, bass=_notes()))
+    assert still.judged and still.passed and "bass" in still.why
+
+
+def test_nothing_readable_is_not_read_and_holds_the_song():
+    nothing = _notes() * 0
+    check = groove_build.song_drift(_song(nothing))
+    assert not check.judged and check.value is None and "needed" in check.why
+
+
+def _windows(offsets):
+    return [{"bar": 1 + 8 * i, "bars": 16, "offset_ms": v} for i, v in enumerate(offsets)]
+
+
+def _attacks(shift=lambda bar: 0.0):
+    times = np.array([BEAT1 + beat * T + shift(beat // 4) / 1000 for beat in range(BARS * 4)])
+    return times, np.ones(len(times))
+
+
+def test_a_window_the_single_attacks_do_not_confirm_is_not_read():
+    """One band says a stretch lies 9 ms early where the attacks themselves keep their place: the kick cannot be read."""
+    nothing = (np.zeros(0), np.zeros(0))
+    found = drift_witness.weigh(_windows([0.0, -9.0, 0.5, 0.0]), 4.5, [("kick", *nothing), ("drums", *_attacks())], BPM, BEAT1)
+    assert found.passed and found.value <= 4.5 and "not read" in found.why and "bars 9-24" in found.why
+
+
+def test_a_window_the_single_attacks_confirm_stays_as_read():
+    nothing = (np.zeros(0), np.zeros(0))
+    drums = _attacks(lambda bar: -13.0 if 8 <= bar < 24 else 0.0)
+    assert drift_witness.weigh(_windows([0.0, -13.0, -6.0, 0.0]), 4.5, [("kick", *nothing), ("drums", *drums)], BPM, BEAT1) is None
+
+
+def test_a_kick_that_moves_is_a_fault_even_where_it_cannot_be_read_in_every_stretch():
+    """On a real song the map bent the kick to follow the hats; the kick was silent in one stretch and the drums' own
+    attacks, mostly hats, lay flat."""
+    times, strengths = _attacks(lambda bar: 20.0 if bar >= 24 else 0.0)
+    there = (times < BEAT1 + 8 * 4 * T - 0.1) | (times >= BEAT1 + 24 * 4 * T - 0.1)           # no kick in bars 9 to 24
+    found = drift_witness.weigh(_windows([-4.0, 5.0, 0.0, 0.0]), 4.5,
+                                [("kick", times[there], strengths[there]), ("drums", *_attacks())], BPM, BEAT1)
+    assert not found.passed and 18 < found.value < 22 and "kick moves" in found.why
+
+
+def test_stretches_are_not_dropped_over_drum_attacks_that_move():
+    nothing = (np.zeros(0), np.zeros(0))
+    drums = _attacks(lambda bar: 12.0 if bar >= 32 else 0.0)                         # they move, though not where it fails
+    assert drift_witness.weigh(_windows([0.0, -9.0, 0.5, 0.0]), 4.5, [("kick", *nothing), ("drums", *drums)], BPM, BEAT1) is None
