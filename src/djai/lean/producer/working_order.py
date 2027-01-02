@@ -9,7 +9,7 @@ distinct lyric line goes or why it is left out, and three or more instruments to
 can be measured of it. ``lines_kept`` measures the same share of lines again in the score itself, by what its voice takes.
 
 Limits: the lines are read from the song's transcribed words and grouped by likeness of spelling, so a misheard line can be
-counted twice. Whether the lead instrument fits is the ears' to say; here only that three real ones were named.
+counted twice. Whether the lead instrument fits is not measured; here only that three real ones were named.
 """
 from __future__ import annotations
 
@@ -30,24 +30,55 @@ HOWS = ("did", "out", "ask")
 
 RULES = """THE WHOLE SONG FIRST. These hold before any sound is chosen.
 - Your first answer is a PLAN of the whole song. Know it whole, and what comes later, before the first cut: what it is known by;
-  its own instrument tune (where nobody sings); its best two-bar voice loop; where every lyric line goes, and which you leave out
-  and why. Keep at least 70 % of the distinct lines.
-- The drop's tune is the song's own hook or a voice loop, never the whole sung line copied onto a synth. Build the drop from
-  loops of the best part of the singing.
-- The lead instrument belongs to the song's family and region. Choose it from at least three candidates, heard in the full mix
-  beside the original (rehearse them as ways). When none clearly fits, use the song's own recorded instrument and the voice loop.
+  its own instrument tune (where nobody sings); its best two-bar voice loop; the form; where every lyric line goes, and which you
+  leave out and why. Keep at least 70 % of the distinct lines.
+- The drop's tune, in this order: the song's own recorded hook as it is; that recording with one fitting real instrument at
+  least 6 dB under it; a loop of the singer; a new instrument alone only when it is plainly preferred. Never the whole sung line
+  copied onto a synth.
+- Build into the drop from loops of the best part of the singing: the loop whole, then half, quarter, eighth, then one silent
+  beat. The two builds differ, and so do the two drops.
+- Every section with a beat or the singer has bass.
+- A new instrument belongs to the song's family and region. Rehearse at least three candidates in the full mix (as ways) and
+  choose by your own reasons and the measured checks. When none clearly fits, stay with the song's own recording and the
+  voice loop.
+- Somewhere an instrument carries the song's own hook or the sung line; the drop's tune is still never the whole sung line
+  copied onto a synth.
+- When loudness and the hits disagree, give up loudness, not the hits.
+- Work in this order: read the song, hear it, choose the style and the rhythms, plan the voice,
+  choose the kick and the bass together, then the tune, the builds, the borders between the sections ("section_turns"), the mix, the checks,
+  revise.
 - Nothing that sounds stuck on. You have to make it work with nobody there to judge: when in doubt, stay with the song."""
 
 PLAN_FORM = """THE PLAN (your first answer; it costs no score), also in place of what follows when you change your mind:
 {"plan": {"known_by": "...", "idea": "...",
           "tune": [41, 53],            # song bars of the song's own instrument tune, "to" not included; null when it has none
           "loop": [75, 77],            # the best voice loop: two song bars in which somebody sings
+          "form": "...",               # which whole-song form ("form" tool) or arrangement of the style, and what you change
+          "builds": ["...", "..."],    # the first build-up and the second ("build_up" kinds), and they differ
+          "bass": "...",               # what plays the bass in every section with a beat or the singer
           "lines": [[1, 9], [2, "out: why"]],   # EVERY line of the song by its number: the remix bar it goes to, or why not
-          "lead": ["sound", "sound", "sound"],  # candidates for the lead instrument, from the sounds
-          "lead_why": "..."}}
+          "lead": ["own", "sound", "sound"],    # candidates for the drop's tune: "own" (the song's recorded hook) first when
+          "lead_why": "..."}}                   # "tune" is given, then instruments from the sounds; three at least
 THE STEPS: every score says for each of the fifty what you did: "steps": [[number, "did" | "out" | "ask", "a few words"]].
 "did": what you did. "out": you left it out, and why. "ask": a person must decide or do it. The first time all fifty; on a
-later score only the lines that changed."""
+later score only the lines that changed. The run itself puts the questions of steps 1, 4 and 50 to the person."""
+
+OWN_LEAD = "own"                 # in a plan's "lead": the song's own recording of its hook
+# the steps only a person can answer -> (the question, in plain words; why the run goes on without the answer)
+QUESTIONS = {
+    1: ("Whose permission does this remix rest on: official stems, a contest's rules, or a bootleg or DJ edit that will not be sold?",
+        "The run goes on: it publishes and sends out nothing."),
+    4: ("Where do the source files come from: official stems, a bought download, or something else?",
+        "The run goes on with the parts it was given."),
+    50: ("Please listen on real systems (headphones, a car, a phone, a club if you can): no person has heard this remix.",
+         "The run goes on to its end; the remix is not finished until you have."),
+}
+
+
+def questions_page(told: dict) -> str:
+    """What the person is asked, once, leaving out what they have already said."""
+    rows = [f"- step {n}: {asked} {why}" for n, (asked, why) in QUESTIONS.items() if n not in told]
+    return "# What only a person can say\n\n" + "\n".join(rows) + "\n"
 
 
 @dataclass(frozen=True)
@@ -137,7 +168,12 @@ def check_plan(plan, material) -> list[str]:
     """What is wrong with a plan, in words; [] when it holds."""
     if not isinstance(plan, dict):
         return ['"plan" is an object']
-    out = [f'"{key}" is missing' for key in ("known_by", "idea", "lead_why") if not str(plan.get(key) or "").strip()]
+    out = [f'"{key}" is missing' for key in ("known_by", "idea", "form", "bass", "lead_why") if not str(plan.get(key) or "").strip()]
+    builds = plan.get("builds")
+    if not (isinstance(builds, list) and len(builds) == 2 and all(_plain(str(b)) for b in builds)):
+        out.append('"builds" is two build-ups in words: the first and the second')
+    elif _plain(str(builds[0])) == _plain(str(builds[1])):
+        out.append('the two "builds" must differ')
     last, sung = material.bars + 1, getattr(material, "phrases", []) or []
     if plan.get("tune") is not None and not _span(plan.get("tune"), last):
         out.append(f'"tune" is [song bar, song bar after the last] within 1 to {last}, or null')
@@ -158,12 +194,16 @@ def check_plan(plan, material) -> list[str]:
             kept = sum(_number(said[x["no"]]) for x in found)
             if kept < KEEP * len(found):
                 out.append(f"{kept} of {len(found)} distinct lines are kept: 70 % is the least")
-    lead = plan.get("lead") if isinstance(plan.get("lead"), list) else []
+    lead = [str(n) for n in plan["lead"]] if isinstance(plan.get("lead"), list) else []
     known = sound_registry.sounds()
-    if wrong := [n for n in lead if not (n in known and known[n].ready() and known[n].kind == "notes")]:
+    if wrong := [n for n in lead if n != OWN_LEAD and not (n in known and known[n].ready() and known[n].kind == "notes")]:
         out.append(f'"lead": no instrument {", ".join(map(repr, wrong))} among the sounds')
+    elif plan.get("tune") is not None and lead[:1] != [OWN_LEAD]:
+        out.append(f'"lead" begins with "{OWN_LEAD}": the song has its own hook, and its own recording is tried first')
+    elif plan.get("tune") is None and OWN_LEAD in lead:
+        out.append(f'"lead" has "{OWN_LEAD}" but "tune" is null')
     elif len(set(lead)) < LEADS:
-        out.append('"lead" names at least three different instruments to try')
+        out.append('"lead" names at least three different candidates to try')
     return out
 
 

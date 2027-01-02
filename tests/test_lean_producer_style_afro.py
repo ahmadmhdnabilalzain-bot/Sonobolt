@@ -1,5 +1,7 @@
 """The Afro house style file (DJAI-685): what the brief asks it to hold, and that its patterns put the hits where they say when
 the repository's two drum renderers play them. The second half measures positions only; nobody has heard any of it."""
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 
@@ -7,7 +9,7 @@ from djai.lean.booth import drummachine
 from djai.lean.generative.compose import synth
 from djai.lean.generative.compose.events import Arrangement, Note
 from djai.lean.generative.compose.render import render
-from djai.lean.producer import score, styles
+from djai.lean.producer import examples, score, style_rules, styles
 
 RATE = drummachine.SAMPLE_RATE
 BPM, SWING = 122, 0.12
@@ -40,11 +42,64 @@ def test_at_least_four_variants_of_each_kind_of_drum_and_fills(afro):
             assert len(afro.patterns(role, 0.9 if kind != "melodic" else 0.5, kind)) >= 2, (kind, role)
 
 
-def test_the_arabic_setting_is_the_measured_one_and_club_the_harder(afro):
+def test_the_default_stands_and_the_arabic_kind_is_chosen_apart(afro):
     arabic, club = styles.style("afro_house", "arabic"), styles.style("afro_house", "club")
-    assert arabic.tempo.usual == 118 < afro.tempo.usual <= club.tempo.usual
-    assert arabic.lufs < afro.lufs <= club.lufs and arabic.balance["lead"] > afro.balance["lead"]
-    assert any(p.variant == "arabic" for p in arabic.bass["patterns"])
+    assert afro.tempo.usual == 122 and arabic.tempo.usual == 118 < club.tempo.usual
+    assert arabic.lufs < afro.lufs and arabic.balance["lead"] > afro.balance["lead"]
+
+
+def test_the_arabic_drop_leaves_the_fourth_and_twelfth_sixteenth_empty(afro):
+    drop = [p for p in afro.drums if p.variant == "arabic" and p.energy[0] >= 0.8]
+    assert {p.role for p in drop} == {"hats", "percussion"} and len(drop) >= 3
+    for p in drop:
+        assert not {s for _, s, _ in score.hits(p.pattern)} & {3, 11}, p.name
+    bass = next(c for c in styles.style("afro_house", "arabic").bass["patterns"] if c.name == "three and a rest")
+    assert sorted(n[1] for n in bass.notes) == [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15]
+
+
+def test_the_afro_example_keeps_the_rules_of_its_style():
+    """On a song whose riff is played on the melody part at song bars 41 and 57, as the club example's song."""
+    the = examples.example("afro_house")
+    figure = SimpleNamespace(part="melody", bars=4, where=[41, 57], from_=41)
+    song = SimpleNamespace(bars=80, bpm=118.0, parts=examples.SONG["parts"], tunes={"riff": figure, "hook": figure},
+                           kept=lambda ranges: {"lines": 0.9})
+    assert style_rules.faults(the, song) == []
+
+
+@pytest.mark.parametrize("facts, first", [
+    ({"bpm": 108, "maqam": True, "sung_share": 0.6}, "arabic"),
+    ({"bpm": 128, "maqam": True, "sung_share": 0.2}, "club"),              # fast and little sung: not the long sung form
+    ({"bpm": 110, "maqam": False, "sung_share": 0.6}, "vocal"),
+    ({"bpm": 112, "maqam": True, "sung_share": 0.2, "hand_drums": True}, "tribal"),
+])
+def test_the_kind_is_chosen_from_the_song(facts, first):
+    found = styles.propose_variant("afro_house", styles.song_facts(facts))
+    assert found[0][0] == first and found[0][1] and len(found) == 2, found
+
+
+# what the studio read from store songs 66, 99 and 100 (1 January 2027): numbers only; none reads as a maqam
+@pytest.mark.parametrize("facts, second", [
+    ({"bpm": 125, "maqam": False, "sung_share": 0.76, "energy": 0.87}, "club"),     # store song 66
+    ({"bpm": 124, "maqam": False, "sung_share": 0.81, "energy": 0.38}, "club"),     # store song 99
+    ({"bpm": 118, "maqam": False, "sung_share": 0.77, "energy": 0.22}, "arabic"),   # store song 100: second on tempo and singing alone
+])
+def test_the_kind_of_the_three_reference_songs(facts, second):
+    found = styles.propose_variant("afro_house", styles.song_facts(facts))
+    assert [v for v, _ in found] == ["vocal", second], found
+
+
+def test_the_arabic_kind_is_worth_choosing():
+    """Recorded hand drums, a bass that runs under the singer 4 to 6 dB under the drop's, the song's own instruments forward."""
+    arabic, usual = styles.style("afro_house", "arabic"), styles.style("afro_house")
+    hands = [p for p in arabic.drums if p.variant == "arabic" and p.role == "percussion"]
+    assert len(hands) >= 4 and all(p.sound.startswith(("hit.darbuka", "hit.frame")) for p in hands), [p.sound for p in hands]
+    bass = {c.name: c for c in arabic.bass["patterns"]}
+    running, drop = bass["running under"], bass["three and a rest"]
+    assert running.energy[1] < 0.8 <= drop.energy[0]
+    assert {n[1] for n in running.notes} >= {1, 3, 5, 7, 9, 11, 13, 15}
+    under = 30 * np.log10(max(n[4] for n in running.notes) / max(n[4] for n in drop.notes))     # level goes with velocity ** 1.5
+    assert -6 <= under <= -4, under
+    assert arabic.balance["song"] > usual.balance["song"]
 
 
 def test_the_layers_leave_each_other_room(afro):
