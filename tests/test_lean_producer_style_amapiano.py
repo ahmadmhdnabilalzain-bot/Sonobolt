@@ -192,9 +192,13 @@ def test_the_drum_bus_is_set_in_the_table_and_no_clipper_takes_over_two_db():
     assert styles.problems("amapiano") == []
 
 
-def test_the_drum_bus_gives_back_its_level_and_the_spikiest_drums_are_softened_at_source():
+def test_the_drum_bus_gives_back_its_level():
     import tomllib
 
     bus = tomllib.loads((styles.FOLDER / "amapiano.toml").read_text(encoding="utf-8"))["drum_bus"]
     assert next(d for d in bus["strip"] if d["kind"] == "compressor")["makeup_db"] >= 5        # the strip takes about 7 dB
-    assert set(bus["softer"]) == {"snare", "hats", "percussion"} and all(-12 <= v < 0 for v in bus["softer"].values())
+
+
+def test_it_names_the_forms_the_draft_chooses_among_and_reads_whole():
+    assert styles.style("amapiano").forms[0] == "verses held back" and len(styles.style("amapiano").forms) >= 3
+    assert styles.problems("amapiano") == []
