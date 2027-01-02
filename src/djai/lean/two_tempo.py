@@ -379,6 +379,9 @@ def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
     wide = np.concatenate(([lines[0] - period], lines, [lines[-1] + period]))
     held = np.concatenate(([2 * source[0] - source[1]], source, [2 * source[-1] - source[-2]]))
     report = {**song.report, "source_s": [float(v) for v in np.interp(lines + by, wide, held)]}
+    if abs(late) > MOVE_MOST_S:                                     # the part is not clean: the whole figure stays written
+        report["reasons"] = [*(report.get("reasons") or []), f"the {what} lies {1000 * late:+.0f} ms after the lines: they were moved "
+                             f"{1000 * abs(by):.0f} ms, {1000 * abs(late - by):.0f} ms are left"]
     mix, stems = song.mix, song.stems
     if beat0 < 0:                                                  # a line cannot lie before the file: silence in front instead
         pad = np.zeros((-beat0, *mix.shape[1:]), mix.dtype)

@@ -452,3 +452,41 @@ def test_every_part_of_a_joined_song_has_its_lines_on_its_kick():
                           heard(beats + 0.05, downs + 0.05))
     assert len(song.report["lines_moved_ms"]) == 2 and min(song.report["lines_moved_ms"]) > 10      # both parts' lines lay early
     assert np.max(off_grid_ms(song)) < 8
+
+
+def test_where_the_cap_bites_the_whole_figure_is_written():
+    """A part whose kick lies further off than the lines may go is not clean, and the report says by how much."""
+    moved, by, _ = two_tempo.on_the_kick(straight_song(kick_late=0.055))
+    assert by == pytest.approx(two_tempo.MOVE_MOST_S)
+    (remark,) = moved.report["reasons"]
+    assert "55 ms" in remark or "54 ms" in remark or "56 ms" in remark
+    assert "moved 40 ms" in remark and "left" in remark
+    assert two_tempo.on_the_kick(straight_song(kick_late=0.025))[0].report.get("reasons") in (None, [])
+
+
+def test_the_intro_is_laid_on_the_moved_lines_so_it_and_the_song_share_one_grid():
+    """Only the lines move. The intro is cut from the song at them, so its kicks and the song's lie on one grid."""
+    from djai.lean import groove_loop
+    from djai.lean.one_tempo import Song
+
+    rate, bpm, first = 44100, 120.0, 1.0
+    beat = 60.0 / bpm
+    lines = first + beat * np.arange(4 * 24)
+    x = np.zeros(int((lines[-1] + 2 * beat) * rate), np.float32)
+    n = int(0.05 * rate)
+    for t in lines + 0.025:                                            # every kick 25 ms after its line
+        a = int(round(t * rate))
+        x[a : a + n] += (np.sin(2 * np.pi * 60 * np.arange(n) / rate) * np.hanning(n)).astype(np.float32)[: len(x) - a]
+    mix = stereo(x)
+    silent = np.zeros_like(mix)
+    song = Song(mix=mix, stems={"drums": mix, "bass": silent, "other": silent, "vocals": silent}, bpm=bpm, beat0=int(first * rate), bars=24,
+                rate=rate, report={"source_s": list(100 + lines - first)})
+    moved, by, what = two_tempo.on_the_kick(song)
+    assert what == "kick" and by == pytest.approx(0.025, abs=0.004)
+    intro = groove_loop.render_loop(moved.mix, moved, 0, 4, 8)           # eight bars of the song's opening
+    file = np.concatenate((intro, moved.mix[moved.at(0) :]))[:, 0]
+    for k in range(1, 12 * 4):                                           # the intro's kicks and the song's after it
+        at = int(round(k * beat * rate))
+        piece = np.abs(file[at - 2 * n : at + 2 * n])
+        loud = np.flatnonzero(piece > 0.5 * piece.max())
+        assert abs((loud[0] + loud[-1]) / 2 - 2 * n - n / 2) < 0.006 * rate, k
