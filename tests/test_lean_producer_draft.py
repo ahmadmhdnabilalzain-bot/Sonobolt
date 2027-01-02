@@ -222,6 +222,9 @@ def test_a_doubling_the_style_s_rules_refuse_is_not_offered(monkeypatch):
 def test_the_drums_are_the_set_chosen_for_this_song(monkeypatch):
     from djai.lean.producer import drum_sets, pattern_tools
 
+    # as on a machine with its recordings: the set's own sounds are asked for, not the made ones that stand in without them
+    here = {n: replace(x, ready=lambda: True) for n, x in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
     drawn, turned = [], []
 
     def groove(style, from_bar, to_bar, **asked):
