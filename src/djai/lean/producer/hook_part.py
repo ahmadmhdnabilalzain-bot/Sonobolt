@@ -129,10 +129,12 @@ def _instrument(material, score: dict, wanted: dict | None = None) -> tuple[str,
 
 
 def _voice(material) -> tuple[float, float, str] | None:
-    """``(from, to, what)`` of the singer's own recording that can carry a drop: the sung hook, else the best loop."""
+    """``(from, to, what)`` of the singer's own recording that can carry a drop: the sung hook, at the first of its returns
+    that can be taken cleanly, else the best loop."""
     wanted = []
     if (hook := material.tunes.get("sung")) is not None and hook.part == "voice":
-        wanted.append((float(hook.from_), float(hook.from_) + float(hook.bars), "the singer's own hook"))
+        places = dict.fromkeys(float(w) for w in [hook.from_, *(getattr(hook, "where", None) or [])])
+        wanted += [(w, w + float(hook.bars), "the singer's own hook") for w in places]
     loops = sorted((x for x in material.loops if x.get("strength", 0) > 0),
                    key=lambda x: (not x.get("clean_start"), not x.get("clean_end"), -x["strength"]))
     wanted += [(float(x["bar"]), float(x["bar"] + x["bars"]), "a loop of the singer") for x in loops]
