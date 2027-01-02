@@ -334,6 +334,26 @@ def _on_song_chords(track: dict, score: dict, material, a: float, b: float, root
     return bool(long) and good >= TONES_SHARE * long
 
 
+def _build_layers(score: dict, most: int) -> list[str]:
+    """A build holds at most ``most`` tonal layers of ours at a time: chords, a pad, the riff. The song's own takes and a
+    doubling under one are not counted."""
+    ours = [t for t in score["tracks"] if "sound" in t and _part(t, score) is None and _role(t, score) in ("chords", "texture", "lead")]
+    out = []
+    for s in score["sections"]:
+        if s["kind"] != "build":
+            continue
+        spans = [(t["name"], max(x, s["from"]), min(y, s["to"])) for t in ours for p in _plays(t, s["from"], s["to"])
+                 if ("notes" in p or "tune" in p) and "under" not in p for x, y in [_span(p)]]
+        points = sorted({v for _, x, y in spans for v in (x, y)})
+        for a, b in zip(points, points[1:]):
+            together = sorted({name for name, x, y in spans if x <= a + 1e-9 and y >= b - 1e-9})
+            if len(together) > most:
+                out.append(f"{' and '.join(repr(n) for n in together)} play together in {s['name']!r} ({_bars(a, b)}): one tonal layer "
+                           "in a build (chords, a pad or the riff), never two at once")
+                break
+    return out
+
+
 def _under(score: dict, material, rules: dict, balance: dict) -> list[str]:
     out, levels = [], rules.get("under_singer_db")
     own = [t for t in score["tracks"] if _part(t, score) in OWN]
@@ -583,6 +603,8 @@ def faults(score: dict, material, line: np.ndarray | None = None) -> list[str]:
         out += _drops(score, material, rules, style.balance)
         out += _lead_gaps(score, material)
     out += _under(score, material, rules, style.balance)
+    if "build_tonal_layers" in rules:
+        out += _build_layers(score, rules["build_tonal_layers"])
     if "bass_line_match" in rules:
         out += _bass(score, material, rules, bass_line(material) if line is None else line)
     if rules.get("bass_with_beat"):

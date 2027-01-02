@@ -19,6 +19,7 @@ from collections import Counter
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 
@@ -377,6 +378,8 @@ class _Song:
         self.pieces = [b for b in dict.fromkeys([*(x["bar"] for x in loops),
                                                  *(math.floor(a) + k for a, z in self.chorus for k in range(max(1, int(z - a)))),
                                                  *(math.floor(a) for a, _ in self.phrases)]) if 1 <= b <= self.bars and self.on_beat(b)]
+        # one that begins and ends between words comes before a stronger one that cuts a word each time it comes back
+        self.pieces.sort(key=lambda b: not (self.clean(b, "starts") and self.clean(b + 1, "ends")))
         self.loop = self.pieces[0] if self.pieces else None
         self.breaths: list[float] = []
         self.pauses: list[float] = []           # every place where nothing is heard: where a take may begin or end
@@ -668,8 +671,14 @@ def _inside(takes: list[dict], bars: int) -> list[dict]:
     for t in takes:
         (a, b), at = t["take"], t["at"]
         x, y = max(a, 1), min(b, bars + 1)
-        if y - x > 1e-6:
-            out.append(t if (x, y) == (a, b) else _take(t["part"], x, y, at + x - a))
+        if y - x < 1 / 16 - 1e-9:      # under a sixteenth: no score holds it; the song's music runs on through it instead
+            if out and t["part"] not in VOICE_PARTS and (p := out[-1])["part"] == t["part"] and abs(
+                    p["at"] + p["take"][1] - p["take"][0] - at) < 1e-3 and p["take"][1] + y - x <= bars + 1 + 1e-9:
+                out[-1] = {**p, "take": [p["take"][0], _tidy(p["take"][1] + y - x)]}
+        elif (x, y) == (a, b):
+            out.append(t)
+        elif y - x >= 0.5:                      # less than half a bar left of a cut take is a sliver of nothing sung
+            out.append(_take(t["part"], x, y, at + x - a))
     return out
 
 
@@ -931,12 +940,82 @@ def _led(song: _Song, s: Section, takes: list[dict], first: int, last: int, loop
     return _inside(takes, song.material.bars), s, looped
 
 
+WAYS = (1.0, 0.5, 2.0)          # remix bars a song bar, the score's "stretch": as it is, in double time, in half time
+OTHER_WAY = 0.1                 # what half or double time must be better by, in the log of the speed (our judgement)
+
+
+def _way(song_bpm: float, bpm: float) -> float:
+    """How a song of ``song_bpm`` is laid at ``bpm``: the ``WAYS`` that changes the singer's speed least."""
+    return min(WAYS, key=lambda k: abs(math.log(bpm / (song_bpm * k))) + (0.0 if k == 1.0 else OTHER_WAY))
+
+
+def _recounted(material, k: float):
+    """The same song counted in remix bars, ``k`` of them a song bar: all that a form reads of it, on that grid. The audio
+    is the same; what the voice reading keeps in bars is read anew, what it keeps in frames is shared."""
+    held = _once(material).setdefault("_forms_views", {})
+    if k in held:
+        return held[k]
+    on = lambda x: _tidy((x - 1) * k + 1)
+    back = lambda x: _tidy((x - 1) / k + 1)
+    bars = int(material.bars * k + 1e-9)
+    song = getattr(material, "song", None)
+    if hasattr(song, "__dict__"):
+        for key in ("_producer_voice", "_producer_breaths", "_producer_quiet"):
+            song.__dict__.setdefault(key, {})
+        song = copy.copy(song)
+        for key in [x for x in song.__dict__ if x.startswith("_forms_") or x in ("_producer_cuts", "_producer_plan_lines")]:
+            del song.__dict__[key]
+        if hasattr(song, "bpm"):
+            object.__setattr__(song, "bpm", song.bpm * k)            # the engine's song is frozen; this is a copy of it
+            object.__setattr__(song, "bars", bars)
+    tunes: dict = {}
+    recounted = {}
+    for name, t in material.tunes.items():                    # one tune under two names stays one
+        if id(t) not in recounted:
+            fields = {x: getattr(t, x) for x in ("part",) if hasattr(t, x)}
+            recounted[id(t)] = SimpleNamespace(**fields, bars=max(1, int(round(t.bars * k))), where=[on(w) for w in t.where or []],
+                                               from_=on(t.from_))
+        tunes[name] = recounted[id(t)]
+    lyrics = material.lyrics
+    if lyrics is not None:
+        lyrics = {**lyrics, "lines": [{**x, "places": [[on(a), on(b)] for a, b in x["places"]]} for x in lyrics["lines"]]}
+    loops = [{**x, "bar": on(x["bar"]), "bars": x["bars"] * k, "where": [on(w) for w in x.get("where") or []]}
+             for x in getattr(material, "loops", None) or []]
+    view = SimpleNamespace(
+        bpm=material.bpm * k, bars=bars, parts=material.parts, tunes=tunes, lyrics=lyrics, loops=loops, song=song,
+        sections=[{**x, "from": on(x["from"]), "to": on(x["to"])} for x in material.sections],
+        phrases=[(on(a), on(b)) for a, b in material.phrases],
+        kept=lambda ranges: material.kept([(back(a), back(b)) for a, b in ranges]))
+    if hasattr(material, "take_drums"):
+        view.take_drums = lambda part, a, b, highpass=None: material.take_drums(part, back(a), back(b), highpass)
+    if hasattr(material, "clean_take"):
+        def clean_take(part, a, b, highpass=None):
+            found = material.clean_take(part, back(a), back(b), highpass)
+            return None if not found else (on(found[0]), on(found[1]))
+
+        view.clean_take = clean_take
+    held[k] = view
+    return view
+
+
+def _in_song_bars(made: dict, k: float) -> dict:
+    """A plan laid on the recounted song, its takes back in the song's own bars with their ``stretch``."""
+    back = lambda x: _tidy((x - 1) / k + 1)
+    for s in made["sections"]:
+        s["takes"] = [{**t, "take": [back(t["take"][0]), back(t["take"][1])], "stretch": k} for t in s["takes"]]
+    made["notes"] = [f"the song is taken in {'double' if k < 1 else 'half'} time: {k:g} remix bars a song bar (\"stretch\"); song "
+                     f"bars named in the notes below count the song that way", *made["notes"]]
+    return made
+
+
 def plan(name: str, material, length: str | None = None, bpm: float | None = None, measure: bool = True) -> dict:
     """The form laid on the song: ``{"form", "length", "bpm", "bars", "seconds", "kept", "notes", "sections"}``. ``measure``:
     each take is read for the song's old drums and replaced where the check would refuse it; False when only the lengths
     and the lines kept are wanted. The same plan of the same song is made once; each caller gets its own copy."""
     made = form(name)
     length, bpm = length or made.length, bpm or made.bpm
+    if (k := _way(material.bpm, bpm)) != 1.0:
+        return _in_song_bars(plan(name, _recounted(material, k), length, bpm, measure), k)
     held = _once(material).setdefault("_forms_plans", {})
     if (key := (name, repr(made), length, bpm, measure)) not in held:
         held[key] = _planned(name, made, material, length, bpm, measure)
