@@ -9,7 +9,7 @@ from scipy.signal import sosfilt
 
 from djai.lean.daw.devices import rbj
 
-from djai.lean.producer import engineer, mix, passage, score as sc, standards
+from djai.lean.producer import engineer, mix, passage, recorded, score as sc, standards
 
 RATE = 44_100
 NEEDED = {"slope", "low_mid", "sub", "peak_over_average", "loudness", "limiting", "clip", "true_peak", "low_side", "correlation",
@@ -81,6 +81,8 @@ def _desk(score, material):
                 mid, side = (x[:, 0] + x[:, 1]) / 2, (x[:, 0] - x[:, 1]) / 2
                 for hz, db, q in step.get("side_bands", []):
                     side = sosfilt(rbj("bell", hz, q, db, RATE)[None], side)
+                for hz, db, q in step.get("mid_bands", []):                    # and what is given back to the middle
+                    mid = sosfilt(rbj("bell", hz, q, db, RATE)[None], mid)
                 x = np.stack((mid + side, mid - side), axis=1).astype(np.float32)
         tracks[t["name"]], rows[t["name"]] = x, {"role": role}
     mixed = sum(tracks.values())
@@ -243,17 +245,10 @@ def test_a_tune_that_leads_under_the_drums_is_lifted_as_lead_level_answers():
     drums = _noise_of([v if 1000 <= c <= 4000 else -80 for c, v in zip(passage.CENTRES, MIDDLE)], 3, 16)
     tune = _noise_of([v if 1250 <= c <= 2500 else -80 for c, v in zip(passage.CENTRES, MIDDLE)], 4, 16)
     material = {"kick": drums, "hook": tune * 10 ** (1 / 20)}                   # the tune stands 1 dB over the drums
-    got = standards.measure(score, _desk(score, material))
-    got["lead_answers"] = engineer._lead_answers(score, _desk(score, material), material)
-    faults = [f for f in standards.judge(score, got) if f["id"] in ("lead_over_drums", "leader_loudest")]
-    assert faults, "the tune is under the mark"
-    moves = engineer.propose(score, faults, got)
-    assert [m[0] for m in moves] == [("lead", "drop 1")] and "the lead stands +1.0 dB over the drums" in moves[0][2]
-    lifted = engineer.apply(score, moves)
-    after = standards.measure(lifted, _desk(lifted, material))
-    assert not [f for f in standards.judge(lifted, after) if f["id"] == "lead_over_drums"]
-    told = engineer.improve(score, material, rounds=2, render_it=_desk)
-    assert "answer" not in told and told["measured"]["lead_answers"]["drop 1"]["leader"] == "lead"
+    got = engineer.improve(score, material, rounds=4, render_it=_desk)
+    told = " ".join(got["notes"])
+    assert "the lead stands +1.0 dB over the drums" in told and got["lead"][0]["leader"] == "lead", got["report"]
+    assert not [f for f in got["faults"] if f["id"] == "lead_over_drums"], got["report"]
 
 
 WIDE_HZ = passage.CENTRES[22]                                                   # the 8 kHz third
@@ -286,6 +281,10 @@ def test_the_track_that_loses_a_third_in_mono_is_named_and_narrowed_there_until_
     narrowed = engineer.apply(score, moves)
     step = next(d for d in narrowed["tracks"][1]["strip"] if d["kind"] == "midside")
     assert step["side_bands"] == [[8063.0, -6.0, 4.32]] and "width" not in step
+    (hz, given, q), = step["mid_bands"]
+    assert hz == 8063.0 and 0.5 < given <= 6.0 and q == 4.32, "the level taken there is given back to the middle"
+    was, now = _desk(score, material).tracks["bed"], _desk(narrowed, material).tracks["bed"]
+    assert abs(10 * np.log10(np.mean(now ** 2) / np.mean(was ** 2))) < 0.6
     held = engineer.improve(score, material, rounds=5, render_it=_desk)
     assert not [f for f in held["faults"] if f["id"] == "third_mono_loss"], held["report"]
 
@@ -565,8 +564,9 @@ def test_a_quieter_second_drop_is_lifted_in_its_own_section():
 def test_what_a_style_forbids_stays_off_a_recording():
     score = {"style": "club", "bpm": 128, "sections": [], "tracks": [{"name": "hook", "part": "melody"},
                                                                        {"name": "kick", "sound": "kick.punch"}]}
-    never, ratio = engineer._never(score)
-    assert {"saturation", "clip"} <= never and ratio <= 2.5
+    kinds, ratio = recorded.allowed(score)
+    never = {"saturation", "clip", "chorus", "doubler", "chain"}
+    assert not never & kinds and ratio <= 2.5
     engineer._device(score, "hook", "song", "eq")
     strip = score["tracks"][0]["strip"]
     assert not never & {d["kind"] for d in strip} and all(d.get("ratio", 1) <= ratio for d in strip if d["kind"] == "compressor")
@@ -576,10 +576,10 @@ def test_what_a_style_forbids_stays_off_a_recording():
             {"id": "one_track_peaks", "where": "d", "off": 0.2, "severity": 2.0, "value": 0.5, "track": "hook", "level_db": -12.0}]
     changed = engineer.apply(score, engineer.propose(score, over, got))
     assert not [d for d in changed["tracks"][0]["strip"] if d["kind"] == "clip"]
-    fresh = {"style": "club", "bpm": 128, "tracks": [{"name": "hook", "part": "lead", "role": "lead"}]}
-    told = engineer._clean_takes(fresh)
+    fresh = {"style": "club", "bpm": 128, "tracks": [{"name": "hook", "part": "melody", "role": "lead"}]}
+    told = recorded.clean_takes(fresh)
     assert told and "strip" in fresh["tracks"][0] and not never & {d["kind"] for d in fresh["tracks"][0]["strip"]}
-    assert engineer._clean_takes({"style": "club", "tracks": [{"name": "v", "part": "voice"}]}) == [], "the singer's chain is not mine"
+    assert recorded.clean_takes({"style": "club", "tracks": [{"name": "v", "part": "voice"}]}) == [], "the singer's chain is not mine"
 
 
 def test_a_build_too_close_under_its_drop_is_lowered_as_a_whole_and_the_drop_never_raised():
@@ -641,7 +641,6 @@ def test_a_round_that_breaks_a_floor_is_not_kept_however_much_else_it_gains(monk
     monkeypatch.setattr(standards, "judge", judge)
     monkeypatch.setattr(standards, "line", lambda f: f["id"])
     monkeypatch.setattr(standards, "notes", lambda got: [])
-    monkeypatch.setattr(engineer, "_lead_answers", lambda *a: {})
     monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move(("slope", "hat"), "shelf"),
                                                         move((("tone", "400 to 1600 Hz"), "drops"), "lift"), move(("leader", "drops"), "lift")]
                         if "shelf" not in s.get("marks", []) else [])
@@ -667,3 +666,216 @@ def test_a_loss_the_tracks_do_not_hold_is_called_so_and_no_track_is_narrowed_for
     faults = [f for f in standards.judge(score, got) if f["id"] == "third_mono_loss"]
     assert faults and engineer.propose(score, faults, got) == []
     assert "not from a track" in standards.line(faults[0])
+
+
+def test_after_a_broken_floor_the_lifts_go_first_and_the_tone_moves_stay_if_they_can(monkeypatch):
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [{"id": "tone", "where": "drop", "severity": 1.0 if "tone" in marks else 9.0},
+               {"id": "slope", "where": "drop", "severity": 0.0 if "lift" in marks else 1.0}]
+        if "lift" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -1.7})
+        return out
+
+    def move(key, mark):
+        return (key, 1.0, mark, lambda s: s.setdefault("marks", []).append(mark))
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda s, faults, got: [move(("lead", "drop"), "lift"), move((("tone", "x"), "drops"), "tone")]
+                        if "tone" not in s.get("marks", []) else [])
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["tone"], got["report"]
+
+
+def test_the_order_is_drum_peaks_first_the_lead_second_loudness_last(monkeypatch):
+    from djai.lean.producer import lead_level
+
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = []
+        if "peaks" not in marks:
+            out.append({"id": "one_track_peaks", "where": "drop", "severity": 2.0, "off": 0.2})
+        if "lead" not in marks:
+            out.append({"id": "lead_over_drums", "where": "drop", "severity": 2.0, "off": -2.0, "leader": "lead"})
+        if "loud" not in marks:
+            out.append({"id": "loudness", "where": "drop", "severity": 2.0, "off": -2.0})
+        return out
+
+    def propose(score, faults, got):
+        marks = score.get("marks", [])
+        moves = [("master", 9.0, "loud", lambda s: s.setdefault("marks", []).append("loud")),
+                 (("soften", "clap"), 1.0, "peaks", lambda s: s.setdefault("marks", []).append("peaks"))]
+        return [m for m in moves if m[2] not in marks]
+
+    def settle(score, rendered, material, **_):
+        new = copy.deepcopy(score)
+        new.setdefault("marks", []).append("lead")
+        return new, "render", [{"drop": "drop", "kept": True, "moves": [1], "fault": False, "say": "lifted"}]
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", propose)
+    monkeypatch.setattr(lead_level, "settle", settle)
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["peaks", "lead", "loud"], got["report"]
+
+
+def test_a_low_end_lost_before_the_kick_is_said():
+    """The devices part's reading: on seven releases the 100 ms before a kick held -6.5 to +1.7 dB of the drop's own low end."""
+    score = {"sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "tracks": [{"name": "kick", "sound": "kick.punch"}]}
+    t = np.arange(8 * RATE) / RATE
+    beat = t % 0.5
+    thump = (np.sin(2 * np.pi * 55 * t) * np.exp(-beat / 0.05)).astype(np.float32)
+    bass = (0.4 * np.sin(2 * np.pi * 55 * t) * (beat < 0.3)).astype(np.float32)            # gone before the next kick
+    mix = np.repeat((thump + bass)[:, None], 2, axis=1)
+    rendered = types.SimpleNamespace(rate=RATE, mix=mix, tracks={"kick": np.repeat(thump[:, None], 2, axis=1)},
+                                     at=lambda bar: int((bar - 1) * 2 * RATE), report={"tracks": {"kick": {"role": "kick"}}})
+    said = engineer.low_before_kicks(score, rendered)
+    assert said and "before each kick" in said and "-6.5" in said
+    full = types.SimpleNamespace(**{**vars(rendered), "mix": np.repeat((thump + 0.4 * np.sin(2 * np.pi * 55 * t))[:, None], 2, axis=1).astype(np.float32)})
+    assert engineer.low_before_kicks(score, full) is None
+
+
+def test_a_hit_far_into_a_song_is_found_where_it_is():
+    x = np.zeros((200 * RATE, 2), np.float32)
+    at_ms = [1000, 60_000, 199_000]
+    for ms in at_ms:
+        a = ms * RATE // 1000
+        x[a:a + 2000] = (0.8 * np.exp(-np.arange(2000) / 200) * np.sin(2 * np.pi * 200 * np.arange(2000) / RATE))[:, None]
+    assert all(abs(a - b) <= 6 for a, b in zip(passage.hits(x, RATE), at_ms)) and len(passage.hits(x, RATE)) == 3
+
+
+def test_a_part_silent_in_a_build_is_never_moved_and_no_level_leaves_the_scores_range():
+    """Found on song 66: the build tool writes -60 for a part silent in the build, and a lowering made it -60.1."""
+    floor = sc.MOVES["level"][0]
+    silent = [[1, 0.0], [1, floor, "hold"], [9, 0.0, "hold"]]
+    score = {"style": "club", "bpm": 128, "sections": [{"name": "build", "kind": "build", "from": 1, "to": 9},
+                                                       {"name": "drop 1", "kind": "drop", "from": 9, "to": 17}],
+             "tracks": [{"name": "pad", "sound": "pad.warm", "moves": {"level": copy.deepcopy(silent)}},
+                        {"name": "off", "sound": "pad.warm", "level": sc.TRACK_LEVEL[0]},
+                        {"name": "low", "sound": "pad.warm", "level": -35.0},
+                        {"name": "bass", "sound": "bass.sub"}]}
+    got = _got([{"kind": "build", "name": "build", "lufs": -10.0, "mix": {}, "tracks": {}}, _drop("drop 1", -9.0)])
+    changed, _ = engineer.build_step(score, got)
+    for span in ((1, 9), (8, 9)):                                   # the same bars, and the bar before the drop inside them
+        assert engineer._section_level(changed, "pad", [span], -1.0)
+    assert changed["tracks"][0]["moves"]["level"] == silent
+    for name in ("off", "low"):
+        engineer._level(changed, name, -2.0)
+    assert [t.get("level") for t in changed["tracks"][1:3]] == [sc.TRACK_LEVEL[0], -37.0], "silent stays; a low part is not raised"
+    for db in (-18.0, -30.0, -30.0):
+        engineer._section_level(changed, "bass", [(8, 9)], db)
+    engineer._level(changed, "bass", -99.0)
+    assert changed["tracks"][3]["moves"]["level"][1][1] == floor and changed["tracks"][3]["level"] == sc.TRACK_LEVEL[0]
+    assert not [line for line in sc.check(changed) if "level" in line]
+    assert not engineer._section_level(score, "pad", [(5, 13)], -1.0), "half over the silent bars: left as it is"
+
+
+def test_a_louder_master_that_dulls_the_hits_is_dropped_and_the_other_moves_are_kept(monkeypatch):
+    """On song 100 every round carried the master's step, which broke the attack floor: nothing else was ever kept."""
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [{"id": "third_mono_loss", "where": "drop", "severity": 0.0 if "narrow" in marks else 6.0},
+               {"id": "loudness", "where": "drop", "severity": 1.0 if "loud" in marks else 9.0}]
+        if "loud" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 1.0, "off": -0.3})
+        return out
+
+    def move(key, mark):
+        return (key, 1.0, mark, lambda s: s.setdefault("marks", []).append(mark))
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda s, f, g: [m for m in [move("master", "loud"), move(("mono third", "hat", 8063), "narrow")]
+                                                              if m[2] not in s.get("marks", [])])
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=4, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["narrow"], got["report"]
+
+
+def test_a_lift_that_dulls_the_hits_is_tried_again_with_the_levels_alone(monkeypatch):
+    from djai.lean.producer import lead_level
+
+    def judge(score, got):
+        marks = score.get("marks", [])
+        out = [] if "level" in marks else [{"id": "lead_over_drums", "where": "drop", "severity": 2.0, "off": -2.0, "leader": "lead"}]
+        if "partner" in marks:
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -1.0})
+        return out
+
+    def apply(score, answer, steps=("level", "band", "partner")):
+        return score | {"marks": score.get("marks", []) + [s for s in ("level", "partner") if s in steps]}
+
+    monkeypatch.setattr(standards, "measure", lambda s, rendered: {"passages": [], "master": {}})
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda *a: [])
+    monkeypatch.setattr(lead_level, "apply", apply)
+    monkeypatch.setattr(lead_level, "settle", lambda score, *a, **k: (apply(score, {}), None,
+                                                                    [{"drop": "drop", "kept": True, "fault": False, "moves": [1], "say": "lifted"}]))
+    got = engineer.improve({"tracks": [], "sections": []}, None, rounds=6, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["level"] and "levels alone" in " ".join(got["notes"]), got["report"]
+
+
+def test_what_is_not_met_names_the_next_hand_and_where():
+    score = {"sections": [{"name": "build", "kind": "build", "from": 9, "to": 17}, {"name": "drop 1", "kind": "drop", "from": 17, "to": 33}],
+             "tracks": []}
+    fault = lambda i, where, sev, **more: {"id": i, "where": where, "severity": sev, "off": -1.0, "value": 3.3, "low": 5.0, "high": None,
+                                           "unit": "dB", "sure": "low", "trouble": None, **more}
+    got = engineer.next_hand(score, [fault("attack", "drop 1", 4.0), fault("lead_over_drums", "drop 1", 3.0),
+                                     fault("third_mono_loss", "build", 2.0, elsewhere=True, hz=8063), fault("tone", "drop 1", 1.0, hz=635, region="400 to 1600 Hz"),
+                                     fault("slope", "drop 1", 0.0)])
+    assert [(n["hand"], n["bars"]) for n in got] == [("kick", [17, 33]), ("lead sound", [17, 33]), ("effect", [9, 17]), ("arrangement", [17, 33])]
+    assert "attack" in got[0]["why"] and "8063" in got[2]["why"] and "400 to 1600 Hz" in got[3]["why"]
+
+
+def test_what_covers_the_tune_is_cut_in_the_tunes_own_thirds_before_anything_is_raised():
+    score = {"style": "club", "sections": [{"name": "drop 1", "kind": "drop", "from": 1, "to": 5}], "master": {"lufs": -8.5},
+             "tracks": [{"name": "kick", "sound": "kick.punch"}, {"name": "hook", "sound": "lead.supersaw", "role": "lead"},
+                        {"name": "bed", "sound": "pad.warm"}]}
+    at = lambda *hz: [0 if round(c) in hz else -80 for c in passage.CENTRES]
+    material = {"kick": _noise_of(at(63, 100, 2016, 2540), 3, 16), "hook": _noise_of(at(1600, 2016, 2540), 4, 16) * 0.5,
+                "bed": _noise_of(at(400, 2016, 2540), 5, 16)}
+    got = standards.measure(score, _desk(score, material))
+    faults = [{"id": "lead_over_drums", "where": "drop 1", "severity": 2.0, "off": -2.0, "leader": "lead"}]
+    (key, _, note, _), = engineer.uncover(score, faults, got)
+    assert key == ("uncover", "drop 1") and "bed" in note and "2016" in note
+    cut = engineer.apply(score, engineer.uncover(score, faults, got))
+    bands = next(d for d in cut["tracks"][2]["strip"] if d["kind"] == "eq" and d.get("why") == engineer.MARK)["bands"]
+    assert bands and all(db == -3.0 and q == 4.32 and 1000 <= hz <= 4100 for hz, db, q in bands)
+    assert {round(b[0]) for b in bands} <= {1600, 2016, 2540} and "strip" not in cut["tracks"][1], "the tune is not touched"
+    assert "strip" not in cut["tracks"][0], "nor the kick"
+    assert engineer.uncover(cut, faults, standards.measure(cut, _desk(cut, material))) == [], "3 dB at most, once"
+    assert engineer.uncover(score, [], got) == []
+
+
+def test_an_asked_loudness_that_was_not_reached_is_not_left_to_come_through_at_the_hits_cost(monkeypatch):
+    """Song 100 asks -6 LUFS and stands at -10: a louder verse freed the master, and every round broke the attack floor."""
+    def freed(score):
+        return "verse" in score.get("marks", []) and score["master"]["lufs"] > -9.5
+
+    def measure(score, rendered):
+        return {"passages": [], "master": {"reached": False, "lufs": -10.0}, "score": score}
+
+    def judge(score, got):
+        out = [{"id": "verse_under_drop", "where": "verse", "severity": 0.0 if "verse" in score.get("marks", []) else 3.0}]
+        if freed(score):
+            out.append({"id": "attack", "where": "drop", "severity": 2.0, "off": -0.3})
+        return out
+
+    move = ("verses", 3.0, "verse up", lambda s: s.setdefault("marks", []).append("verse"))
+    monkeypatch.setattr(standards, "measure", measure)
+    monkeypatch.setattr(standards, "judge", judge)
+    monkeypatch.setattr(standards, "line", lambda f: f["id"])
+    monkeypatch.setattr(standards, "notes", lambda got: [])
+    monkeypatch.setattr(engineer, "propose", lambda s, f, g: [] if "verse" in s.get("marks", []) else [move])
+    got = engineer.improve({"tracks": [], "sections": [], "master": {"lufs": -6.0}}, None, rounds=4, render_it=lambda s, m: None)
+    assert got["score"]["marks"] == ["verse"] and got["score"]["master"]["lufs"] == -10.0, got["report"]
+    assert "-6" in " ".join(got["notes"])

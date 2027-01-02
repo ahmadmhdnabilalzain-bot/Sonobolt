@@ -633,7 +633,6 @@ def test_the_room_before_a_kick_is_read_band_by_band(tmp_path):
     a, b = devices_room.before_kicks(beat(0.001) + holed, spans, frames), devices_room.before_kicks(beat(0.001) + held, spans, frames)
     assert a["kicks"] == b["kicks"] >= 20 and a["attack_db"] > b["attack_db"] + 6
     assert a["120_to_2000"] < -15 and abs(b["120_to_2000"]) < 1.5 and abs(b["under_120"] - a["under_120"]) < 1.5
-    filled = beat(0.001) + held
     song_ = np.concatenate((noise(16.0, 0.005), beat(0.001, 16.0) + sine(700, 16.0, 0.1)))       # 8 quiet bars, then 8
     sf.write(tmp_path / "a.wav", song_, RATE, subtype="FLOAT")
     got = devices_room.read_file(str(tmp_path / "a.wav"), 120)

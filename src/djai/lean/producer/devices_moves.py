@@ -67,16 +67,18 @@ def swept(x: np.ndarray, hz: np.ndarray, kind: str, rate: int) -> np.ndarray:
     return out
 
 
-def _eased(wet: np.ndarray, rate: int) -> np.ndarray:
-    """The filter leaves the path over the ``EASE_S`` before the place where it left it; where it closes, nothing changes.
-    Without this a jump back to open crosses the last frequencies in under a millisecond, and a held bass note arrives with
-    a thump."""
+def _eased(wet: np.ndarray, rate: int, late: int) -> np.ndarray:
+    """The filter leaves the path over ``EASE_S``, and is out ``late`` frames before the place where it would leave by
+    itself (the second half of a jump's glide), so that a jump back on a beat finds the whole sound on the beat. Where it
+    closes, nothing changes. Without the ease a jump crosses the last frequencies in under a millisecond, and a held bass
+    note arrives with a thump."""
     length = int(EASE_S * rate)
     if length < 2 or np.ptp(wet) == 0:
         return wet
     weights = np.hanning(length + 2)[1:-1]
     out = oaconvolve(np.concatenate((wet, np.full(length - 1, wet[-1]))), weights[::-1] / weights.sum(), mode="valid")
     out[out < 1e-9] = 0.0                                    # exactly the untouched sound once it is out
+    out = np.concatenate((out[late:], np.full(late, out[-1])))
     return np.minimum(wet, out)                             # the lower of the two: only a way out is eased
 
 
@@ -100,10 +102,10 @@ class Move(Strip):
             out_hz, in_hz = OPEN_HZ[what]
             if np.all(curve <= out_hz if what == "highpass" else curve >= out_hz):
                 return x
+            glide = int(0.010 * self.rate)
             if np.ptp(curve) > 0:               # a jump of the frequency (a "hold") becomes a glide, in pitch
-                glide = int(0.010 * self.rate)
                 curve = np.exp2(uniform_filter1d(np.log2(np.maximum(curve, FIRST_HZ)), glide, mode="nearest"))
-            wet = _eased(np.clip((curve - out_hz) / (in_hz - out_hz), 0.0, 1.0), self.rate)
+            wet = _eased(np.clip((curve - out_hz) / (in_hz - out_hz), 0.0, 1.0), self.rate, glide // 2 + 1)
             y = swept(x, curve, "high" if what == "highpass" else "low", self.rate)
             return x + wet[:, None] * (y - x)
         round_ms = int(0.003 * self.rate)

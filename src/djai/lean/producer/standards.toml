@@ -406,12 +406,6 @@ how = "per third octave of the finished mix in each drop and build, the middle a
 ours = "the 35 dB; the released songs were not measured third by third"
 source = "the lead's mono rule of 2 January 2027 (from the house style part): no third octave loses more than 1 dB"
 
-# ------------------------------------------------------------------------------------------------ withdrawn: the desk does not judge these
-[[withdrawn]]
-id = "attack_loss"
-high = 1.0
-why = "the lead's 1 dB rule, withdrawn on 1 January 2027 for the attack on the finished mix; kept unchanged for checks.py, whose owner drops it"
-
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]
 what = "kick bodies of released remixes"

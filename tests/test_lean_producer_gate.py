@@ -131,7 +131,7 @@ def test_the_build_is_described_and_never_faulted_from_audio():
     """Released builds do everything the refused one did, bar by bar (17 places read): only the score can judge ours."""
     for how in ("two", "short"):
         got = _judged(builds=how)["build"]
-        assert got.verdict == gate.REMARK and "under the drop" in got.value and "3 to 17 dB under" in got.allowed, got
+        assert got.verdict == gate.REMARK and "under the drop" in got.value and "18 released drops" in got.allowed, got
 
 
 def test_the_same_build_twice_of_a_strangers_recording_is_only_told():
@@ -191,11 +191,24 @@ def test_on_other_peoples_recordings_loudness_and_true_peak_are_remarks():
     assert ours["true_peak"].verdict == ours["loudness"].verdict == gate.FAULT, (ours["true_peak"], ours["loudness"])
 
 
-@pytest.mark.parametrize("under, ours, verdict", [([-5.0, -4.0], True, "remark"), ([-2.0, -5.0], True, "fault"), ([2.0, -5.0], True, "fault"),
-                                                   ([-2.0, -2.0], False, "remark")])
-def test_on_our_files_a_drop_must_stand_3_db_over_its_build(under, ours, verdict):
-    """-2 and -3 dB are what the refused version 11 reads; a build louder than its drop was read on a house remix of ours."""
+@pytest.mark.parametrize("under, ours, verdict", [([-5.0, -4.0], True, "remark"), ([-2.0, -5.0], True, "remark"), ([-1.0, -5.0], True, "remark"),
+                                                   ([-0.5, -5.0], True, "fault"), ([2.0, -5.0], True, "fault"), ([2.0, -5.0], False, "remark")])
+def test_on_our_files_a_drop_must_stand_1_db_over_its_build(under, ours, verdict):
+    """The 18 released drops read 6 dB over to 1 dB under their last four bars, and 8 of them under 3 dB over: 3 is the tools' aim."""
     assert gate.build_verdict(under, ours) == verdict
+
+
+def test_the_lows_are_gone_where_they_lie_5_db_under_the_drops_and_a_one_bar_fill_does_not_end_it():
+    level = [-14.0] * 12 + [-10.0] * 4
+    low = [-12.0] * 2 + [-18.0] * 5 + [-12.0] + [-19.0] * 4 + [-12.0] * 4          # ten bars out, one of them filled
+    assert gate.build_reading(level, low)["gone"] == 10
+    assert gate.build_reading(level, [-12.0] * 10 + [-16.0] * 2 + [-12.0] * 4)["gone"] == 0          # 4 dB under is not out
+
+
+@pytest.mark.parametrize("under, ours, verdict", [(-6.4, True, "pass"), (-6.5, True, "remark"), (-7.0, True, "remark"), (-7.1, True, "fault"),
+                                                   (-9.0, False, "remark")])
+def test_the_room_before_a_kick_has_a_margin_over_the_release_that_stands_at_the_limit(under, ours, verdict):
+    assert gate.room_verdict(under, ours) == verdict
 
 
 def test_on_our_files_two_builds_alike_are_a_fault_and_the_row_says_by_how_much():
@@ -264,7 +277,9 @@ def test_an_empty_place_before_the_kicks_of_a_drop_is_a_fault_of_ours_and_a_rema
 
 def test_one_reading_of_a_build_serves_the_gate():
     assert gate.build_faults([-20, -21, -28, -22, -20], 4.0) == []                             # 8 dB down and up again: releases do it
-    said = gate.build_faults([-18, -20, -30, -21, -20], 2.0)
-    assert any("falls 12" in x for x in said) and any("2 dB under its drop" in x for x in said), said
+    said = gate.build_faults([-18, -20, -30, -21, -20], 0.5)
+    assert any("falls 12" in x for x in said) and any("under its drop" in x for x in said), said
+    assert gate.build_faults([], 2.0) == [] and gate.build_remarks([], 2.0) and gate.build_remarks([-18, -20, -25, -20], 4.0)
+    assert not gate.build_remarks([-18, -20, -22, -20], 4.0)
     assert gate.build_verdict([-5.0], True, [12.0]) == gate.FAULT and gate.build_verdict([-5.0], False, [12.0]) == gate.REMARK
     assert "inside" in _judged()["build"].value

@@ -179,6 +179,14 @@ def test_level_moves_late_in_the_song_are_not_refused_and_those_in_the_tried_bar
     assert said({**line(0), "name": "bass line", "level": -40}) == []                        # a written line keeps its own
 
 
+def test_a_written_bass_line_over_the_kick_is_reported_with_no_advice_it_cannot_take(made_packs):  # noqa: F811
+    """The bass line writer owns its level and ducking: the chooser reads the result and only says what it finds."""
+    from test_lean_producer_promises import Song
+
+    got = C.choose("A minor", bpm=124, style="club", line={**line(0), "name": "bass line", "level": 6}, material=Song())
+    assert len(got["line"]) == 1 and "dB" in got["line"][0] and "duck" not in got["line"][0] and "shorten" not in got["line"][0]
+
+
 def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(made_packs):  # noqa: F811
     """A kick turned down to meet the bass puts the clap over the kick (heard on a whole song)."""
     got = C.choose("A minor", bpm=124, style="club")

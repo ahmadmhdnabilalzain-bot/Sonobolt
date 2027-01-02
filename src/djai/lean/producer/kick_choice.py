@@ -242,7 +242,8 @@ def _under(score: dict, material, line: dict, first: float, until: float) -> lis
 
 def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: str) -> list[str]:
     """[] when in the body of every kick the bass lies ``BASS_UNDER_DB`` under it; else one sentence with what to change,
-    its figures tried out. Four kicks a bar, over the first eight bars in which the line plays."""
+    its figures tried out (a line the bass line writer wrote sets itself: what is found is only said). Four kicks a bar,
+    over the first eight bars in which the line plays."""
     duck = line.get("duck") or {}
     by = duck.get("by", "kick")
     first = min(float(p["from"]) for p in line["play"])
@@ -277,6 +278,11 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
         return []
     worst = min(x[0] for x in bad)
     notes = ", ".join(sorted({x[1] for x in bad}))
+    said_at = f"{worst:.0f} dB under" if worst >= 0 else f"{-worst:.0f} dB over"
+    said = (f"under {len(bad)} of {len(found)} kicks the bass ({notes}) lies only {said_at} the kick in its body "
+            f"({BASS_UNDER_DB:g} under is wanted)")
+    if line.get("name") in bass_line.OWN:
+        return [said]
     depth = duck.get("depth_db", 0) + BASS_UNDER_DB - worst + 2
     beats = max(float(duck.get("beats", 0)), 0.5)
     for _ in range(4):                                          # say only figures that were tried
@@ -287,9 +293,7 @@ def check_line(got: dict, line: dict, material, *, key: str, bpm: float, style: 
         depth, beats = depth + 6, min(1.0, beats + 0.25)
     advice = (f'give the bass track "duck": {{"by": "{by}", "depth_db": {depth}, "beats": {beats:g}}}' if not left else
               "ducking alone does not clear it: shorten those notes or move them off the beat")
-    said_at = f"{worst:.0f} dB under" if worst >= 0 else f"{-worst:.0f} dB over"
-    return [f"under {len(bad)} of {len(found)} kicks the bass ({notes}) lies only {said_at} the kick in its body "
-            f"({BASS_UNDER_DB:g} under is wanted): {advice}"]
+    return [f"{said}: {advice}"]
 
 
 def choose(key: str, chords: Sequence = (), bpm: float = 124, style: str = "club", bass: str | None = "bass.sub",
@@ -368,7 +372,8 @@ def said(got: dict, key: str, bass: str | None, written: bool = False) -> str:
         out.append(f'and on the bass track "level": {got["bass_level"]:g} (lined up with {bass} on the chord\'s root, and set in level '
                    "against it; with another bass, ask again).")
     if got.get("line") is not None:
-        out += [f"STILL WRONG with your bass line: {x}" for x in got["line"]] or ["Your bass line stays clear of the kick's body on every note."]
+        wrong = "The written bass line, for its writer to mend" if written else "STILL WRONG with your bass line"
+        out += [f"{wrong}: {x}" for x in got["line"]] or ["Your bass line stays clear of the kick's body on every note."]
     if got.get("doubt"):
         out.append(f"Worth a look: {got['doubt']}.")
     out += [f"STILL WRONG: {x}" for x in got["faults"]] or ["Nothing measured is wrong with it; nobody has heard it."]

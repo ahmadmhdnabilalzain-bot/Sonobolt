@@ -72,8 +72,7 @@ def test_the_lows_come_back_on_the_beat_without_a_thump(phase):
     y = _bus_moved({"highpass": [[9, 20], [13, 800, "slow"], [13, 20, "hold"]]}, x.copy(), np.arange(n), clock)
     ms = lambda a, b: slice(beat + int(a * RATE / 1000), beat + int(b * RATE / 1000))    # noqa: E731
     assert np.abs(y[ms(-200, -40)]).max() < 0.001                                       # gone until just before
-    assert np.array_equal(y[ms(5, 500)], x[ms(5, 500)])                                 # the untouched note, 5 ms after the beat
-    assert np.abs(y[ms(0, 5)] - x[ms(0, 5)]).max() < 0.05 * 0.3                         # and all but there on it
+    assert np.array_equal(y[ms(0, 500)], x[ms(0, 500)])                                 # the untouched note, from the beat itself
     assert np.abs(np.diff(y[ms(-40, 60), 0])).max() < 1.05 * np.abs(np.diff(x[ms(-40, 60), 0])).max()
     low = sosfiltfilt(butter(4, 35, "lowpass", fs=RATE, output="sos"), y[:, 0])
     assert np.abs(low[ms(-50, 80)]).max() < 0.15 * 0.3              # a clean 25 ms fade-in of this note gives 0.10; a snap, 0.4

@@ -13,6 +13,7 @@ strokes too, a chord gives one pitch, and a soft or tied note is missed. Nothing
 from __future__ import annotations
 
 from functools import lru_cache
+from statistics import median
 
 import numpy as np
 
@@ -115,3 +116,109 @@ def _agreed(notes: list, figure: dict, at: float) -> float | None:
             step, pitch = min(notes, key=lambda n: abs(n[0] - phase))
             return pitch if abs(step - phase) <= 1.0 else None
     return None
+
+
+# ---- a recorded hook that stands under the drums -------------------------------------------------------------------------
+#
+# Turning it up is not the cure: it is doubled, so that it gets weight and width of its own. Two ways, chosen by what is
+# known of the notes. Sure notes (``material.figure["state"] == "sure"``): a lead of the style on the recording's strokes, the
+# ``under`` play above, an octave up. Unsure notes: no instrument may guess them, so the recording is its own double
+# (``band`` below). Nothing here was judged by ear.
+
+BAND_HZ = 500.0          # the band the double lives in: where a recorded hook is lost under the drums
+BAND_STRIP = [{"kind": "eq", "highpass": BAND_HZ, "highpass_slope": 24},
+              {"kind": "saturation", "drive_db": 12},
+              {"kind": "width", "width": 1.5, "mono_below": 200}]
+BAND_DB = 1.0            # the level at which both measured drops passed (store songs 66 and 99)
+PAD = "pad.warm"
+PAD_VALUES = {"attack": 0.05, "release": 0.2}      # pad.warm's own 0.6 s and 1.2 s left a drop's first beat 9 dB low and rang past it
+
+
+def band(score: dict, take: str, level: float = BAND_DB, pad_level: float = -6.0, pad: str = PAD) -> dict:
+    """``score`` with the take track ``take`` doubled without a note: a second take of the same bars, above ``BAND_HZ``,
+    saturated and wide, at ``level`` dB beside the usual for a lead, and a pad on the score's chords under it (none where the
+    score names no chords). A new score;
+    the two tracks are ordinary ones and may be changed."""
+    from .pattern_tools import voice_chord          # deferred: it reads the score
+
+    track = next((t for t in score["tracks"] if t["name"] == take), None)
+    if track is None or "part" not in track or track["part"] == "voice":
+        raise ValueError(f"{take!r} is no take of an instrument's part: the singer is never doubled")
+    spans = [(float(p["at"]), float(p["at"]) + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)) for p in track["play"]]
+    chords = sorted((float(bar), name) for bar, name in score.get("chords") or [])
+    plays = []
+    for a, b in spans if chords else []:          # a score that names no chords gets the double alone
+        here = [name for bar, name in chords if bar <= a][-1:] or [chords[0][1]]
+        marks = [(a, here[0]), *[(bar, name) for bar, name in chords if a < bar < b], (b, None)]
+        for (start, name), (end, _) in zip(marks, marks[1:]):
+            bar = int(start)
+            notes = [[1, (start - bar) * 16 + 1, (end - start) * 16, pitch, 0.7] for pitch in voice_chord(name, "spread")]
+            plays.append({"notes": notes, "bars": max(int(end - bar + 0.999), 1), "from": bar, "to": int(end + 0.999)})
+    double = {"name": f"{take} band", "part": track["part"], "role": "lead", "level": level, "strip": [dict(d) for d in BAND_STRIP],
+              "play": [dict(p) for p in track["play"]], **{k: track[k] for k in ("duck", "sends", "pan") if k in track},
+              "why": "the recording doubled by its own upper band: its notes are not sure enough for an instrument"}
+    from . import sound_registry
+
+    has = getattr(sound_registry.sounds().get(pad), "params", {})
+    under = {"name": f"{take} pad", "sound": pad, "role": "chords", "level": pad_level, "play": plays,
+             "values": {k: v for k, v in PAD_VALUES.items() if k in has},
+             **{k: track[k] for k in ("duck",) if k in track}, "why": "the chord held under the doubled hook"}
+    return {**score, "tracks": [*score["tracks"], double, *([under] if plays else [])]}
+
+
+def expand(score: dict) -> dict:
+    """``score`` with every ``"double": "band"`` of a track written out as its two tracks (``band``); the score itself when
+    none asks. Call it before the score is checked, rendered or kept, so that every reader sees ordinary tracks."""
+    asked = [(t["name"], t["double"]) for t in score.get("tracks") or [] if "double" in t]
+    if not asked:
+        return score
+    out = {**score, "tracks": [{k: v for k, v in t.items() if k != "double"} for t in score["tracks"]]}
+    for name, preset in asked:
+        if preset != "band":
+            raise ValueError(f"track {name!r}: a take is doubled as \"band\" (an instrument doubles it with an \"under\" play); not {preset!r}")
+        out = band(out, name)
+    return out
+
+
+# ---- a made double for a lead that is thin or short over the drums ------------------------------------------------------
+#
+# A second track with the lead's own notes (``lead_level``'s partner; only where the notes are sure). Chosen for a sound that
+# fills 1 to 4 kHz by itself, measured on a made-up hook: of each one's power, that band holds -1 to -4.5 dB for the three
+# below, at median MIDI 55 to 80; the airy pipe and the metal pluck reach that only high up. All three lose under 1 dB in
+# mono in any third octave. What it does not tell: how any of it sounds beside a recording. How loud is the caller's to set.
+
+MADE_PLUCKED = {"sound": "synth.pluck_bright", "values": {"bright": 0.7}}
+MADE_HELD = {"sound": "synth.reed_loud", "values": {"bright": 0.8, "movement": 0.2, "breath": 0.1}}   # little pitch movement
+MADE_RAVE = {"sound": "lead.rave", "values": {"movement": 0.2}}
+HELD_SIXTEENTHS = 3.0        # a hook whose middle note is this long or longer is held, not plucked
+UP_BELOW = 67                # a hook whose middle pitch is under this is doubled an octave up
+
+
+def made(style: str, notes: list[tuple[float, float]]) -> list[dict]:
+    """The made doubles for a lead with these ``(MIDI, length in sixteenths)`` notes, the first to try first: each
+    ``{"sound", "octave", "values"}``, the octave against the lead's own notes (``raised`` writes it). [] for no notes."""
+    from . import sound_registry
+
+    if not notes:
+        return []
+    pitches = [p for p, _ in notes]
+    held = median(n for _, n in notes) >= HELD_SIXTEENTHS
+    first, second = (MADE_HELD, MADE_PLUCKED) if held else (MADE_PLUCKED, MADE_HELD)
+    out = []
+    for choice in (MADE_RAVE, first) if style == "future_rave" else (first, second):
+        sound = sound_registry.sounds()[choice["sound"]]
+        up = (median(pitches) < UP_BELOW and max(pitches) + 12 <= sound.high) or min(pitches) < sound.low
+        out.append({"sound": sound.name, "octave": int(up), "values": dict(choice["values"])})
+    return out
+
+
+def raised(play: dict, octaves: int) -> dict:
+    """A copy of ``play`` that sounds ``octaves`` higher: written notes are moved, a tune of the song (``tune``, ``hook``,
+    ``under``) takes it as its "octave"."""
+    from .score import midi as midi_of      # deferred: the score names this module
+
+    if not octaves:
+        return dict(play)
+    if "notes" in play:
+        return play | {"notes": [[*n[:3], midi_of(n[3]) + 12 * octaves, *n[4:]] for n in play["notes"]]}
+    return play | {"octave": int(np.clip(play.get("octave", 0) + octaves, -2, 2))}
