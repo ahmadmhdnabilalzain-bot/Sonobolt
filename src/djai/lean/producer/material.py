@@ -160,6 +160,19 @@ class Material:
             same = any(min(b, w + melody["bars"]) - max(a, w) >= (b - a) / 2 for a, b in words["places"] for w in melody["where"])
         return {"words": words, "melody": melody, "same": same}
 
+    def hook_places(self, use: str) -> list[tuple[float, float]]:
+        """Where "the hook" is, in song bars, for what is to be done with it. This is the one list everything reads.
+
+        ``"chop"`` (what is chopped or looped of the singer): the places of the most sung line, as people sing along to it;
+        where no line repeats, the strongest melody's. ``"instrument"`` (what an instrument plays): the strongest melody's."""
+        if use not in ("chop", "instrument"):
+            raise ValueError(f'hook_places is for "chop" or "instrument", not {use!r}')
+        got = self.hooks
+        if use == "chop" and got["words"]:
+            return [(a, b) for a, b in got["words"]["places"]]
+        melody = got["melody"]
+        return [(w, w + melody["bars"]) for w in melody["where"]] if melody else []
+
     def _hook_rows(self) -> list[str]:
         got = self.hooks
         words, melody = got["words"], got["melody"]
@@ -168,7 +181,8 @@ class Material:
         places = ", ".join(f"{_bar(round(a, 2))}-{_bar(round(b, 2))}" for a, b in words["places"])
         return [f"  two hooks, choose: by the words L{words['line']} (sung {words['times']} times) at bars {places}; by the melody "
                 f"bars {', '.join(map(str, melody['where']))} ({melody['bars']} bars long): "
-                + ("the same places" if got["same"] else "DIFFERENT places")]
+                + ("the same places" if got["same"] else "DIFFERENT places")
+                + ". Unless you have a reason: chop and loop the singer from the words' line, play the melody's on an instrument"]
 
     def _drums_said(self, part: str, a: float, b: float) -> str:
         got = self.take_drums(part, a, b)
