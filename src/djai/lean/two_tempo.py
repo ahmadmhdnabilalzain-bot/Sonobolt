@@ -360,10 +360,10 @@ def _late_on_lines(x: np.ndarray, t0: float, period: float, rate: int) -> float 
     return float(np.median(bars))
 
 
-def _read_offset(drums: np.ndarray, beat0: int, bpm: float, rate: int) -> float | None:
-    """The middle offset of a part's drums from lines starting at sample ``beat0``, s, as the sheet's own reader takes it, with all
-    bands; None where it cannot read."""
-    from . import SAMPLE_RATE, grid_view
+def _read_line(drums: np.ndarray, beat0: int, bpm: float, rate: int) -> tuple[float, dict[str, float]] | None:
+    """``(middle offset, each band's own)`` of a part's drums from lines starting at sample ``beat0``, s, as the sheet's own reader
+    takes them; None where it cannot read. A band's own: the middle of its solid readings over the stretches."""
+    from . import SAMPLE_RATE, grid_view, waveform
     at = beat0 / rate
     if rate != SAMPLE_RATE:                              # its windows are counted in samples of that rate
         drums, rate = soxr.resample(np.ascontiguousarray(drums, np.float32), rate, SAMPLE_RATE), SAMPLE_RATE
@@ -372,7 +372,12 @@ def _read_offset(drums: np.ndarray, beat0: int, bpm: float, rate: int) -> float 
     except ValueError:
         return None
     line = next(c for c in grid_view.verdict(found) if c.name == "grid_offset")
-    return line.value / 1000 if line.judged and line.value is not None else None
+    if not line.judged or line.value is None:
+        return None
+    mono = grid_view._mono(drums, rate)
+    grid = grid_view._Grid(waveform.split_bands(mono, rate), rate, bpm, at, len(mono) / rate)
+    reads = [grid.readings(a, b) for a, b in grid_view._window_starts(grid.beats)]
+    return line.value / 1000, {k: float(np.median([r[k][0] for r in reads if k in r])) for k in grid.curves if any(k in r for r in reads)}
 
 
 def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
@@ -390,10 +395,15 @@ def on_the_kick(song: Song) -> tuple[Song, float, str | None]:
         return song, 0.0, what
     shift = int(round(float(np.clip(late, -MOVE_MOST_S, MOVE_MOST_S)) * song.rate))
     by, beat0 = shift / song.rate, song.beat0 + shift
-    # the low hits alone can be a late group beside the beat: every band of the drums must then read the moved lines nearer
+    # the low hits alone can be a late group beside the beat: what the sheet's reader reads on the old lines must agree. Moving a line
+    # moves no sound, so the same hit reads ``by`` less from the moved one; nothing is read again there, where the reader's fixed look
+    # around a line can take in another sound
     drums = song.stems.get("drums")
-    was, then = (None, None) if drums is None else (_read_offset(drums, at, song.bpm, song.rate) for at in (song.beat0, beat0))
-    if was is None or then is None or abs(was) - abs(then) <= MOVE_GAIN_S:
+    read = None if drums is None else _read_line(drums, song.beat0, song.bpm, song.rate)
+    if read is None:
+        return song, 0.0, what
+    was, bands = read
+    if abs(was) - abs(was - by) <= MOVE_GAIN_S or any(abs(v - by) > abs(v) for v in bands.values()):       # no band may end farther
         return song, 0.0, what
     source = np.asarray(song.report["source_s"], float)            # second of the recording on every line
     lines = song.beat0 / song.rate + period * np.arange(len(source))
