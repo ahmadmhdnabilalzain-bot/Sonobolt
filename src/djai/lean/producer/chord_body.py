@@ -196,11 +196,7 @@ def _candidates(score: dict, material, number: int) -> list[str]:
 
 def _play(score: dict, track: dict, companions: list, material, drop: dict) -> np.ndarray:
     """``track`` as it will sound in this drop: rendered with the kick that ducks it and the voice it gives way to."""
-    from .render import render          # the renderer imports much
-
-    alone = {k: v for k, v in score.items() if k not in ("tracks", "buses", "fx", "master")} | {"tracks": [*companions, track]}
-    got = render(alone, material, (drop["from"], drop["to"]))
-    return got.tracks[track["name"]][got.at(drop["from"]):got.at(drop["to"])]
+    return lead_level.heard_alone(score, [*companions, track], track["name"], material, drop)
 
 
 def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None, like: tuple | None = None) -> dict:
