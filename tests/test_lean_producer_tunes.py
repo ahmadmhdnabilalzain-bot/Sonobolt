@@ -241,3 +241,11 @@ def test_a_read_hook_carries_the_line_that_may_be_played(read):
     hook = read["tunes"]["hook"]
     line = tunes.sure_line(hook)
     assert line.kind == "whole" and line.share >= tunes.OFFER_SHARE and line.notes == hook.notes
+
+
+def test_a_note_comes_back_where_a_return_sings_it_at_all_however_short_or_faint():
+    faint = [BASE[:6], BASE[:6], BASE[:6]]                                   # the lines are made from the firm notes
+    every = [BASE, BASE, BASE]                                               # what each return sings
+    assert tunes.offer([BASE, BASE, BASE], [BASE, [], []], 0, [0], heard=every)["share"] == 1
+    assert tunes.offer(faint, [BASE, [], []], 0, [0], heard=every)["share"] == 1        # held against all that was sung
+    assert tunes.left_out(tunes.majority, [BASE, BASE, faint[0]], every) == 1
