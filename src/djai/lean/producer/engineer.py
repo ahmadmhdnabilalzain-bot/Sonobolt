@@ -1008,6 +1008,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             if step:
                 told.append(f"last: {step} kept round(s) taken back: with the style's balance a floor broke")
             break
+    score, kept = voice_chain.held_s(score, material)          # a lift that brings the singer's s up is held (not re-measured)
+    told += kept
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:
@@ -1106,8 +1108,6 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
         return rendered
 
     got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=watched)
-    got["score"], kept = voice_chain.held_s(got["score"], material)          # a lift that brings the singer's s up is held
-    got["notes"] = [*got["notes"], *kept]
     rows = table(first[0], summary(got["measured"]))
     held = got["measured"]["master"]
     unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
