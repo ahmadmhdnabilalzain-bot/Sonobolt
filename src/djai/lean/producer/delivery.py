@@ -458,10 +458,15 @@ def _sum(rendered, score: dict, studio, group: str) -> np.ndarray | None:
 
 # --------------------------------------------------------------------------- the checks
 def beat_offsets(score: dict, material) -> np.ndarray:
-    """Ms each of the song's own kicks lies after the remix's grid, in every take of the singer, after the change of tempo."""
-    rate, bpm, found = material.rate, float(score["bpm"]), []
+    """Ms each of the song's own kicks lies after the remix's grid, in every take of the singer, after the change of tempo.
+    A piece of the song counts once however often it is played: this judges the grid and the change of tempo, and one bar
+    whose drummer is late, looped through the drops, would otherwise outvote the rest of the song."""
+    rate, bpm, found, read = material.rate, float(score["bpm"]), [], set()
     bar, beat = 240.0 / bpm, 60.0 / bpm
     for t in _voice_takes(score):
+        if (piece := (round(t["a"], 3), round(t["b"], 3), t["s"])) in read:
+            continue
+        read.add(piece)
         drums = _mono(material.take("drums", t["a"], t["b"], bpm, stretch=t["s"]))
         when = (t["at"] - 1) * bar + kicks.times(drums, rate) / rate
         grid = beat * min(t["s"], 1.0)
