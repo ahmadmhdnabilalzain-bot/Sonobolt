@@ -290,14 +290,32 @@ def _work(k: int) -> Built:
     return build(jobs[k], material)
 
 
+def _cost(job) -> int:
+    """How long a track is likely to take to make, in notes: a take is stretched, and a kit's tops are made hit by hit."""
+    if job.sound is None:
+        return 100 * len(job.takes)
+    by_hit = job.sound.name.startswith("kit.") and job.sound.name.rsplit("_", 1)[-1] in ("hat", "openhat", "shaker", "ride", "perc")
+    return len(job.notes) * (10 if by_hit else 1)
+
+
+def _one_thread() -> None:
+    """In a forked builder: its linear algebra on one thread. The builders are side by side already, and the library's own
+    threads only spin beside them (the same samples; ``threadpoolctl`` comes with librosa, and without it nothing changes)."""
+    try:
+        from threadpoolctl import threadpool_limits
+    except ImportError:
+        return
+    threadpool_limits(1, user_api="blas")
+
+
 def _build_all(jobs: list[Job], material, workers: int) -> list[Built]:
     global _SHARED
     if not workers or len(jobs) < 2 or "fork" not in multiprocessing.get_all_start_methods():
         return [build(job, material) for job in jobs]
     _SHARED = (jobs, material)
     try:
-        with ProcessPoolExecutor(min(workers, len(jobs)), mp_context=multiprocessing.get_context("fork")) as pool:
-            order = sorted(range(len(jobs)), key=lambda k: -len(jobs[k].notes) - 50 * len(jobs[k].takes))
+        with ProcessPoolExecutor(min(workers, len(jobs)), mp_context=multiprocessing.get_context("fork"), initializer=_one_thread) as pool:
+            order = sorted(range(len(jobs)), key=lambda k: -_cost(jobs[k]))      # the long ones first: they set the end
             made = dict(zip(order, pool.map(_work, order)))
         return [made[k] for k in range(len(jobs))]
     finally:
