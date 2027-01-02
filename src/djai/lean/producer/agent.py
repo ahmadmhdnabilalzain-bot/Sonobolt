@@ -920,6 +920,7 @@ def _work(request: dict) -> dict:
             rounds = request.get("rounds")
             return {"got": brief.optional("engineer").mend(request["score"], material, **({"rounds": rounds} if rounds else {}))}
         except Exception as exc:  # noqa: BLE001 - said to the run, which goes on without the mend
+            log.warning("the engineer's mend crashed", exc_info=True)          # the trace, for whoever has to cure it
             return {"error": f"{type(exc).__name__}: {exc}"}
     bars = request.get("bars")
     return _played(material, studio(), request["score"], Path(request["into"]), request["audio"], bars and tuple(bars),

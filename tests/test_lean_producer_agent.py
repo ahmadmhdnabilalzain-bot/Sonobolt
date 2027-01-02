@@ -2120,3 +2120,13 @@ def test_a_tone_fault_names_the_parts_that_fill_its_third_octave(tmp_path):
     model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
     run(tmp_path, model, studio, turns=2)
     assert "1000 Hz is filled by pad 100 %" in model.asked[1][1]
+
+
+def test_a_mend_that_crashes_apart_leaves_its_trace(monkeypatch, caplog):
+    def mend(s, m, **kw):
+        raise ValueError("operands could not be broadcast together")
+
+    _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend))
+    monkeypatch.setattr(agent, "load", lambda folder: Song())
+    got = agent._work({"stage": "mend", "folder": "07", "score": remix()})
+    assert "operands" in got["error"] and "Traceback" in caplog.text
