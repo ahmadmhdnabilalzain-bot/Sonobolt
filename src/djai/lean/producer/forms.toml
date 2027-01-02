@@ -149,7 +149,7 @@ sections = [
   {job = "drop-sung", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "every-second"},
   {job = "break", bars = 16, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "verses", new = "the next words"},
   {job = "build", bars = 8, energy = 0.7, build_kind = "riff", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "more", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the singer sings through it while it is filtered", new = "unlike the first: they sing through"},
-  {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "hook-bar", new = "the next words came before it"},
+  {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"], voice = "hook-bar", new = "the song's chords come in under it"},
   {job = "turn", bars = 1, energy = 0.6, plays = ["kick", "snare", "lead"], voice = "hook-bar", why = "no bass: the one hook bar stands alone", new = "the turn into the last stretch"},
   {job = "drop-sung", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "every-second", new = "the other chorus's bars"},
   {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},

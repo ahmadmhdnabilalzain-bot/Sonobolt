@@ -25,7 +25,8 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import buildups, checks_steps, devices_room, drum_kits, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
+from . import buildups, checks_steps, devices_room, drum_kits, forms, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
+from .score import SINGER_MOST as SCORE_SINGER_MOST
 from .score import midi, singer_key
 
 OK, FAULT, UNSURE, MISSING = "ok", "fault", "unsure", "not measured"
@@ -36,15 +37,15 @@ PHRASE = 4                                   # bars: as ``song_check`` counts ph
 SUNG_UNDER_DB, SUNG_BAR = 12.0, 0.35         # as ``song_check.sheet``: sung is within 12 dB of the usual singing; a third of a bar
 LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
 AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
-BUILD_BARS, WET_DB = 8, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
-LOSS_WARN_DB = 3.0                             # of a hit's attack taken by the master: worth a look, no fault
-SINGER_MOST, LEAD_OVER_HZ = 2, standards.LEAD_OVER_HZ   # semitones a take may move without a "why"; who leads is read above this
+BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
+LOSS_WARN_DB = render_loud.MOST_ATTACK_LOST_DB   # of a hit's attack taken by the master: worth a look, no fault
+SINGER_MOST, LEAD_OVER_HZ = SCORE_SINGER_MOST, standards.LEAD_OVER_HZ   # semitones a take may move without a "why"; who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
-SUB_HZ, SUB_DB, SUNG_SUB_DB = (35.0, 62.0), -12.0, -20.0          # under the whole, with a beat; where the singer stands without one
+SUB_HZ, SUB_DB, SUNG_SUB_DB = gate.SUB_HZ, gate.BASS_DB, gate.SUNG_BASS_DB          # under the whole, with a beat; where the singer stands without one
 BASS_TOP_HZ = 80.0                                                 # a bass whose lowest partial lies above this is an octave up
 # The bass beside the kick, both tracks in 36 to 141 Hz: a remark over this (one split released remix holds its bass 6.8 dB under its drums in the
 # drop and 4.3 under the singer). The fault is the empty place before the kick (``gate.ROOM_DB``); this names its cause.
-BESIDE_HZ, BESIDE_DB = (36.0, 141.0), 10.0
+BESIDE_HZ, BESIDE_DB = (36.0, 141.0), kick_choice.BASS_UNDER_DB
 BASS_GAP_MS = 60.0                              # a bass silent longer than this before the kick is named as short (about an eighth of a beat)
 
 @dataclass(frozen=True)
@@ -810,14 +811,17 @@ def _low_runs(r: _Remix) -> Line:
     held = [s for s, _, _ in rows if "no bass" not in str(s.get("why") or "").lower()]          # the form may leave a section without one
     drops = [s for s in held if s["kind"] == "drop"]
     under, why = _room(r, bass, kick, drops, kicks) if drops else (None, [])
+    near = under is not None and not why and under <= -gate.ROOM_REMARK_DB + 0.05
     if why:
         text += f". In the drops the 100 ms before a kick lie {-under:.1f} dB under their own level below 120 Hz, at most {gate.ROOM_DB:g} (released remixes): {'; '.join(why)}"
     elif under is not None:
-        text += f". In the drops the 100 ms before a kick lie {max(-under, 0):.1f} dB under their own level below 120 Hz, at most {gate.ROOM_DB:g}"
+        text += f". In the drops the 100 ms before a kick lie {max(-under, 0):.1f} dB under their own level below 120 Hz, at most {gate.ROOM_REMARK_DB:g}"
+        if near:
+            text += " (one release stands there: worth a look, the fault is past " + f"{gate.ROOM_DB:g})"
     quiet = [] if kick is None or bass is None else [(s, d) for s in held if (d := _beside_kick(r, kick, bass, s)) is not None and d > BESIDE_DB + 0.05]
     if quiet and not why:                              # on its own a remark: the place before the kick is what is judged
         text += (". Worth a look, the bass is there but quiet: " + ", ".join(f"{s['name']} (bar {int(s['from'])}) {d:.1f} dB under the kick" for s, d in quiet[:6]))
-    state = FAULT if high > BASS_TOP_HZ or why or any(under_ < floor - 1 for _, under_, floor in thin) else UNSURE if thin or quiet else OK
+    state = FAULT if high > BASS_TOP_HZ or why or any(under_ < floor - 1 for _, under_, floor in thin) else UNSURE if thin or quiet or near else OK
     worst = thin[0][0] if thin else drops[0] if why else quiet[0][0] if quiet else None
     return Line("low_runs", state, int(worst["from"]) if worst else None, f"{text}. Measured as the bass line tool does: 35 to 62 Hz against the whole mix in the gaps between the kicks; at most "
                 f"{-SUB_DB:.0f} dB under with a beat, {-SUNG_SUB_DB:.0f} where the singer stands without one (released remixes 9 to 10 and 14 to 19). Builds, and a bare "
@@ -2259,9 +2263,14 @@ def _builds(r: _Remix) -> Line:
             elif not any(start - 18 <= lows[k] <= start - 3 for k in bars) and (gone := next((k for k in read if lows[k] < start - 18), None)) is not None:
                 doubts.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
-        fallen = [(k, ref - loud(k, k + 1)) for k in read if ref - loud(k, k + 1) > 3 and not (keeps and k >= b - 1)]
-        if fallen:
-            doubts.append((fallen[0][0], f"the level falls {max(d for _, d in fallen):.1f} dB from bar {fallen[0][0]}, before the hole"))
+        inside = [k for k in read if not (keeps and k >= b - 1)]
+        fall, where = gate.build_sag([ref, *(loud(k, k + 1) for k in inside)])            # the one reading the gate and the tool use
+        if gate.BUILD_SAG_REMARK_DB + 0.05 < fall <= gate.BUILD_SAG_DB + 0.05:
+            doubts.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]} "
+                                                      "(one released build in 18 falls so far)"))
+        if fall > gate.BUILD_SAG_DB + 0.05:
+            problems.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]}; released ones waver by "
+                                                        f"{gate.BUILD_SAG_DB:g} at most"))
         if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):
             problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style, or a \"why\" on the section that speaks of its bars, gives a reason"))
         grows = _growing(r, s)
@@ -2288,8 +2297,8 @@ def _builds(r: _Remix) -> Line:
     said = problems + doubts
     return Line("builds", FAULT if problems else UNSURE if doubts else OK, said[0][0] if said else None, ("; ".join(t for _, t in said) + "." if said else
                 f"The builds are long enough, grow, are not dry and differ ({'; '.join(told)}).") + (f" Between them: {'; '.join(apart)}." if apart else "")
-                + " Read from the score and the desk's report; level and low end, which released "
-                "builds also lose, are only worth a look. Measured: K-weighted level and the level under "
+                + " Read from the score and the desk's report; the low end is only worth a look; the level is a fault only "
+                "past what released builds do. Measured: K-weighted level and the level under "
                 "120 Hz of each bar before the hole, the effects the score writes, and the score's own events of one build against another. It does not hear whether "
                 "a build pulls.")
 

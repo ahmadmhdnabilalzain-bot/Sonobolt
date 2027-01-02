@@ -1,4 +1,6 @@
 """``lead_level`` on made sound: the answer is known from how the sound was made."""
+import types
+
 import numpy as np
 import pytest
 from scipy.signal import butter, sosfilt
@@ -80,17 +82,17 @@ def test_first_the_covering_drums_give_way_then_the_lead_comes_up_to_3_5_db():
 def test_the_raise_is_up_to_4_db_on_top_of_what_the_score_has():
     score, parts = made(0.0, drums=noise(8000, 14000), level=3.0)
     got = ll.lead_level(score, parts, R, DROP)
-    assert got["moves"] == [{"track": "hook", "level_db": 3.5}] and not got["fault"]
+    assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 3.5}] and not got["fault"]
     score["tracks"][0]["moves"] = {"level": [[1, 0.0], [5, 3.0, "hold"], [9, 0.0, "hold"]]}       # 3 dB of the 4 are used
     got = ll.lead_level(score, parts, R, DROP)
-    assert got["moves"] == [{"track": "hook", "level_db": 1.0}] and got["fault"]
+    assert got["moves"] == [{"step": "level", "track": "hook", "level_db": 1.0}] and got["fault"]
 
 
 def test_still_short_after_the_raise_a_second_instrument_is_added_and_measured(partner):
     score, parts = made(-2.5, drums=noise(8000, 14000))
     got = ll.lead_level(score, parts, R, DROP, **partner)
     level, add = got["moves"]
-    assert level == {"track": "hook", "level_db": 4.0} and got["double"] == "zither.qanun" and "(a recording)" in got["say"]
+    assert level == {"step": "level", "track": "hook", "level_db": 4.0} and got["double"] == "zither.qanun" and "(a recording)" in got["say"]
     assert add["add"]["name"] == "lead double drop 1" and add["add"]["play"] == [{"tune": "hook", "from": 5, "to": 9}]
     assert not got["fault"] and got["after_db"] >= 3.0 and got["after_db"] == pytest.approx(share_after(score, parts, got, partner), abs=0.1)
 
@@ -112,7 +114,9 @@ def test_what_even_the_second_instrument_cannot_mend_stays_an_open_fault(partner
 def test_nothing_is_raised_where_the_singer_sings(partner):
     score, parts = made(0.0, drums=noise(8000, 14000), voice=0.5)
     got = ll.lead_level(score, parts, R, DROP, **partner)
-    assert got["moves"] == [] and got["fault"] and "the singer sings" in got["say"]
+    assert got["moves"] == [] and got["fault"] and "the singer sings" in got["say"]          # no drum covers: nothing at all
+    score, parts = made(0.0, voice=0.5)
+    assert [m["step"] for m in ll.lead_level(score, parts, R, DROP, **partner)["moves"]] == ["level"]      # only the cut
 
 
 def test_a_drop_the_singer_leads_is_left_alone():
@@ -186,3 +190,65 @@ def test_the_second_instrument_is_the_one_that_suits_first(monkeypatch, partner)
     assert ll.lead_level(score, parts, R, DROP, **partner)["double"] == "guitar.nylon"          # the chooser's order
     score["tracks"].append({"name": "tease", "sound": "zither.qanun", "play": [{"tune": "hook"}]})
     assert ll.lead_level(score, parts, R, DROP, **partner)["double"] == "zither.qanun"          # the score chose it
+
+
+def take(share_db, state, level=0.0):
+    """As ``made``, but what leads is a take of the song's melody; ``state``: what is known of its notes."""
+    score, parts = made(share_db, drums=noise(8000, 14000), level=level)
+    score["chords"] = [[1, "Am"]]
+    score["tracks"][0] = {"name": "hook", "part": "melody", "role": "lead", "level": level,
+                          "play": [{"take": [1, 5], "at": 5}, {"take": [1, 5], "at": 21}]}
+    return score, parts, types.SimpleNamespace(figure={"state": state})
+
+
+@pytest.fixture
+def heard(partner):
+    """Every second layer, alone, is a 3 kHz tone."""
+    return partner["play_alone"]
+
+
+def test_a_take_is_raised_then_doubled_by_its_own_upper_band_in_its_drop_only(heard):
+    score, parts, material = take(-2.0, "unsure")
+    got = ll.lead_level(score, parts, R, DROP, material, play_alone=heard)
+    assert [s["step"] for s in got["steps"]] == ["level", "band"] and got["double"] == "band" and got["unsure"]
+    band, pad = [m["add"] for m in got["moves"] if m["step"] == "band"]
+    assert band["play"] == [{"take": [1, 5], "at": 5}] and band["strip"][0]["highpass"] == 500.0
+    assert pad["sound"] == "pad.warm" and all(5 <= p["from"] and p["to"] <= 9 for p in pad["play"])
+    assert not got["fault"] and "notes are unsure" in got["say"]
+    assert [t["name"] for t in ll.apply(score, got, ("level",))["tracks"]] == ["hook", "clap"]
+    assert [t["name"] for t in ll.apply(score, got)["tracks"]] == ["hook", "clap", "hook band drop 1", "hook pad drop 1"]
+
+
+def test_no_instrument_plays_a_take_whose_notes_are_unsure(partner):
+    for state, asked in (("unsure", False), ("sure", True)):
+        score, parts, material = take(-14.0, state)
+        got = ll.lead_level(score, parts, R, DROP, material, play_alone=partner["play_alone"])
+        assert got["fault"] and (("partner" in [s["step"] for s in got["steps"]]) == asked), state
+
+
+def test_a_thin_take_gets_its_band_before_it_is_turned_up(heard):
+    score, parts, material = take(0.0, "sure")
+    parts["hook"] = parts["hook"] + 8 * parts["hook"].std() * np.sin(2 * np.pi * 200 * T)[:, None]
+    got = ll.lead_level(score, parts, R, DROP, material, play_alone=heard)
+    assert got["thin"] and got["steps"][0]["step"] == "band"
+
+
+def test_the_band_takes_only_what_of_a_take_sounds_inside_the_drop():
+    track = {"name": "hook", "part": "melody", "play": [{"take": [1, 9], "at": 1}, {"take": [11, 19], "at": 7},
+                                                        {"take": [1, 3], "at": 9}]}
+    score = {"chords": [], "tracks": [track]}
+    band = ll._band_layers(score, track, DROP)[0]                       # the drop is bars 5 to 9
+    assert band["play"] == [{"take": [5, 9], "at": 5}, {"take": [11, 13], "at": 7}]
+    track["play"] = [{"take": [1, 5], "at": 1, "stretch": 2}]
+    assert ll._band_layers(score, track, DROP)[0]["play"] == [{"take": [3, 5], "at": 5, "stretch": 2}]
+
+
+def test_a_made_lead_with_notes_gets_the_synth_builder_s_double(monkeypatch):
+    monkeypatch.setattr(ll.instrument_fit, "best", lambda material, *a, **k: [])
+    score, _ = made(0.0)
+    score |= {"bpm": 124, "style": "club"}
+    score["tracks"][0] |= {"sound": "lead.supersaw", "play": [{"notes": [[1, 1, 2, "C4", 0.8], [1, 5, 2, "E4", 0.8]], "bars": 1,
+                                                               "from": 5, "to": 9}]}
+    found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
+    assert [t["sound"] for t in found] == ["synth.pluck_bright", "synth.reed_loud"]          # plucked: the pluck first
+    assert [n[3] for n in found[0]["play"][0]["notes"]] == [72, 76] and found[0]["name"] == "lead double drop 1"   # an octave up

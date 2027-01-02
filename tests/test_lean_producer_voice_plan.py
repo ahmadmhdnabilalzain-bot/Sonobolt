@@ -74,7 +74,7 @@ def test_the_faults_of_a_plan_are_measured_on_the_rendered_voice():
     assert "strip" in voice_plan.fragments(m, plan)["tracks"][0]
     got = voice_plan.faults(m, plan, 124)
     assert got["takes"] >= 1 and got["clicks"] == 0 and got["words_cut"] == 0 and got["breaths_cut"] == 0
-    assert got["placed_ms"] is not None and got["placed_ms"] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
+    assert got["placed_ms"] is not None and got["placed_ms"][0] < 60 and got["jump_db"] is None or got["jump_db"][1] < 6
 
 
 def test_a_plan_under_seventy_percent_is_refused_with_a_sentence():
@@ -102,6 +102,7 @@ def test_the_chorus_is_sung_on_a_drop_and_a_form_is_told_which_lines_go():
     full = voice_plan.plans(m, 124)[0]
     drop = next(s for s in full["sections"] if s["kind"] == "drop")
     assert 2 in drop["lines"] and "loop" not in drop                           # line 2 is the chorus
+    assert full["hook_in_first_drop"]
     assert [no for s in full["sections"] for no in s.get("lines", [])] == [1, 2, 4, 5]      # the song's order
     every = voice_plan.choose(m, 64, 124)
     assert every["lines"] == [1, 2, 4, 5] and every["left_out"] == [] and every["share"] == 1.0

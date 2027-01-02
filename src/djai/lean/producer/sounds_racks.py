@@ -10,11 +10,13 @@ from __future__ import annotations
 
 from functools import partial
 
-from . import racks, sound_registry
+import numpy as np
+
+from . import drum_maker, racks, sound_registry
 from . import sounds_bass, sounds_drums, sounds_hits, sounds_instruments, sounds_surge, sounds_synth, surge_door  # noqa: F401 - layers first
 from .racks import Layer as L
 from .racks import Rack
-from .sound_registry import Param, Sound, register
+from .sound_registry import Event, Param, Sound, register
 
 PLATE = (("reverb", {"space": "plate", "decay_s": 1.4, "mix": 0.16}),)
 ROOM = (("reverb", {"space": "room", "mix": 0.12}),)
@@ -51,7 +53,8 @@ _rack("wide_pluck", "notes", "lead", "Wide pluck: a bright pluck, a thin octave 
       newer=(L("pluck.pop"), L("pluck.pop", octave=1, db=-9), L("mallet.made_marimba", db=-10)))
 _rack("pipe_over_pad", "notes", "lead", "Airy synthesizer pipe over a warm pad an octave down: a breathy maqam line with a bed that follows it; breaks and verses.",
       (L("synth.pipe_airy"), L("pad.warm", octave=-1, db=-14, values={"attack": 0.12, "release": 0.5})), 60, 84, ROOM)
-_rack("pluck_wood_soft", "notes", "lead", "Woody synthesizer pluck with a soft round pluck under it: the woody string in front, body from behind; oriental riffs.",
+_rack("pluck_wood_soft", "notes", "lead", "Woody synthesizer pluck with a soft round pluck under it: the woody string in front, body from behind; oriental riffs. "
+      "Soft: about 1 % of its power is over 2.5 kHz (a bright lead has about 20 %), so it is not a drop's lead.",
       (L("synth.pluck_wood", values={"glide": 0.0}), L("pluck.deep", db=-9)), 48, 76, ROOM,
       newer=(L("synth.pluck_wood", values={"glide": 0.0}), L("pluck.pop", db=-9)))
 _rack("pluck_bright_spark", "notes", "lead", "Bright synthesizer pluck with sparkle: a recorded zither beside it and a tiny thumb piano an octave up; bright runs.",
@@ -64,7 +67,8 @@ _rack("marimba_glass", "notes", "lead", "Marimba with a faint glass bell an octa
 # ---- chords -----------------------------------------------------------------------------------------------------------
 _rack("air_piano", "notes", "chords", "Grand piano with air: the recorded grand in front and a high moving haze behind it, in a small room; house and break chords.",
       (L("piano.grand"), L("pad.moving", db=-19, chain=_air(900), values={"attack": 0.2})), 48, 84, ROOM)
-_rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords.",
+_rack("deep_chord", "notes", "chords", "Deep house chord: a warm Rhodes, a soft pluck on its edge and a low pad behind, glued; off-beat and held chords. "
+      "Dark by design: under 1 % of its power is over 500 Hz, so no part that must carry the highs.",
       (L("epiano.rhodes"), L("pluck.deep", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})), 48, 79, WIDE + ROOM,
       newer=(L("epiano.rhodes"), L("pluck.pop", db=-8), L("pad.warm", db=-15, values={"attack": 0.15, "release": 0.4})))
 _rack("brass_stab", "notes", "chords", "Big brass stab: trumpet and trombone with a synth brass and a saw doubling them, glued; drop hits and answers.",
@@ -109,9 +113,21 @@ _rack("clap_stack", "drum", "snare", "Stacked clap: a club clap for the body, a 
       (L("clap.club"), L("clap.snap", db=-7), L("hit.clap_group", db=-9, pan=0.15)), chain=ROOM)
 
 
+def _held(rack: Rack, out, events, rate: int, values: dict):
+    """A snare or clap rack's sum held as the other drums are: no hit's tips far over it, and a clap at a clap's loudness."""
+    starts = sorted({max(0, int(round((e.start - 0.02) * rate))) for e in events if e.velocity > 0})   # a layer may lead in
+    for at, after in zip(starts, [*starts[1:], len(out)]):
+        out[at:after] = drum_maker.tame(out[at:after], rate)
+    if "clap" in rack.name and starts:                 # one gain for the whole part, read on a full hit: velocity stays
+        one = drum_maker.tame(racks.play(rack, [Event(0.05, 0.25, 0.0, 1.0, 0)], rate, values), rate)
+        out *= np.float32(10 ** ((drum_maker.CLAP_LUFS - drum_maker.loud_100(one, rate)) / 20))
+    return out
+
+
 def _make(rack: Rack):
     def make(events, rate, values):
-        return racks.play(rack, events, rate, values)
+        out = racks.play(rack, events, rate, values)
+        return _held(rack, out, events, rate, values) if rack.role == "snare" else out
     return make
 
 
