@@ -47,6 +47,7 @@ class Section:
     radio: bool = True         # False: left out of a radio cut
     full: bool = True          # False: only in the extended cut
     why: str = ""              # why a sung section, or one with a kick, has no bass
+    build_kind: str = ""       # a build's kind, of the build tool's (buildups.KINDS): unlike the build before it
 
 
 @dataclass(frozen=True)
@@ -99,6 +100,7 @@ def problems(data: dict | None = None) -> list[str]:
             if job in seen and not s.get("new"):
                 out.append(f"{here}: a second {job} says nothing new; write \"new\"")
             seen.add(job)
+        out += [f"{said}: {w}" for w in _builds(parts)]
         if f.get("length") in ("full", "extended") and parts:                # step 34: the ways in and out are made
             for end, s in (("mix-in", parts[0]), ("mix-out", parts[-1])):
                 if s.get("job") != end or s.get("bars", 0) < 8:
@@ -106,6 +108,23 @@ def problems(data: dict | None = None) -> list[str]:
         if f.get("length") == "radio" and any(s.get("job") in ("mix-in", "mix-out") for s in parts):
             out.append(f"{said}: a radio form has no mix-in or mix-out")
     return out or ([] if data.get("forms") else ["there are no forms"])
+
+
+def _builds(parts: list) -> list[str]:
+    """Every run of drops has a build of its own right before it, and a build is of another kind than the one before."""
+    from .buildups import KINDS
+
+    out, kinds = [], []
+    for k, s in enumerate(parts):
+        if s.get("job") == "build":
+            if s.get("build_kind") not in KINDS:
+                out.append(f"section {k + 1}: a build says its build_kind, one of {', '.join(KINDS)}")
+            elif kinds and kinds[-1] == s["build_kind"]:
+                out.append(f"section {k + 1}: a build is of another kind than the one before ({s['build_kind']} again)")
+            kinds.append(s.get("build_kind"))
+        if JOBS.get(s.get("job")) == "drop" and (k == 0 or JOBS.get(parts[k - 1].get("job")) not in ("build", "drop")):
+            out.append(f"section {k + 1}: this drop has no build of its own right before it")
+    return out
 
 
 def form(name: str) -> Form:
@@ -484,7 +503,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
         counts[s.job] = counts.get(s.job, 0) + 1
         out.append({"name": f"{s.job} {counts[s.job]}", "job": s.job, "kind": JOBS[s.job], "from": at, "to": at + s.bars,
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
-                    "build": s.build, "why": s.why, "takes": mine, "instead": changed})
+                    "build": s.build, "build_kind": s.build_kind, "why": s.why, "takes": mine, "instead": changed})
         at += s.bars
     return {"form": name, "length": length or made.length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
             "kept": share, "notes": notes, "sections": out}
@@ -514,6 +533,7 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
         head = f"bars {s['from']}-{s['to']} {s['name']} (kind {s['kind']}, energy {s['energy']:g}): {', '.join(s['plays'])}"
         head += f"; leaves {', '.join(s['leaves'])}" if s["leaves"] else ""
         head += f"; build: {s['build']}" if s["build"] else ""
+        head += f" (build_up kind \"{s['build_kind']}\", or another unlike the build before)" if s["build_kind"] else ""
         head += " (the takes below already cut the singer's line: leave the voice loop out of build_up)" if s["voice"] == "loop" else ""
         head += f"; new here: {s['new']}" if s["new"] else ""
         head += f"; why: {s['why']}" if s["why"] else ""
