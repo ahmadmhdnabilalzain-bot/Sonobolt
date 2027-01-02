@@ -277,9 +277,20 @@ the mix 0.33, 0.27, 0.33, 0.33 → 0.72, 0.70, 0.68, 0.73; drums alone 0.50 to 0
 6.9 to 7.8; peak over average within 0.2 dB; the lead over the drums above 500 Hz 4.4 to 6.3 → 4.3 to 6.1 dB (3 is the
 floor).
 
-**Afro house after that (f00cea17):** the bar cell speaks every sixteenth and its hats stand 4 dB up. 1/e/and/a on 66, 41,
-99: 1/.79/.95/.36, 1/.76/.95/.88, 1/.89/.66/.65 (released 1/.74/1.00/.74); pulse 0.93, 0.86, 0.86 (the releases 0.65 to
-0.88). The style builder reads his own score, which carries hand drums, on his side.
+**Afro house after that.** f00cea17 made the bar cell speak every sixteenth and stood its hats 4 dB up. The four drops of a
+drafted song 66 then read the lead only 2.8 and 2.7 dB over the drums above 500 Hz in two of them (floor 3; old hats 5.2
+to 7.0), so **the 4 dB is taken out again**; every sixteenth stays. Same draft, drops at bars 48, 56, 129, 137:
+
+| | old hats | hats 4 dB up | as now |
+| --- | --- | --- | --- |
+| pulse, mix | 0.23, 0.25, 0.21, 0.22 | 0.87, 0.85, 0.81, 0.82 | 0.83, 0.81, 0.77, 0.78 |
+| lead over drums, dB | 5.4, 5.2, 7.0, 6.9 | 2.8, 2.7, 5.1, 5.1 | 4.6, 4.5, 6.5, 6.5 |
+| attack, dB | 6.6, 6.2, 8.5, 8.3 | 9.6, 9.1, 9.5, 9.7 | 9.4, 8.8, 9.7, 9.8 |
+| peak over average, dB | 8.9, 9.2, 8.8, 8.7 | 11.0, 11.0, 10.3, 10.3 | 10.5, 10.6, 9.8, 9.8 |
+
+The beat's four sixteenths on those drops now read 1 / 0.50 to 0.56 / 0.75 to 0.81 / 0.23 to 0.27 (released Afro house
+1 / 0.74 / 1.00 / 0.74). **Open:** the "a" stays weak. Making it louder meant either the level just taken out or no hat on
+the kick's beat (which drove the "e" far over the release on two of three sets); neither was built.
 
 **Song 66, club, the same swap (old maker → the hats as built), all four drops:** pulse of the mix 0.34, 0.41, 0.29, 0.33
 → 0.67, 0.68, 0.58, 0.63; drums alone 0.60 to 0.61 → 0.70 to 0.73; attack 7.4 to 9.8 → 7.7 to 9.7; peak over average within
