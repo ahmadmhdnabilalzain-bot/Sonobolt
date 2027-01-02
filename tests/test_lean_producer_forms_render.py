@@ -7,7 +7,7 @@ import tomllib
 import numpy as np
 import pytest
 
-from djai.lean.producer import bass_line, forms, material, render_loud, sound_registry, styles
+from djai.lean.producer import bass_line, forms, material, render_loud, sound_registry, style_rules, styles, voice_plan
 from djai.lean.producer.render import render
 
 RATE, BPM, BARS, BEAT0 = 44100, 120.0, 64, 2205
@@ -170,3 +170,13 @@ def test_a_sung_section_has_no_hole_where_the_singer_waits(plan, heard):
         quiet = [float(np.sqrt(np.mean(x[i:i + hop] ** 2))) < 10 ** (-55 / 20) for i in range(0, len(x) - hop, hop)]
         longest = max((len(run) for run in "".join("q" if q else "." for q in quiet).split(".")), default=0)
         assert longest < 20, (s["name"], longest / 50)          # the check "gaps": 0.4 s or more under -55 dBFS
+
+
+# ---- one count of the kept lyrics ----
+def test_the_form_s_count_is_the_voice_plan_s_and_the_check_reads_the_same(song, plan):
+    takes_ = [t["take"] for s in plan["sections"] for t in s["takes"] if t["part"] == "voice"]
+    assert plan["kept"] == pytest.approx(voice_plan.share(song.song, takes_))
+    few = takes_[:1]
+    score = {"style": "club", "bpm": plan["bpm"], "bars": plan["bars"], "sections": [], "why": "asked for",
+             "tracks": [{"name": "voice", "part": "voice", "play": [{"take": t, "at": 1} for t in few]}]}
+    assert f"keeps {voice_plan.share(song.song, few):.0%} of the song's singing" in " ".join(style_rules.faults(score, song))

@@ -179,7 +179,7 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
         a, b = s["from"], s["to"]
         here = [t for t in score["tracks"] if _plays(t, a, b)]
         records = [(t, p) for t in here for p in _plays(t, a, b) if _of_hook(t, p, figure)]
-        singer = any(_part(t, score) in VOICE_PARTS for t in here)
+        singer = any(_sings(t, score) for t in here)
         real = any(_real(t) and any("tune" in p for p in _plays(t, a, b)) for t in here)
         synths = [t["name"] for t in here if "sound" in t and _part(t, score) is None and _role(t, score) == "lead" and not _real(t)]
         taken = taken or bool(records)
@@ -214,10 +214,17 @@ def _drops(score: dict, material, rules: dict, balance: dict) -> list[str]:
 
 
 # ---------------------------------------------------------------- under the singer
+def _sings(track: dict, score: dict) -> bool:
+    """Whether a track is the singer: a take of the voice, or a chop of two bars of their line or more. A shorter chop is an
+    instrument made of the voice, and so is one played as colour ("texture", "fx")."""
+    if _part(track, score) not in VOICE_PARTS or _role(track, score) in ("texture", "fx"):
+        return False
+    return "part" in track or (score.get("chops") or {}).get(track.get("sound", "")[5:], {}).get("beats", 8) >= 8
+
+
 def _sung(score: dict, s: dict) -> list[tuple[float, float, dict]]:
-    """``(from, to, voice track)`` of the singing in a section; a chop played as colour ("texture", "fx") is nobody singing."""
-    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"]
-            if _part(t, score) in VOICE_PARTS and _role(t, score) not in ("texture", "fx") for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
+    """``(from, to, voice track)`` of the singing in a section (``_sings``)."""
+    return [(max(x, s["from"]), min(y, s["to"]), t) for t in score["tracks"] if _sings(t, score) for p in t["play"] for x, y in [_span(p)] if _over(x, y, s["from"], s["to"]) > 1e-9]
 
 
 def _song_chord(score: dict, material, bar: float) -> tuple[int, set[int]] | None:
@@ -465,10 +472,10 @@ def _form(score: dict, material, rules: dict, sends: dict) -> list[str]:
         if any(f["kind"] == "silence" and f["from"] < b and f["to"] > a and f["to"] - f["from"] > HOLE_MOST + 1e-6
                for f in score.get("fx") or []):
             out.append(f"{here}: a hole before a drop is a bar at most")
-    if (kept := getattr(material, "kept", None)) and "lines_kept" in rules:
-        share = kept([p["take"] for _, p, _ in voice])["lines"]
+    if "lines_kept" in rules and (share := forms.kept_share(material, [p["take"] for _, p, _ in voice])) is not None:
         if share < rules["lines_kept"]:
-            out.append(f"the remix keeps {share:.0%} of the song's distinct lines; at least {rules['lines_kept']:.0%}")
+            out.append(f"the remix keeps {share:.0%} of the song's singing (sung seconds, a line that comes back once); at least "
+                       f"{rules['lines_kept']:.0%}")
     return out
 
 

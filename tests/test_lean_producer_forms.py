@@ -1,6 +1,7 @@
 """Whole-song forms as data (DJAI-683, 712; row 5 of the producer's board): read from measured remixes, fitted to a song."""
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import forms, style_rules, styles
@@ -233,7 +234,7 @@ def test_the_tool_lists_the_forms_and_fits_one():
     listed = forms.tool(song())
     assert all(name in listed for name in forms.names())
     text = forms.tool(song(), name=HELD, length="radio", bpm=128)
-    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text and '"bass_line": true' in text
+    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the song's singing" in text and '"bass_line": true' in text
     with pytest.raises(ValueError, match="no form"):
         forms.tool(song(), name="polka")
 
@@ -455,3 +456,39 @@ def test_the_plan_counts_what_became_of_its_stretches():
     plan = forms.plan(HELD, cut_material(150, fault=[(17, 19)]))
     assert plan["stretches"]["high-passed at 180 Hz"] >= 1 and plan["stretches"]["as it is"] >= 1
     assert sum(plan["stretches"].values()) >= 10
+
+
+# ---------------------------------------------------------------- the form tool offers no form its own check refuses
+def plainly(plan) -> dict:
+    """The dullest score a producer could write from a plan: one pattern a role, the same in every section that plays it, and
+    the takes as the tool gives them. Whatever is new in a section has to come from the form itself."""
+    roles = sorted({r for s in plan["sections"] for r in s["plays"] if r in ("kick", "snare", "hats", "percussion", "bass", "chords")})
+    tracks = [{"name": role, "sound": role, "play": [{"pattern": "X...X...X...X...", "from": s["from"], "to": s["to"]}
+                                                      for s in plan["sections"] if role in s["plays"]]} for role in roles]
+    for part in ("voice", "melody", "music"):
+        plays = [{k: v for k, v in t.items() if k not in ("part", "highpass")} for s in plan["sections"] for t in s["takes"] if t["part"] == part]
+        tracks.append({"name": part, "part": part, "play": plays})
+    fx = [{"kind": "riser", "from": s["from"], "to": s["to"]} for s in plan["sections"] if s["kind"] == "build"]
+    return {"sections": [{k: s[k] for k in ("name", "kind", "from", "to", "energy")} for s in plan["sections"]], "tracks": tracks, "fx": fx}
+
+
+@pytest.mark.parametrize("played", [True, False])
+def test_no_form_the_tool_offers_has_a_section_doing_an_earlier_one_s_job_with_nothing_new(played):
+    wrong = []
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            wrong += [(name, length, said) for said in forms.faults(plainly(forms.plan(name, song(played=played), length)))]
+    assert not wrong, wrong
+
+
+# ---------------------------------------------------------------- one count of the kept lyrics: the voice plan's
+def test_the_forms_and_the_club_check_count_the_kept_lyrics_the_same_way(monkeypatch):
+    from djai.lean.producer import voice_plan
+
+    material = song()
+    material.song = SimpleNamespace(audio={})                    # the voice itself can be read
+    monkeypatch.setattr(voice_plan, "share", lambda song_, ranges: 0.61)
+    assert forms.kept_share(material, [[9, 11]]) == 0.61
+    score = {"style": "club", "bpm": 124, "bars": 16, "sections": [], "tracks": [], "why": "asked for"}
+    assert any("keeps 61% of the song's singing" in f for f in style_rules.faults(score, material, line=np.zeros(0)))
+    assert forms.kept_share(song(), [[9, 120]]) == 1.0           # a stand-in with no voice to read: its own count

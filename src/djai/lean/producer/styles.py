@@ -612,7 +612,7 @@ def _said(r: dict) -> list[str]:
                    "growing things or more; the bass leaves early, late or stays; no silence is asked, a hole is a bar at most; the "
                    "second build unlike the first")
     if "lines_kept" in r:
-        out.append(f"the song's order; {r['lines_kept']:.0%} of the distinct lines or more")
+        out.append(f"the song's order; {r['lines_kept']:.0%} of its singing or more (sung seconds, a line that comes back once)")
     return out + ["no section doing an earlier one's job with nothing new"]
 
 
