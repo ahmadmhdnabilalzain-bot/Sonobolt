@@ -1448,8 +1448,8 @@ def _old_drums_takes(r: _Remix) -> Line:
         return Line(name, FAULT, where, f"Old drums can be heard from bar {where}: in {place} {got['over']} old hits stand no further than "
                     f"{-HEARD_REFUSE_DB:g} dB under everything else, the loudest {loud}. Take another place that holds the same, high-pass it, or set new "
                     f"hits on the old ones. Measured: {how}.")
-    return Line(name, UNSURE, where, f"An old hit may be heard in bar {where}: in {place} the loudest is {loud}, and {got['over']} old hits are within "
-                f"{-HEARD_REFUSE_DB:g} dB of it, too few to refuse. Measured: {how}.")
+    return Line(name, UNSURE, where, f"An old hit may be heard in bar {where}: in {place} the loudest is {loud}; {got['over'] or 'no'} old hit(s) stand within "
+                f"{-HEARD_REFUSE_DB:g} dB of the rest, too few to refuse. Measured: {how}.")
 
 
 def _old_drums_quiet_takes(r: _Remix) -> Line:
