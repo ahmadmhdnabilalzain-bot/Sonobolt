@@ -182,3 +182,11 @@ kick's new limit: their kick cannot be read.
 **66, line map** (the recording itself, sample for sample): kick read in 10 of 15 stretches, 5.0 ms, passes with the remark
 that the hats lead it by 19 ms more from about bar 89. Kick to drum high band (sixteenths) 22 to 36 ms, kick to melody 35
 to 41 ms the whole song.
+
+## The floor at the cap (found by the two-tempo session on 71)
+
+`grid_view`'s floor is the 97th percentile of a band's attack curve, and the curve stops at 18 dB. With over 3 % of it at
+the cap the floor is 18 too, nothing was over it, and the band dropped out silently, leaving the others to time the
+stretch. Attacks at the cap now count. No limit moved. It is read in every `grid_view` measurement, so it can change which
+map a build picks; 123 and 69 must be built again before anything is said of their bytes. On 105's finished file the
+stretches all read 0.8 ms later with it, the drift value unchanged.

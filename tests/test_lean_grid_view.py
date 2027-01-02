@@ -9,7 +9,7 @@ import pytest
 from scipy.signal import butter, sosfilt
 
 from djai.lean import SAMPLE_RATE as R
-from djai.lean import grid_view
+from djai.lean import grid_view, waveform
 
 BPM, BARS, BEAT1 = 120.0, 40, 0.010
 T = 60.0 / BPM
@@ -158,3 +158,17 @@ def test_a_pass_on_part_of_the_file_says_so():
     assert m["windows_judged"] < len(m["windows"])
     for name in ("grid_drift", "grid_offset"):
         assert checks[name].passed and checks[name].judged and got in checks[name].why
+
+
+def test_a_band_whose_floor_is_the_cap_still_counts_its_attacks():
+    """Dense clean hits put over 3 % of a band's attack curve at ``MAX_RISE_DB``, so its 97th percentile, the floor, is the
+    cap itself; no attack can be over that, and the band fell silent, leaving the others to time the stretch alone."""
+    x = np.zeros(int((BEAT1 + BARS * 4 * T + 0.5) * R), np.float32)
+    t = np.arange(int(0.03 * R)) / R
+    hit = (0.5 * np.random.default_rng(0).standard_normal(len(t)) * np.exp(-t / 0.005)).astype(np.float32)
+    for sixteenth in range(BARS * 16):
+        _hit(x, BEAT1 + sixteenth * T / 4, hit)
+    grid = grid_view._Grid(waveform.split_bands(x.astype(float), R), R, BPM, BEAT1, len(x) / R)
+    assert max(grid.floors.values()) == grid_view.MAX_RISE_DB                    # the case this is about
+    windows = grid_view.measure(x, bpm=BPM, beat1_s=BEAT1, intro_bars=0, rate=R)["windows"]
+    assert all(len(w["bands"]) == 3 for w in windows), [w["bands"] for w in windows]
