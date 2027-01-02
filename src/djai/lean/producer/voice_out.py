@@ -14,7 +14,8 @@ the singer sings in it:
               Judged over a verse or chorus, not a line: its middle under 0.43 is a fault, under 0.50 a remark. A short
               place, or one where a chop plays, is no line of words. ``was``: the split voice over the split music in the song
 ``s_rise``    how much louder the s sounds are against the vowels than in the song, dB: over 5 a remark, over 7 a fault
-``s_over``    the s sounds against the vowels as they are: over +1.5 dB a fault
+``s_over``    the s sounds against the vowels as they are: over +1.5 dB a fault where the chain raised them (1 dB over the
+             song's own or more); as sharp as the song itself is no fault
 ``echo``      the echo of earlier words under the line's first word, dB against that word
 ``breath``    a take that begins or ends inside a breath, and a breath of the song heard twice close together
 ``edge``      the voice starts or stops within 5 ms from or to silence: a cut word or breath
@@ -62,6 +63,7 @@ SPAN_DB = 15.0                  # of voice over the rest, either way, from nothi
 HOP = 441                       # 10 ms
 UNCLEAR, DOUBTFUL = 0.43, 0.50  # the middle of a verse or chorus under these: a fault, a remark
 S_RISE, S_RISE_NOTE = 7.0, 5.0  # dB the s sounds may rise over the song's
+S_RAISED = 1.0                  # dB over the song's own from which a sharp s is the chain's and not the record's
 PAUSE_S, MOST_BARS = 0.25, 8    # a line ends at such a pause, and at the latest after so many bars
 SHORT_S = 1.0                   # shorter than this says nothing of the words
 STRETCH_BARS = 16               # a file without a score: clarity is judged over this much singing at a time
@@ -359,7 +361,7 @@ def faults_of(row: dict) -> list[tuple[float, str, str]]:
     rise, over = row.get("s_rise"), row.get("s_over")
     if rise is not None and rise > S_RISE_NOTE:
         out.append((1 + (rise - S_RISE) / 3 if rise > S_RISE else 0.5, "s_rise", f"s sounds up {rise:+.1f} dB against the song"))
-    if over is not None and over > S_OVER:
+    if over is not None and over > S_OVER and (rise is None or rise > S_RAISED):      # sharp in the song itself: no fault
         out.append((1 + (over - S_OVER) / 3, "s_over", f"s sounds {over:+.1f} dB over the vowels"))
     if row.get("echo") is not None and row["echo"] > ECHO_DB:
         out.append((1 + (row["echo"] - ECHO_DB) / 6, "echo", f"echo {row['echo']:+.0f} dB under the first word"))

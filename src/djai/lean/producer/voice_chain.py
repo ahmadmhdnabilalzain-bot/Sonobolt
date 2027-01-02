@@ -116,6 +116,35 @@ def tame_s(strip: list, takes: list) -> list:
     return strip
 
 
+RAISED_MOST_DB = 3.5            # dB a line's s sounds may rise over the record's through the strip: the sends and the
+EASE = {"kind": "deesser", "hz": 5000, "threshold_db": -14, "range_db": 3}          # master add up to 4 more (measured)
+
+
+def ease_s(strip: list, song, part: str, places: list, takes: list) -> list:
+    """``strip`` with one gentle de-esser before its compressor where it raises the s sounds of a sung line more than
+    ``RAISED_MOST_DB`` over what the record itself holds there. ``takes``: the singer's, at the song's tempo, of
+    ``places``."""
+    record = voice.read_part(song, part, 0, len(song.audio["mix"]))
+    got = [devices.run(devices.chain_of(strip), x) for x in takes]
+
+    def loud(x):
+        level = voice._blocks(x.mean(axis=1), voice._s(0.01))
+        return float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
+
+    now_loud, was_loud = loud(np.concatenate(got)), loud(record)
+    for (a, b), y in zip(places, got):
+        lo, hi = int(round(song.at(a))), int(round(song.at(b)))
+        for s, e in voice._kept(song, part)[1]:
+            s, e = max(s, lo), min(e, hi)
+            if e - s < voice._s(0.3):
+                continue
+            was, now = voice.sibilance(record[s:e], was_loud), voice.sibilance(y[s - lo:e - lo], now_loud)
+            if was is not None and now is not None and now - was > RAISED_MOST_DB:
+                at = next((k for k, step in enumerate(strip) if step["kind"] in ("compressor", "reverb")), len(strip))
+                return strip[:at] + [dict(EASE)] + strip[at:]
+    return strip
+
+
 def held_s(score: dict, material) -> tuple[dict, list[str]]:
     """The score with every singer's track held by ``hold_s`` and ``tame_s`` (read on each of its takes), and what was
     changed, in words. A track with no strip of its own is read through the chain the renderer gives it, and gets one
@@ -139,6 +168,11 @@ def held_s(score: dict, material) -> tuple[dict, list[str]]:
         tamed = tame_s(held, takes)
         if tamed != held:
             said.append("its s sounds stood over what releases hold, on this record: a de-esser more")
+        if hasattr(song, "at"):
+            eased = ease_s(tamed, song, track["part"], places, takes)
+            if eased != tamed:
+                said.append(f"its chain raised a line's s sounds over the record's by more than {RAISED_MOST_DB:g} dB: eased")
+            tamed = eased
         if tamed != strip:
             out["tracks"][k] = {**track, "strip": tamed}
             notes += [f"{track['name']}: {one}" for one in said]

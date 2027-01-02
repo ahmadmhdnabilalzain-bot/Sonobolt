@@ -57,7 +57,9 @@ def test_the_worst_places_come_first_and_name_whose_hand_mends_them():
     assert [w["what"] for w in found] == ["clear", "echo", "phrase"] and found[0]["hand"].startswith("mix") and found[0]["fault"]
     assert voice_out.faults_of(row(1)) == [] and voice_out.faults_of(row(1, s_rise=4.5)) == []
     assert voice_out.faults_of(row(1, s_rise=8.0))[0][0] >= 1 > voice_out.faults_of(row(1, s_rise=6.0))[0][0]
-    assert voice_out.faults_of(row(1, s_over=2.0))[0][1] == "s_over"
+    assert voice_out.faults_of(row(1, s_over=2.0, s_rise=2.0))[0][1] == "s_over"
+    assert voice_out.faults_of(row(1, s_over=6.0, s_rise=0.4)) == []          # as sharp as the song itself: none of ours
+    assert voice_out.faults_of(row(1, s_over=2.0, s_rise=None))[0][1] == "s_over"      # nothing to hold it against
     assert [(w[1], w[0] >= 1) for w in voice_out.unclear(rows)] == [("clear", True), ("clear", False)]     # a chop and a short place say nothing
     said = voice_out.table(rows)
     assert said.startswith("10 lines.") and "1. FAULT, remix bar 3" in said and "clear 1+1" in said
