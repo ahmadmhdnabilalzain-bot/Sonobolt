@@ -266,3 +266,19 @@ def test_the_renderer_plays_the_sung_hook_s_surely_read_notes_beside_a_figure_to
     assert instrument_fit.hook_of(material).notes == [[1, 1, 4, "D4"]]
     monkeypatch.setattr(tunes, "sure_line", lambda tune: None, raising=False)
     assert instrument_fit.hook_of(material) == sung                            # a score that asks for it is still played
+
+
+def test_no_drop_is_left_without_a_lead_of_the_song():
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    # a sung drop whose lines were all left out (old drums): the singer's loop carries it
+    made = score()
+    said = hook_part.write(song(figure=unsure), plan(("drop", 17, 23, "more")), made)
+    assert made["tracks"][-1]["part"] == "voice" and made["tracks"][-1]["play"][0] == {"take": [21, 23], "at": 17} and len(said) == 1
+    # no figure, no sung hook, no loop: a passage where the song's instruments stand alone
+    made = score()
+    bare = song(figure=None, tunes={}, hook_places=lambda use: [(41, 45, "melody")] if use == "record" else [])
+    said = hook_part.write(bare, plan(("drop", 17, 25, "none")), made)
+    track = made["tracks"][-1]
+    assert track["part"] == "melody" and track["role"] == "lead" and "sound" not in track
+    assert track["play"] == [{"take": [41, 45], "at": 17}, {"take": [41, 45], "at": 21}]
+    assert "instruments alone" in said[0][1] and said[0][2] == [track["name"]]
