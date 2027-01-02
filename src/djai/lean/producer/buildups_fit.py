@@ -144,6 +144,19 @@ def near(score: dict, a: float, b: float) -> dict:
     return out
 
 
+def prepared(remix: dict, material) -> dict:
+    """The remix as its builds are tried in it: every build section marked "no bass", and written out."""
+    from . import agent      # deferred: it loads this module
+
+    quiet = [{**s, "why": buildups.NO_BASS} if s["kind"] == "build" else s for s in remix["sections"]]
+    return agent.written_out({**remix, "sections": quiet}, material)
+
+
+def around(bars: int, a: float, b: float) -> tuple[float, float]:
+    """The bars a build from ``a`` to its drop ``b`` is heard in, of a remix ``bars`` long."""
+    return max(a - 8, 1), min(b + 8, bars + 1)
+
+
 def _length(bars: float) -> int:
     """The build a section of ``bars`` asks: 8, 12 or 16 (a shorter section takes bars from the one before)."""
     return 8 if bars <= 8 else 12 if bars <= 12 else 16
@@ -266,7 +279,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     offered for ``first`` (and ``second``), with its ``"fault"`` named where none passes. ``remix``: the producer's own score:
     each build is then tried inside it, over the bars it will stand in; without it in a short trial remix. ``room``: how
     many bars before a drop a build may take (16 is tried when 8 do not pass; read from ``remix`` where it is given)."""
-    from . import agent, buildups_judge, checks, render, style_rules      # deferred: slow
+    from . import buildups_judge, checks, render, style_rules      # deferred: slow
 
     bpm = float((remix or {}).get("bpm") or bpm or round(material.bpm))
     style = style if brief.optional("styles") and style in brief.optional("styles").names() else "club"
@@ -323,10 +336,8 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
         except ValueError:              # a kind made of the chords, or a quiet build, has nothing else to play
             return None
 
-    ready = None
-    if remix is not None:       # written out once: writing the bass line renders the whole remix to set its level
-        quiet = [{**s, "why": buildups.NO_BASS} if s["kind"] == "build" else s for s in remix["sections"]]
-        ready = agent.written_out({**remix, "sections": quiet}, material)
+    # written out once: writing the bass line renders the whole remix to set its level
+    ready = prepared(remix, material) if remix is not None else None
 
     def trial(built):
         """``(the build, the score it is tried in, the bar it begins on there, the bars rendered)``."""
@@ -336,7 +347,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
             score = written(_sketch(tried, material, built["music"], bpm, style, laid[built["drop_at"]]), tried)
             return tried, score, TRIAL, (1, tried["drop_at"] + 4)
         a, b = built["from"], built["to"]
-        window = (max(a - 8, 1), min(b + 8, ready["bars"] + 1))
+        window = around(ready["bars"], a, b)
         return built, near(written(spliced(ready, built), built), *window), a, window
 
     bass = style_rules.bass_line(material)
