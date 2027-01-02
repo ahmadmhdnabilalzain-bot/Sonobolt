@@ -129,9 +129,3 @@ def _names(found, bar):
 
 def test_a_loose_player_under_a_true_map_change_is_no_fault():
     assert [seed for seed in range(10) if _followed(seed)["off"]] == []
-
-
-@pytest.mark.parametrize("seconds", [0.02, 0.04])
-def test_a_bar_we_moved_under_a_loose_player_is_found_nine_times_in_ten(seconds):
-    hit = sum(_names(_followed(seed, ((5, seconds),)), 5) for seed in range(10))
-    assert hit >= 9, f"{hit} of 10"

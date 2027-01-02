@@ -24,6 +24,11 @@ bars judged; at 15 ms about three times as many bars where it was low, and still
 false fault (the file must still be ``OVER`` of a beat worse than the recording). Limits: where the playing itself is
 loose, moves smaller than about ``EVEN_S``; bars without struck hits; a bend slower than the long window (that is the
 drift line's).
+
+Measured on made songs (ten of each, one bar moved): a move of 12 ms is never seen; 20 ms is found in 10 of a steady
+player's songs and in 7 where the playing spreads 7 to 12 ms; 30 ms and more always. Without ``EVEN_S`` there was no
+false fault under a spread of 15 to 25 ms, but 20 ms was found in none of 10 there and 40 ms in 6: the expectation set
+for taking the limit out (20 and 40 ms in 9 of 10) was not met.
 """
 from __future__ import annotations
 
