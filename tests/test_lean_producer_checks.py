@@ -1882,3 +1882,57 @@ def test_the_check_and_the_bass_tool_read_the_low_end_with_one_function(monkeypa
     monkeypatch.setattr(bass_line, "gap_db", read)
     got = lines(_low_bass(), ("low_runs",))["low_runs"]
     assert asked and got.state == "fault" and "-30 dB" in got.text, got
+
+
+# ---------------------------------------------------------------- faults the score alone shows, before a render
+
+@pytest.fixture
+def no_render(monkeypatch):
+    def render_(*a, **k):
+        raise AssertionError("from_score renders nothing")
+    monkeypatch.setattr(renderer, "render", render_)
+
+
+def _from(score: dict, material=MATERIAL) -> dict[str, checks.Line]:
+    got = checks.from_score(score, material)
+    assert len({x.name for x in got}) == len(got), got
+    return {x.name: x for x in got}
+
+
+def test_the_score_alone_shows_the_build_the_bass_and_the_singer(no_render):
+    got = _from(_score())
+    assert got["builds"].state == "fault" and got["builds"].bar == 17 and "4 bars" in got["builds"].text, got["builds"]
+    assert got["low_runs"].state == "fault" and got["low_runs"].bar == 9 and "verse" in got["low_runs"].text, got["low_runs"]
+    assert got["voice_present"].state == "ok" and got["stems"].state == "ok", got
+
+    score = _score()
+    notes = _named(score, "bass")["play"][0]["notes"]
+    _named(score, "bass")["play"] += [{"notes": notes, "bars": 4, "from": 9, "to": 17}, {"notes": notes, "bars": 4, "from": 29, "to": 33}]
+    assert _from(score)["low_runs"].state == "ok", _from(score)["low_runs"]
+
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] != "voice"]
+    assert _from(score)["voice_present"].state == "fault"
+
+
+def test_the_score_alone_shows_the_songs_drums_in_a_take(no_render, monkeypatch):
+    from djai.lean.producer import take_clean
+
+    asked = []
+
+    def judge(material, part, start, end, filters=(), played=(), bpm=None):
+        asked.append((part, start, end))
+        return {"state": "fault" if (start, end) == (9, 13) else "ok", "share": 0.18, "quiet_share": 0.0, "under_db": -12.0, "hits_per_bar": 2.0, "flams": 0}
+    monkeypatch.setattr(take_clean, "judge", judge)
+    score = _score()
+    voice = _named(score, "voice")
+    voice["play"] += [{"take": [9, 13], "at": 37}]              # the same piece over the same new beat: judged once
+    got = _from(score)["old_drums"]
+    assert got.state == "fault" and got.bar == 33 and "song bars 9 to 13" in got.text, got
+    assert len(asked) == len(set(asked)) == 4, asked
+
+    score = _score()
+    score["tracks"].append({"name": "break loop", "part": "drums", "play": [{"take": [1, 9], "at": 21}]})
+    got = _from(score)["old_drums"]
+    assert got.state == "fault" and got.bar == 21 and "break loop" in got.text, got
+

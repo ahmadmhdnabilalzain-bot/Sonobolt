@@ -11,12 +11,15 @@ Nothing here is a listening verdict. The lines marked LEAD in the handover page 
 """
 from __future__ import annotations
 
+import json
+import math
 import os
 import re
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cached_property
+from types import SimpleNamespace
 
 import numpy as np
 import soxr
@@ -1346,11 +1349,27 @@ def old_heard(raw_take: np.ndarray, raw_drums: np.ndarray, in_mix: np.ndarray, m
             "first_s": None if first is None else float(first), "at": [round(float(x), 3) for x in seconds[over]]}
 
 
+def _judged(material, part: str, a: float, b: float, filters: list, played: list, bpm: float) -> dict:
+    """``take_clean.judge`` of one piece, once: a stutter plays the same piece many times, and a score is read more than once."""
+    from . import take_clean          # deferred: it reads this module's ``_leak``
+
+    key = (take_clean.judge, part, a, b, json.dumps(filters, sort_keys=True), tuple(round(x - a, 3) for x in played), bpm)
+    held = getattr(material, "_judged", None)
+    if held is None or held[0] != id(material):          # a copy of a material with other parts starts afresh
+        held = (id(material), {})
+        try:
+            object.__setattr__(material, "_judged", held)
+        except (AttributeError, TypeError):              # a material that holds no more: judged each time
+            pass
+    cache = held[1]
+    if key not in cache:
+        cache[key] = take_clean.judge(material, part, a, b, filters=filters, played=played, bpm=bpm)
+    return cache[key]
+
+
 def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
     """``(remix bar, track, song bars, reading)`` of every take of a part that is not the drums, by the material's one verdict
     (``take_clean.judge``): the take at the song's own tempo, through its track's filters, the new kicks and snares as places in song bars."""
-    from . import take_clean          # deferred: it reads this module's ``_leak``
-
     if "read" not in r._takes:
         hits = [x for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare")) for x in r.drum_hits(t)]
         new = sorted((x - r.seconds(1)) / r.bar_s + 1 for x in hits)                 # in remix bars
@@ -1359,7 +1378,7 @@ def _takes_read(r: _Remix) -> list[tuple[int, dict, tuple, dict]]:
             if t["part"] != "drums":
                 (a, b), stretch = p["take"], p.get("stretch", 1)
                 played = [a + (x - p["at"]) / stretch for x in new if p["at"] <= x < p["at"] + (b - a) * stretch]
-                out.append((int(p["at"]), t, (a, b), take_clean.judge(r.material, t["part"], a, b, filters=t.get("strip") or [], played=played, bpm=r.bpm)))
+                out.append((int(p["at"]), t, (a, b), _judged(r.material, t["part"], a, b, t.get("strip") or [], played, r.bpm)))
         r._takes["read"] = out
     return r._takes["read"]
 
@@ -2538,6 +2557,32 @@ def _builds_apart(one: dict, two: dict) -> str:
     return f"bar {one['from']} against bar {two['from']}: length {one['bars']} and {two['bars']} bars, {sounds}, level line {level:.1f} dB apart"
 
 
+def _build_written(r: _Remix, s: dict, hole: bool, seen: dict, told_builds: list[dict]) -> tuple[list, list, list[str]]:
+    """What the score alone says of one build: ``(problems, doubts, its effects)``, each problem as ``(bar, words)``. ``seen``
+    and ``told_builds``: the builds before it, which it must differ from."""
+    a, b = int(s["from"]), int(s["to"])
+    problems, doubts = [], []
+    if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):
+        problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style, or a \"why\" on the section that speaks of its bars, gives a reason"))
+    grows = _growing(r, s)
+    if len(grows) < 3:
+        (problems if not grows else doubts).append((a, f"only {len(grows)} thing(s) grow in the build at bar {a} ({', '.join(grows) or 'none'}): three are the least of a roll, a rise of "
+                            "noise or pitch, a filter or room opening"))
+    if not _wet(r, s, [t for tracks in grows.values() for t in tracks]):
+        problems.append((a, f"the build at bar {a} is dry: no reverb or delay reaches its growing parts"))
+    effects = _effects(r, s, hole)
+    shape = _build_shape(r, s)
+    made = set(effects) | {w for m in buildups.builds_in(r.score) if a <= m["from"] < b for w in m["ingredients"]}
+    twin = next((one["from"] for one in told_builds if one["made"] == made and one["bars"] == b - a), None)
+    if shape in seen:
+        problems.append((a, f"the build at bar {a} is the same as the one at bar {seen[shape]}"))
+    elif twin is not None:                       # what the singer does under it does not make it another build
+        problems.append((a, f"the build at bar {a} is the same as the one at bar {twin}: {b - a} bars of {', '.join(sorted(made)) or 'nothing'} in both; "
+                            "give one another kind, other effects or another length"))
+    seen.setdefault(shape, a)
+    return problems, doubts, effects
+
+
 def _builds(r: _Remix) -> Line:
     builds = [s for s in r.sections if s["kind"] == "build" and s["to"] - s["from"] >= 2]
     if not builds:
@@ -2586,24 +2631,10 @@ def _builds(r: _Remix) -> Line:
         if fall > gate.BUILD_SAG_DB + 0.05:
             problems.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]}; released ones waver by "
                                                         f"{gate.BUILD_SAG_DB:g} at most"))
-        if b - a < BUILD_BARS and not ABOUT_LENGTH.search(str(s.get("why") or "")) and _style_builds_long(r):
-            problems.append((a, f"the build at bar {a} is {b - a} bars; at least {BUILD_BARS}, unless the style, or a \"why\" on the section that speaks of its bars, gives a reason"))
-        grows = _growing(r, s)
-        if len(grows) < 3:
-            (problems if not grows else doubts).append((a, f"only {len(grows)} thing(s) grow in the build at bar {a} ({', '.join(grows) or 'none'}): three are the least of a roll, a rise of "
-                                "noise or pitch, a filter or room opening"))
-        if not _wet(r, s, [t for tracks in grows.values() for t in tracks]):
-            problems.append((a, f"the build at bar {a} is dry: no reverb or delay reaches its growing parts"))
-        effects = _effects(r, s, silent > 0)
-        shape = _build_shape(r, s)
+        found, maybe, effects = _build_written(r, s, silent > 0, seen, told_builds)
+        problems += found
+        doubts += maybe
         now = {"from": a, "bars": b - a, "made": set(effects) | kinds, "line": np.array(beats[:len(beats) - silent][-16:])}
-        twin = next((one["from"] for one in told_builds if one["made"] == now["made"] and one["bars"] == now["bars"]), None)
-        if shape in seen:
-            problems.append((a, f"the build at bar {a} is the same as the one at bar {seen[shape]}"))
-        elif twin is not None:                       # what the singer does under it does not make it another build
-            problems.append((a, f"the build at bar {a} is the same as the one at bar {twin}: {b - a} bars of {', '.join(sorted(now['made'])) or 'nothing'} in both; "
-                                "give one another kind, other effects or another length"))
-        seen.setdefault(shape, a)
         apart += [_builds_apart(one, now) for one in told_builds]
         told_builds.append(now)
         told.append(f"bar {a}: {b - a} bars, {', '.join(effects)}")
@@ -2854,3 +2885,146 @@ def said(lines: list[Line]) -> str:
     count = {k: sum(x.state == k for x in lines) for k in _ORDER}
     return "\n".join([*out, f"{count[FAULT]} fault(s), {count[UNSURE]} remark(s), {count[MISSING]} not known, {count[OK]} passed. "
                              "Nothing here has been heard."])
+
+
+# ---------------------------------------------------------------- before a render: what the score alone shows
+
+class _FromScore(_Remix):
+    """A remix that is only written: its score and the song. Nothing of it was rendered, and asking for its audio is an error."""
+
+    def __init__(self, score: dict, material):
+        rate, bars = int(material.rate), int(score["bars"])
+        frames = int(round(bars * 240.0 / float(score["bpm"]) * rate))
+        silent = SimpleNamespace(rate=rate, mix=np.zeros((frames, 2), np.float32), tracks={}, report={},
+                                 at=lambda bar: int(round((bar - 1) * 240.0 / float(score["bpm"]) * rate)))
+        super().__init__(silent, score, material)
+
+    def audio(self, name: str):
+        raise RuntimeError("the score alone has no audio")
+
+
+def _voice_written(r: _Remix) -> Line:
+    if "voice" not in r.material.parts:
+        return Line("voice_present", MISSING, None, "The song has no singer.")
+    chops = {f"chop.{n}" for n, c in (r.score.get("chops") or {}).items() if c.get("part", "voice") in VOICE_PARTS}
+    sings = any((t.get("part") in VOICE_PARTS or t.get("sound") in chops) and t.get("play") for t in r.score.get("tracks") or [])
+    return Line("voice_present", OK if sings else FAULT, None, "The score plays the singer." if sings else
+                "No track of the score plays the singer: not one take or chop of the voice. Read from the score.")
+
+
+def _old_drums_written(r: _Remix) -> Line:
+    """The material's one verdict on each piece the score takes (``take_clean.judge``): the takes' own audio, no render."""
+    name = "old_drums"
+    chops = {f"chop.{n}" for n, c in (r.score.get("chops") or {}).items() if c.get("part") == "drums"}
+    for t in r.tracks(lambda t: t.get("part") == "drums" or t.get("sound") in chops):
+        if plays := t.get("play"):
+            bar = int(min(p.get("at", p.get("from", 1)) for p in plays))
+            return Line(name, FAULT, bar, f"The track {t['name']!r} plays the song's own drums from bar {bar}: the drums must all be new. Read from the score.")
+    if "drums" not in r.material.parts:
+        return Line(name, MISSING, None, "The song has no separate drum part to compare with.")
+    if not r.takes:
+        return Line(name, OK, None, "Nothing of the song is taken, so none of its drums.")
+    rows = [x for x in _takes_read(r) if x[3]["state"] != "not read"]
+    if not rows:
+        return Line(name, MISSING, None, "No take has enough places where the song's drums strike to be read.")
+    bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3].get("share") or 0))
+    if got["state"] == OK:
+        return Line(name, OK, None, "No take carries old drums by the material's verdict on its own audio. The remix is read again after its render.")
+    return Line(name, got["state"], bar, f"Old drums are in the take at bar {bar} (track {t['name']!r}): song bars {a:g} to {b:g}. Take another place that holds "
+                "the same, or high-pass it. By the material's verdict on this piece alone, before any render.")
+
+
+def _builds_from_score(r: _Remix) -> Line:
+    builds = [s for s in r.sections if s["kind"] == "build" and s["to"] - s["from"] >= 2]
+    if not builds:
+        return Line("builds", MISSING, None, "The score writes no build section.")
+    problems, doubts, seen, told = [], [], {}, []
+    for s in builds:
+        a, b = int(s["from"]), int(s["to"])
+        hole = any(f["kind"] == "silence" and a < f["to"] and f["from"] < b for f in r.score.get("fx") or [])
+        found, maybe, effects = _build_written(r, s, hole, seen, told)
+        problems += found
+        doubts += maybe
+        kinds = {w for m in buildups.builds_in(r.score) if a <= m["from"] < b for w in m["ingredients"]}
+        told.append({"from": a, "bars": b - a, "made": set(effects) | kinds})
+    marked = buildups.builds_in(r.score)
+    problems += [(int(two["from"]), why) for k, two in enumerate(marked) for one in marked[:k] if (why := buildups.need_different(one, two))]
+    said = problems + doubts
+    return Line("builds", FAULT if problems else UNSURE if doubts else OK, said[0][0] if said else None,
+                ("; ".join(t for _, t in said) + "." if said else "The builds are long enough, grow, are not dry and differ.")
+                + " Read from the score; how their level and lows run is read after the render.")
+
+
+def _bass_written(r: _Remix) -> Line:
+    """Is a bass written under every bar that has a beat or the singer? ``low_runs`` reads how much of it is heard."""
+    beats: dict[int, int] = {}
+    low: set[int] = set()
+    sung: set[int] = set()
+    for t in r.tracks(lambda t: "sound" in t and r.role(t) in ("kick", "snare", "hats", "percussion")):
+        for x in r.drum_hits(t):
+            k = int(r.bar_at(x + 1e-3))
+            beats[k] = beats.get(k, 0) + 1
+    for t in r.tracks(lambda t: "sound" in t and r.role(t) == "bass"):
+        for n in r.notes(t, every=True):
+            a = n.start / r.rate / r.bar_s + 1
+            b = a + max(getattr(n, "length", 1), 1) / r.rate / r.bar_s
+            low.update(range(int(a + 1e-3), int(math.ceil(b - 1e-3))))
+    voice = None
+    for t, p in r.takes:
+        (a, b), stretch = p["take"], p.get("stretch", 1)
+        bars = range(int(p["at"]), int(math.ceil(p["at"] + (b - a) * stretch - 1e-6)))
+        if t["part"] == "bass":
+            low.update(bars)
+        elif t["part"] == "drums":
+            beats.update({k: beats.get(k, 0) + 2 for k in bars})
+        elif t["part"] in VOICE_PARTS:                      # where the take itself sings, by the voice part's own audio
+            if voice is None:
+                voice = _sung(r.material.take("voice", 1, r.material.bars + 1, r.material.bpm).mean(axis=1), r.material.rate)
+            bar_100 = 240.0 / r.material.bpm * 100
+            for k in bars:
+                x = a + (k - p["at"]) / stretch
+                part = voice[int((x - 1) * bar_100):int((min(x + 1 / stretch, b) - 1) * bar_100)]
+                if len(part) and part.mean() >= SUNG_BAR:
+                    sung.add(k)
+    wrong, thin, read = [], [], 0
+    for s in r.sections:
+        bars = range(int(s["from"]), int(s["to"]))
+        if s["kind"] == "build" or "no bass" in str(s.get("why") or "").lower():
+            continue
+        beat = sum(beats.get(k, 0) for k in bars) >= 2 * len(bars)
+        singer = len(bars) > 0 and len(sung & set(bars)) >= 0.25 * len(bars)
+        if not (beat or singer) or (s["kind"] in ("intro", "outro") and not singer):
+            continue
+        read += 1
+        need = [k for k in bars if k in sung or beats.get(k, 0) >= 2]
+        gone = [k for k in need if k not in low]
+        if need and len(gone) * 2 > len(need):
+            wrong.append((s, gone))
+        elif gone:
+            thin.append((s, gone))
+    if not read:
+        return Line("low_runs", MISSING, None, "No section with a beat or the singer is written.")
+    told = "; ".join(f"{s['name']} (bar {int(s['from'])}): no bass in bars {_bar_names(gone)}" for s, gone in wrong + thin)
+    state = FAULT if wrong else UNSURE if thin else OK
+    return Line("low_runs", state, int((wrong + thin)[0][0]["from"]) if wrong or thin else None,
+                (f"{told}. Write the bass there, or say \"no bass\" in the section's why." if told else "A bass is written under every section with a beat or the "
+                 "singer.") + " Read from the score; how much of it is heard is read after the render.")
+
+
+def from_score(score: dict, material) -> list[Line]:
+    """The lines the score alone can answer (``score``: written out), in seconds and with no render: what is a fault here is a
+    fault after it too, so it is said before a render or a mend is spent. The takes' own audio is read; nothing is rendered."""
+    remix = _FromScore(score, material)
+    out = []
+    for name, line_of in (("stems", _LINES["stems"]), ("voice_present", _voice_written), ("old_drums", _old_drums_written), ("builds", _builds_from_score),
+                          ("low_runs", _bass_written), ("lyrics_kept", _lyrics_kept), ("melody_notes", _melody_notes), ("singer_key", _singer_key),
+                          ("tempo", _tempo), ("mangled", _LINES["mangled"]), ("throws", _LINES["throws"])):
+        try:
+            line = line_of(remix)
+            if line.state == FAULT and SOURCES[line.name][0] == GUESS:
+                line = Line(line.name, UNSURE, line.bar, line.text + WARNS)
+            out.append(line)
+        except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the others with it; it is said
+            out.append(Line(name, MISSING, None, f"This could not be read from the score ({type(exc).__name__}: {exc})."))
+    return out
+
