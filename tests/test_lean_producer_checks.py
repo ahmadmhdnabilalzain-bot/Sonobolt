@@ -2153,7 +2153,7 @@ def test_the_rows_of_a_rehearsal_read_eight_bars_of_a_drop():
                            at=lambda bar: int(round(_bar_s(bar) * RATE)) - a, report={})
     got = checks.check(part, score, MATERIAL, only=checks.REHEARSAL_ROWS)
     assert [x.name for x in got] == list(checks.REHEARSAL_ROWS)
-    broken = [x for x in got if "could not be measured" in x.text]
+    broken = [x for x in got if "stopped with an error" in x.text]
     assert not broken, broken
     whole = {"builds", "lyrics_kept", "mix_ends", "second_drop", "unchanged", "tension", "phrases", "versions", "voice_present", "singer_clear",
              "drop_strongest", "breaks_lower", "energy_curve"}
@@ -2170,7 +2170,7 @@ def test_a_take_with_no_drum_hit_beside_one_with_some_does_not_break_the_line(mo
         return {"state": "ok", "read": 0 if bare else 30, "over": 0, "worst_db": None if bare else -40.0, "first_s": None, "at": []}
     monkeypatch.setattr(checks, "old_heard", heard)
     got = lines(_score(), ("old_drums",))["old_drums"]
-    assert got.state == "ok" and "could not be measured" not in got.text, got
+    assert got.state == "ok", got
 
 
 def test_where_a_song_has_no_drums_of_its_own_no_line_hears_old_hits():
@@ -2192,3 +2192,27 @@ def test_a_stutter_off_the_bar_lines_is_not_asked_whether_it_was_meant():
     assert "bar lines" not in got.text, got
     _named(score, "voice")["play"][-1] = {"take": [9, 10], "at": 45.5}
     assert "bar lines" in lines(score, ("voice_time",))["voice_time"].text
+
+
+def test_a_line_that_stops_with_an_error_is_a_fault_of_its_own(monkeypatch):
+    """Never to be taken for a thing that could not be measured: nothing about it is known until the check is mended."""
+    def broken(r):
+        raise TypeError("None against a number")
+    monkeypatch.setitem(checks._LINES, "flam", broken)
+    got = checks.check(render(_score()), _score(), MATERIAL, only=("flam", "kick_sound"))
+    assert got[0].name == "flam" and got[0].state == "fault" and "TypeError" in got[0].text and "stopped with an error" in got[0].text, got[0]
+    assert got[1].name == "kick_sound"
+    written = {x.name: x for x in checks.from_score({**_score(), "tracks": []}, SimpleNamespace(**{**vars(MATERIAL), "parts": None}))}
+    assert written["voice_present"].state == "fault" and "stopped with an error" in written["voice_present"].text, written["voice_present"]
+
+
+def test_the_finished_singer_is_read_last_with_the_other_lines_audio_let_go(monkeypatch):
+    """Its two extra renders came on top of all the check held: 6.5 GB on store song 66."""
+    held = []
+
+    def spy(r):
+        held.append((len(r._groups), len(r._audio), len(r._takes)))
+        return checks.Line("singer_clear", "ok", None, "read")
+    monkeypatch.setitem(checks._LINES, "singer_clear", spy)
+    got = checks.check(render(_score()), _score(), MATERIAL, only=("singer_clear", "low_runs", "kick_sound"))
+    assert [x.name for x in got] == ["singer_clear", "low_runs", "kick_sound"] and held == [(0, 0, 0)], (got, held)

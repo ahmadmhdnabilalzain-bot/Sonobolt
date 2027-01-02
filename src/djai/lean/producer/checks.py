@@ -292,6 +292,15 @@ class _Remix:
         with ThreadPoolExecutor(min(os.cpu_count() or 1, FETCHERS)) as pool:      # each holds a whole part and more while it works
             list(pool.map(one, dict.fromkeys(wanted)))
 
+    def release(self) -> None:
+        """Lets go of every audio the lines read and made: what is asked again is made again."""
+        self._audio.clear()
+        self._groups.clear()
+        self._takes.clear()
+        for name in [n for n in self.__dict__ if isinstance(getattr(type(self), n, None), cached_property)]:
+            del self.__dict__[name]
+        self.mix = _Audio(self.mix.stereo, self.rate)
+
     # places
     def seconds(self, bar: float) -> float:
         return (bar - self.first) * self.bar_s
@@ -2941,20 +2950,31 @@ REHEARSAL_ROWS = ("low_runs", "low_steady", "hook", "tune", "motif", "old_drums"
 
 def check(rendered, score: dict, material, only: tuple[str, ...] | None = None) -> list[Line]:
     """Every line about this remix, in the order of ``NAMES``; ``only``: some of them. A line that cannot be read says
-    ``not measured`` and why, and never counts as passed."""
+    ``not measured`` and why, and never counts as passed; one that stops with an error is a fault of its own."""
     remix = _Remix(rendered, score, material)
     if only is None:
         remix.fetch()
-    out = []
-    for name in only or NAMES:
+    wanted = tuple(only or NAMES)
+    out = {}
+    for name in sorted(wanted, key=lambda n: n in RENDERS_AGAIN):           # those last, what the others held let go
+        if name in RENDERS_AGAIN:
+            remix.release()
         try:
             line = _LINES[name](remix)
             if line.state == FAULT and SOURCES[line.name][0] == GUESS:
                 line = Line(line.name, UNSURE, line.bar, line.text + WARNS)
-            out.append(line)
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the other lines with it; it is said
-            out.append(Line(name, MISSING, None, f"This could not be measured ({type(exc).__name__}: {exc})."))
-    return out
+            line = _stopped(name, exc)
+        out[name] = line
+    return [out[name] for name in wanted]
+
+
+RENDERS_AGAIN = ("singer_clear",)      # lines that play the remix again: on top of all the check held, 6.5 GB on store song 66
+
+
+def _stopped(name: str, exc: Exception) -> Line:
+    """A line whose check broke: never to be taken for a thing that could not be measured."""
+    return Line(name, FAULT, None, f"The check {name!r} stopped with an error ({type(exc).__name__}: {exc}): nothing it reads is known until the check is mended.")
 
 
 # ---------------------------------------------------------------- the one call: gate and checks together
@@ -3203,6 +3223,6 @@ def from_score(score: dict, material) -> list[Line]:
                 line = Line(line.name, UNSURE, line.bar, line.text + WARNS)
             out.append(line)
         except Exception as exc:  # noqa: BLE001 - one line that breaks must not take the others with it; it is said
-            out.append(Line(name, MISSING, None, f"This could not be read from the score ({type(exc).__name__}: {exc})."))
+            out.append(_stopped(name, exc))
     return out
 
