@@ -1064,7 +1064,8 @@ def form_order(material, style_, bpm: float | None = None, mood=()) -> list[str]
 
     def rank(name: str) -> tuple:
         intro, after = _as_written(name, bpm)
-        return ("radio" in mood and forms.form(name).length != "radio", not _near(name, bpm), wanted.index(forms.form(name).drop),
+        short = forms.form(name).length == "radio"                  # a radio form holds a third to all of a long song
+        return (short != ("radio" in mood), not _near(name, bpm), wanted.index(forms.form(name).drop),
                 abs(after - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), liked.index(name))
 
     return sorted(liked, key=rank)
@@ -1095,11 +1096,12 @@ def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
             if abs(after - 1 - intro - forms.NEAREST[1]) <= NEAR_RELEASE:
                 return taken(name)
             far = far or name
-        grown.append(((kept or 0) < forms.LINES_KEPT, longer, name))
+        short = (kept or 0) < forms.LINES_KEPT
+        grown.append((short, 0 if short else longer, -(kept or 0), name))       # under 70 %: the one that keeps most
     if far:
         return taken(far)
-    short, _, name = min(grown)
-    why = (f"every form keeps under {forms.LINES_KEPT:.0%} of this song's singing: the one that grows least" if short else
+    short, _, _, name = min(grown)
+    why = (f"every form keeps under {forms.LINES_KEPT:.0%} of this song's singing: the one that keeps most" if short else
            f"no form holds this song's singing without growing more than {LONGER_MOST} bars: the one that grows least")
     return {"name": name, "idea": forms.form(name).drop, "why": why}
 

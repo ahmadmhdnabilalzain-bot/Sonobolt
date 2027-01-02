@@ -786,6 +786,15 @@ def _laid(made: Form, material, length: str, bpm: float) -> tuple:
 def _lay(made: Form, material, length: str, bpm: float) -> tuple:
     sections, song, notes = _early(adapt(made, length), bpm), _Song(material), []
     takes, over = _sing(song, sections)
+    # a chorus sung again carries nothing new (the verses sing every line once): where the song needs the room, a later
+    # chorus section takes new lines before the form is stretched; the first keeps its chorus
+    again, spared = [k for k, s in enumerate(sections) if s.voice == "hook-lines"][1:], 0
+    while (share := _share(song, takes)) is not None and share < LINES_KEPT and over and again:
+        k = again.pop()
+        sections[k] = replace(sections[k], voice="more")
+        spared += 1
+        song.cut_anyway.clear()
+        takes, over = _sing(song, sections)
     longer = 0
     while (share := _share(song, takes)) is not None and share < LINES_KEPT and over and longer < LONGEST_MORE:
         first = next((k for k, s in enumerate(sections) if JOBS[s.job] == "drop"), len(sections))    # the drop does not wait for lines
@@ -803,6 +812,8 @@ def _lay(made: Form, material, length: str, bpm: float) -> tuple:
         takes, over = _sing(song, sections)
     if song.hook is None:
         notes.append("a sung hook (no played figure was read): the hook sections take the singer's best line")
+    if spared:
+        notes.append(f"a repeated chorus is left out for lines not yet sung ({spared} of the later chorus sections)")
     if longer:
         notes.append(f"the sung sections are {longer} bars longer than the form's, to keep {LINES_KEPT:.0%} of the singing")
     if share is not None and share < LINES_KEPT:
@@ -851,12 +862,21 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
             "kept": share, "stretches": dict(tally), "notes": notes, "sections": out}
 
 
-def _listed() -> str:
+def _cannot(name: str, material) -> str:
+    """"" where the form holds this song's singing (or the song is not read), else the words that say it does not."""
+    if getattr(material, "lyrics", None) is None:
+        return ""
+    kept = plan(name, material, measure=False)["kept"]
+    return "" if kept is None or kept >= LINES_KEPT else (f" NOT FOR THIS SONG: it keeps only {kept:.0%} of its singing (a "
+                                                           f"remix keeps {LINES_KEPT:.0%} or more).")
+
+
+def _listed(material=None) -> str:
     rows = []
     for name in names():
         f = form(name)
         outline = ", ".join(f"{s.job} {s.bars}" for s in f.sections)
-        rows.append(f"- \"{name}\" ({f.length}, {f.bars} bars at {f.bpm:g} BPM): {f.words}\n    {outline}")
+        rows.append(f"- \"{name}\" ({f.length}, {f.bars} bars at {f.bpm:g} BPM): {f.words}{_cannot(name, material)}\n    {outline}")
     return "THE FORMS (call again with \"name\", and \"length\": radio, full or extended)\n" + "\n".join(rows)
 
 
@@ -865,11 +885,12 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0, style: str 
     with a name one fitted to this song: sections, jobs, takes."""
     if not name:
         if not style:
-            return _listed()
+            return _listed(material)
         from . import styles
 
-        own = "".join(f"\n- \"{style}: {a.name}\": {a.words}" for a in styles.style(style).arrangements)
-        return f"THE {style} STYLE'S OWN ARRANGEMENTS, your first choice (call again with \"name\"):{own}\n\n{_listed()}"
+        own = "".join(f"\n- \"{style}: {a.name}\": {a.words}{_cannot(f'{style}: {a.name}', material)}"
+                      for a in styles.style(style).arrangements)
+        return f"THE {style} STYLE'S OWN ARRANGEMENTS, your first choice (call again with \"name\"):{own}\n\n{_listed(material)}"
     p = plan(name, material, length or None, bpm or None)
     intro = sum(s["to"] - s["from"] for k, s in enumerate(p["sections"]) if all(x["job"] == "mix-in" for x in p["sections"][:k + 1]))
     start = next((s["from"] - 1 for s in p["sections"] if s["kind"] == "drop"), None)

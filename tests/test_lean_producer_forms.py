@@ -181,7 +181,7 @@ def test_takes_begin_and_end_where_the_singer_breathes(monkeypatch):
 
 
 def test_drops_with_the_singer_take_the_chorus_lines():
-    takes = voices(forms.plan(HELD, song()), "drop-sung")
+    takes = voices(forms.plan(HELD, song(lines=8)), "drop-sung")       # a song that needs no more room for its lines
     assert takes and all(25 <= t["take"][0] < 33 or 73 <= t["take"][0] < 81 for t in takes)
 
 
@@ -886,6 +886,46 @@ def test_a_chop_starts_on_a_beat_or_stays_out(monkeypatch):
     starts = {int(x["take"][0]) for x in takes[0] if x["part"] == "voice"}
     assert starts <= {41, 57, 73}                                 # the chorus's off-beat bars are not cut
     assert beats(monkeypatch, set()).loop is None                 # none starts on a beat: no chop at all
+
+
+def test_a_repeated_chorus_is_left_out_before_the_form_is_stretched_for_the_song_s_lines():
+    """The verses sing every line once, the chorus's too: a drop that sings the chorus again is where new lines go first."""
+    held = forms.form(HELD)
+    plenty = forms.plan(HELD, song(lines=34, bars=140), measure=False)
+    sung = [s for s in plenty["sections"] if s["job"] == "drop-sung"]
+    assert [s["voice"] for s in sung] == ["hook-lines", "more"]                # the first keeps its chorus
+    assert plenty["kept"] >= forms.LINES_KEPT and any("repeated chorus" in n for n in plenty["notes"])
+    easy = forms.plan(HELD, song(lines=8, bars=140), measure=False)
+    assert [s["voice"] for s in easy["sections"] if s["job"] == "drop-sung"] == ["hook-lines", "hook-lines"]
+    assert easy["bars"] == held.bars and not any("repeated chorus" in n for n in easy["notes"])
+
+
+def keeping(monkeypatch, shares: dict, otherwise=0.3):
+    """``forms.plan`` of the made song, each form keeping the share given for it."""
+    real = forms.plan
+    monkeypatch.setattr(forms, "plan", lambda name, *a, **k: {**real(name, *a, **k), "kept": shares.get(name, otherwise)})
+
+
+def test_where_no_form_holds_70_percent_the_chooser_takes_the_one_that_keeps_most(monkeypatch):
+    keeping(monkeypatch, {"long mix": 0.66, "built drops": 0.4})
+    got = styles.form_for(kind_of_song("long tune"), "club", 124)
+    assert got["name"] == "long mix" and "keeps under 70%" in got["why"]
+
+
+def test_a_short_form_is_not_named_first_for_a_whole_song():
+    """Radio forms are 64 to 99 bars: on songs 66, 99 and 100 one keeps 33 to 46 % of the singing."""
+    for idea in forms.IDEAS:
+        order = styles.form_order(kind_of_song(idea), "club")
+        assert forms.form(order[0]).length != "radio", (idea, order)
+        assert forms.form(styles.form_order(kind_of_song(idea), "club", mood=["radio"])[0]).length == "radio"
+
+
+def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
+    keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
+    listed = forms.tool(song())
+    mine = listed[listed.index('"short and contrasted"'):]
+    assert "NOT FOR THIS SONG" in mine.split('\n- "')[0] and "33%" in mine.split('\n- "')[0]
+    assert listed.count("NOT FOR THIS SONG") == 1 and "THE FORMS" in forms.tool(None)
 
 
 def test_no_singing_a_plan_may_take_runs_past_the_end_of_the_song(monkeypatch):
