@@ -892,3 +892,48 @@ def test_a_long_remix_is_made_by_fewer_processes_so_that_they_fit_in_memory():
     assert renderer._side(2, RATE * 30, RATE, None, 4) == 0           # a small job is made in this process
     assert renderer._side(16, long_one, RATE, 1, 4) == 0              # asked for: as asked
     assert renderer._side(16, long_one, RATE, 8, 4) == 3
+
+
+# ---------------------------------------------------------------- the singer's sends
+def singer_alone(**changes):
+    """The singer alone, from bar 5 to bar 13."""
+    s = score(**changes)
+    s["tracks"] = [track(s, "voice") | {"sends": {"hall": -6}}]
+    return s
+
+
+def wet(s, cache, dry=None):
+    """What the sends add to the mix."""
+    plain = copy.deepcopy(s)
+    plain["tracks"][0]["sends"] = {}
+    return render(s, SONG, cache=cache).mix - render(plain, SONG, cache=cache).mix
+
+
+def test_the_singers_own_reverb_gives_way_while_he_sings_and_rings_on_after(quick, cache, monkeypatch):
+    clock = Clock(BPM, RATE)
+    ducked = wet(singer_alone(), cache)
+    monkeypatch.setattr(desk, "SUNG_DUCK_DB", 0.0)
+    plain = wet(singer_alone(), cache)
+    singing = slice(clock.frame(7), clock.frame(12))
+    after = slice(clock.frame(13.5), clock.frame(14.5))
+    assert 20 * np.log10(rms(ducked[singing]) / rms(plain[singing])) < -3
+    assert rms(ducked[after]) > 1e-4                       # it rings on past the section's end
+    assert 20 * np.log10(rms(ducked[after]) / rms(plain[after])) > -0.5
+
+
+def test_the_hole_before_a_drop_holds_the_singer_but_nothing_of_his_reverb(quick, cache):
+    clock = Clock(BPM, RATE)
+    s = singer_alone(fx=[{"kind": "silence", "from": 8.5, "to": 9, "but": ["voice"]}])
+    hole = slice(clock.frame(8.5) + 200, clock.frame(9) - 200)
+    assert np.abs(wet(s, cache)[hole]).max() < 1e-6
+    assert rms(render(s, SONG, cache=cache).tracks["voice"][hole]) > 0.01
+    assert rms(wet(s, cache)[slice(clock.frame(9.25), clock.frame(10))]) > 1e-4          # and it is back after
+
+
+def test_a_written_send_of_the_styles_own_is_the_same_sound_not_twice_as_much(quick, cache):
+    def played(**voice):
+        s = score(style="club")
+        track(s, "voice").update(voice)
+        return render(s, SONG, cache=cache).mix
+
+    assert np.array_equal(played(), played(sends=dict(styles.style("club").sends["voice"])))

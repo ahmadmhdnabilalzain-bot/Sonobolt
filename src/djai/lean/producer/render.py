@@ -523,6 +523,7 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
               if job.role in ("kick", "snare") or (job.sound is not None and job.sound.name.startswith(("kick.", "snare.", "clap.")))}
     through: dict[str, dict] = {}               # what each bus takes from the attack of the kick and snare in it
     sends: dict = {}
+    everyone = silences(score, None, clock, total)
     energy, roles = {}, {}
 
     moves_of = [bool((t.get("moves") or {}).get("level")) for t in tracks]
@@ -590,7 +591,9 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
                 # sent after the fader, so a bus turned down (or moved down) takes its tracks' room, hall and echo with it
                 if bus_moves.get(in_bus.get(job.name), {}).get("level"):
                     amount = amount * _bus_gain(bus_moves[in_bus[job.name]], start, end, clock)[:, None]
-                sends.setdefault((kind, job.spans), np.zeros((total, 2), np.float32))[start:end] += x * amount * np.float32(10 ** (bus_db / 20))
+                # the singer's own go apart: they give way to him, and no silence leaves them sounding, his own hole neither
+                to = (kind, everyone, "sung") if job.role == "voice" else (kind, job.spans)
+                sends.setdefault(to, np.zeros((total, 2), np.float32))[start:end] += x * amount * np.float32(10 ** (bus_db / 20))
             row["peak_db"] = round(float(20 * np.log10(peak + 1e-12)), 2)
             sounding = (power > FLOOR ** 2) & (power > TAIL_POWER * power.max())     # a tail ringing on is not playing
             row["plays"] = desk.bar_ranges((np.flatnonzero(sounding) + 1).tolist())
