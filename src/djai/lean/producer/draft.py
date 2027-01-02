@@ -60,6 +60,9 @@ class _Said:
             self.not_known.append(line)
 
 
+LEAD_IN_S = 0.01                # a take begins this long before the word it starts on, so the fade-in takes none of it
+
+
 def _on_the_one(material, plan: dict) -> None:
     """A drop's sung line begins at the drop's bar 1: the silence before it is cut, a pickup stands in the hole before, and
     where the line ends more than a bar early it comes again."""
@@ -68,9 +71,13 @@ def _on_the_one(material, plan: dict) -> None:
         if s["kind"] != "drop" or s.get("voice") == "chops" or not sung:
             continue
         a, b = sung[0]["take"]
-        first = next((max(a, x) for x, y in sorted(material.phrases) if y > a + 1e-6 and x < b - 1e-6), a)
+        lead = LEAD_IN_S * material.bpm / 240
+        onset = next((x for x, y in sorted(material.phrases) if y > a + 1e-6 and x < b - 1e-6), None)
+        first = a if onset is None else max(a, onset)
         down = math.ceil(first - 0.5)                   # a line that starts late in a bar is a pickup to the next one
         start = first if first < down else max(a, down)
+        if onset is not None and onset > a - lead and first - start < lead:      # begun on a word: a breath before it
+            start = first - lead
         at = max(round(s["from"] + start - down, 3), 1)
         moved = at - sung[0]["at"]
         sung[0]["take"] = [round(start, 3), b]

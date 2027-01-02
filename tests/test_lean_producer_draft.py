@@ -647,19 +647,25 @@ def laid(monkeypatch, take, phrases=None, offset=2):
     return drop, takes
 
 
+def early(at, a, b):
+    """The take of song bars a to b laid at ``at``, begun 10 ms before the word, in the pause, so the fade takes none of it."""
+    lead = 0.01 * 124 / 240
+    return pytest.approx(round(at - lead, 3), abs=0.0015), [pytest.approx(round(a - lead, 3), abs=0.0015), b]
+
+
 def test_a_sung_line_in_a_drop_begins_at_the_drop_s_bar_one_and_its_repeat_fills_the_tail(monkeypatch):
     drop, takes = laid(monkeypatch, [12, 16])                       # the stand-in sings from bar 12
     a, b = drop["from"], drop["to"]
-    assert takes[0] == (a, [12, 16])
+    assert takes[0] == early(a, 12, 16)
     assert max(at + t[1] - t[0] for at, t in takes) >= b - 1
     assert all(at >= a + 4 for at, t in takes[1:])                  # repeated after it, never over it
 
 
 def test_the_silence_before_a_line_is_cut_and_a_pickup_stands_before_the_drop(monkeypatch):
     drop, takes = laid(monkeypatch, [11.5, 16], offset=0)            # nobody sings 11.5 to 12
-    assert takes[0] == (drop["from"], [12, 16])
+    assert takes[0] == early(drop["from"], 12, 16)
     drop, takes = laid(monkeypatch, [11, 16], phrases=[[11.75, 15.5]], offset=0)
-    assert takes[0] == (drop["from"] - 0.25, [11.75, 16])            # the pickup sounds in the hole before
+    assert takes[0] == early(drop["from"] - 0.25, 11.75, 16)        # the pickup sounds in the hole before
 
 
 def test_the_style_rules_say_where_a_drop_goes_more_than_a_bar_without_a_lead():
