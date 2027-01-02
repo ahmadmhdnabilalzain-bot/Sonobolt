@@ -168,6 +168,24 @@ def _sounding(tune, start: float, a: float, b: float) -> bool:
                for i in range(math.floor((a - start) * 16 + 1e-6), math.ceil((b - start) * 16 - 1e-6)))
 
 
+def _long(play: dict) -> float:
+    return (play["take"][1] - play["take"][0]) * play.get("stretch", 1)
+
+
+def _own_lines(score: dict) -> list[tuple[float, float]]:
+    """Where the singer already sings a line of his own: his takes of more than a bar."""
+    return sorted((p["at"], p["at"] + _long(p)) for t in score["tracks"] if t.get("part") == "voice"
+                  for p in t.get("play") or [] if "take" in p and _long(p) > 1 + 1e-6)
+
+
+def _only_the_loop(score: dict, free: list) -> None:
+    """His short pieces where the loop plays would be a second voice at once: they are taken out."""
+    for track in score["tracks"]:
+        if track.get("part") == "voice":
+            track["play"] = [p for p in track.get("play") or [] if not ("take" in p and _long(p) <= 1 + 1e-6
+                             and any(p["at"] < b - 1e-6 and p["at"] + _long(p) > a + 1e-6 for a, b in free))]
+
+
 def _only_answers(score: dict, tune, holes: list) -> int:
     """In bars the instrument plays the line, a take of the singer stays only as an answer: a bar or less, where the line
     rests. Returns how many were taken out."""
@@ -237,7 +255,12 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
                 {"hook": "lead", "octave": octave, "from": _bar(_on_grid(a)), "to": _bar(b)} for a, b in holes)
             used, played = [ON_INSTRUMENT], True
         elif way == "voice":
-            takes = [p for a, b in holes for p in _looped(voice[0], voice[1], a, b)]
+            sung = _own_lines(score)
+            free = [h for a, b in holes for h in _holes({"from": a, "to": b}, sung)]
+            if not free:
+                continue                                   # his own lines lead it: a loop over them is a second voice
+            _only_the_loop(score, free)
+            takes = [p for a, b in free for p in _looped(voice[0], voice[1], a, b)]
             plays.setdefault(SUNG, []).extend(takes)
             why, used = f"{bars}; {voice[2]} carries it" + (f" ({not_sure})" if not_sure else ""), [SUNG]
             answered = [x for x in (_answers(material, t, octave) for t in takes) if x] if line is not None else []

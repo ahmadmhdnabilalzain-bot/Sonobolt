@@ -424,7 +424,8 @@ def leading(score, section, voice):
         for p in t.get("play") or []:
             if "take" in p:
                 lo, hi = p["at"], p["at"] + (p["take"][1] - p["take"][0]) * p.get("stretch", 1)
-                leads = t.get("role") == "lead" or t["name"].startswith(hook_part.SUNG) or (voice == "hook-lines" and t.get("part") == "voice")
+                leads = (t.get("role") == "lead" or t["name"].startswith(hook_part.SUNG)
+                         or (t.get("part") == "voice" and (voice == "hook-lines" or hi - lo > 1 + 1e-6)))   # a line of his own
             else:
                 lo, hi = p["from"], p["to"]
                 sound = t.get("sound", "")
