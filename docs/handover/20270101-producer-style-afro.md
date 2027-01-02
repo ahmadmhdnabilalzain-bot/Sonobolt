@@ -177,7 +177,7 @@ so `lead_share` is not measured there; the play checks measure it on the tracks)
 | loudest 8 bars, LUFS | -10.4 | -9.5 | -10.3 |
 | attack in the three drops, dB | 9.2 / 8.3 / 9.4 | 8.5 / 6.4 / 8.6 | 7.8 / 8.9 / 8.1 |
 | peaks, dB | 10.6 | 9.7 | 10.6 |
-| instrument in drop 3 | none (figure read at 71 %) | none (84 %) | none (71 %) |
+| instrument in drop 3 | none | none | none |
 | singer over drums from 500 Hz, dB (floor 3) | +2.4, +2.2 in drops 1 and 2 | no fault | +2.6, +2.4, +2.2, +2.7 |
 | words clear, remix / song | .74 / .64 | .72 / .62 | .73 / .66 |
 | takes in drops cut through singing | 35 (12 of 20 in drop 3) | 48 | 2 (none in drop 3) |
@@ -189,6 +189,12 @@ so `lead_share` is not measured there; the play checks measure it on the tracks)
 - Also on d90f1dfa: nothing leads bars 99.45-101; drop 1 has -27 dB at 1270 Hz (low edge -25); notes out of key in bars
   83, 86 and 101-102. The breaths are at bars 18.6-21 (build 1).
 - Also on 66: the words of build 1 at .34 in bar 21, s sounds up 8.9 dB at bars 89-94.
+
+Why drop 3 has no instrument (read on paper with the newer material code): the figure fails one test only, every pass but
+one lies under singing. The draft's sentence gives the agreement share (71 % on 99, 84 % on 66), which passes; that
+sentence is wrong. On 99 none of the five recorded places (bars 46-50, 54-58, 77-90, 124-128, 132-136) has a take the
+drum check accepts, and a recording is tried only where no voice loop exists. Bars 77-90, the one place without singing,
+would be the first to try if the drum reading there proves false.
 
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
