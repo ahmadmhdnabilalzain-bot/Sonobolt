@@ -1153,6 +1153,14 @@ def test_a_loop_that_ends_in_a_vowel_sings_from_its_start(monkeypatch):
     assert forms._Song(material).loop == 57.25
 
 
+def test_the_form_that_opens_on_the_hook_marks_that_section():
+    """The score keeps a section's name: the check reads from it that this hook may come from anywhere in the song."""
+    plan = forms.plan(HOOK_FIRST, song(), measure=False)
+    names = [s["name"] for s in plan["sections"]]
+    assert names[1] == forms.OPENING and names.count(forms.OPENING) == 1
+    assert not any(forms.OPENING in s["name"] for s in forms.plan(HELD, song(), measure=False)["sections"])
+
+
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
     keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
     listed = forms.tool(song())

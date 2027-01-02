@@ -32,6 +32,7 @@ VOICES = ("none", "verses", "more", "hook-lines", "hook-bar", "every-second", "c
 LENGTHS = ("radio", "full", "extended")
 IDEAS = ("recorded hook", "short sung hook", "long tune", "chopped phrase")      # what a form's drops are built on
 PLAYS = (*score_rules.ROLES, "chops")
+OPENING = "opening hook"        # the name of a section that opens on the hook: its singing may come from anywhere in the song
 LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 64     # the share a plan must keep; bars a step, and the most a form grows
 RADIO_S = 210.0                             # a radio cut grows to keep the words no further than this
 FIRST_DROP = (8, 44)                        # bars from the end of the DJ intro (the mix-in) to the first drop
@@ -62,6 +63,7 @@ class Section:
     full: bool = True          # False: only in the extended cut
     why: str = ""              # why a sung section, or one with a kick, has no bass
     build_kind: str = ""       # a build's kind, of the build tool's (buildups.KINDS): unlike the build before it
+    opening: bool = False      # the hook a form opens on, before the song's order begins
 
 
 @dataclass(frozen=True)
@@ -1149,7 +1151,7 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
         short = s.voice == "chops" and JOBS[s.job] == "drop" and song.shorts()
         if s.voice in ("chops", "loop", "hook-bar") and song.loop is None and not short:     # what stands there instead
             s = replace(s, voice="hook-lines" if s.bars >= 4 else "none")
-        out.append({"name": f"{s.job} {counts[s.job]}", "job": s.job, "kind": JOBS[s.job], "from": at, "to": at + s.bars,
+        out.append({"name": OPENING if s.opening else f"{s.job} {counts[s.job]}", "job": s.job, "kind": JOBS[s.job], "from": at, "to": at + s.bars,
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
                     "build": s.build, "build_kind": s.build_kind, "why": s.why, "takes": mine, "instead": changed})
         if JOBS[s.job] == "drop":
