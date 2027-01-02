@@ -2295,6 +2295,15 @@ def test_a_chord_read_where_the_instruments_are_silent_is_not_the_songs():
     assert not got["ok"] and got["bad"] == [(9, 16, ["organ"])], got
 
 
+def test_a_note_is_judged_by_the_song_bar_it_sounds_in_not_the_one_it_starts_in():
+    """Store song 66's loop starts an eighth before a bar line: a chord struck on the remix's bar sounds in the song's next bar."""
+    song = _keyed({4: (63, 66, 70), 5: (63, 66, 70)}, chords=[[1, "Am"], [4, "Ebm"], [6, "Am"]], hushed=(5,))
+    score = _keyed_score(_chord_clip(AM, 1, 9), _chord_clip(EBM, 9, 17), _chord_clip(AM, 17, 33))
+    score["tracks"].append({"name": "voice", "part": "voice", "play": [{"take": [4.875, 5.875], "at": 9 + k} for k in range(8)]})
+    got = checks.key_reading(score, song)
+    assert not got["ok"] and got["bad"] == [(9, 16, ["organ"])], got
+
+
 def test_the_songs_own_chord_stays_its_own_where_a_melody_note_beside_it_is_louder():
     """Store song 99: its Bb7, heard through a sung A, is still its chord."""
     song = _keyed({k: (63, 66, 70) for k in range(5, 13)}, chords=[[1, "Am"], [5, "Ebm"], [13, "Am"]], loud={k: (64,) for k in range(5, 13)})

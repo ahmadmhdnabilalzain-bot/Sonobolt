@@ -1701,8 +1701,8 @@ def key_reading(score: dict, material, studio=None, move: float | None = None) -
         for n in notes_of(track, sound, score, material, clock, tuned=False):
             start = n.start / material.rate
             whole = abs(n.pitch - round(n.pitch)) < 0.25
-            inside = whole and (round(n.pitch) % 12 in scale
-                                or _the_songs_own(score, material, 1 + start / bar_s + 0.01, round(n.pitch) % 12, cache))
+            middle = 1 + (start + n.length / 2) / bar_s           # where it sounds: a loop often starts a little before the bar line
+            inside = whole and (round(n.pitch) % 12 in scale or _the_songs_own(score, material, middle, round(n.pitch) % 12, cache))
             notes.append((start, start + n.length, inside, track["name"]))
     total = sum(b - a for a, b, _, _ in notes)
     share = sum(b - a for a, b, inside, _ in notes if inside) / total if total else 1.0
