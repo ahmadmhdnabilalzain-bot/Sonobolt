@@ -313,10 +313,16 @@ def test_bright_is_a_major_key_or_enough_top_in_the_original():
     assert styles._when_problems("v", {"bright": False}) == [] and styles._when_problems("v", {"bright": "yes"})
 
 
-def test_bright_is_false_only_a_point_under_the_line_and_a_variant_may_ask_for_an_energy_range():
-    """House's deep kind: dark and soft. A reading within a point under the line is neither bright nor dark."""
-    t = np.arange(44100 * 4) / 44100
-    low = np.stack([np.sin(2 * np.pi * 200 * t)] * 2, 1).astype(np.float32)
-    near = (low + 0.232 * np.stack([np.sin(2 * np.pi * 3000 * t)] * 2, 1)).astype(np.float32)        # 5.1 % of the power
-    assert styles.song_facts(heard_song(near, "A minor"))["bright"] is None
+def test_a_dark_calm_song_s_variant_says_so_on_the_card(monkeypatch):
+    """The lead's rule for house's deep kind: dark and soft, and the card reads "dark, calm"."""
+    data = styles._read("house")
+    data["variants"]["deep"]["when"] = {"sung_share": [0.45, 1.0], "bright": False, "energy": [0.0, 0.36]}
+    for name, over in data["variants"].items():
+        if name != "deep":
+            over["when"] = {"sung_share": [0.45, 1.0], "tempo": [20, 400]}    # as house writes piano: two that hold
+    monkeypatch.setattr(styles, "_read", lambda name: data)
+    facts = styles.song_facts({"bpm": 122, "sung_share": 0.7, "energy": 0.2, "bright": False, "words": []})
+    assert styles.propose_variant("house", facts)[0] == ("deep", "dark, calm")
+    loud = styles.song_facts({"bpm": 122, "sung_share": 0.7, "energy": 0.8, "bright": False, "words": []})
+    assert styles.propose_variant("house", loud)[0][0] != "deep"
     assert styles._when_problems("v", {"energy": [0.0, 0.36], "bright": False}) == [] and styles._when_problems("v", {"energy": True})

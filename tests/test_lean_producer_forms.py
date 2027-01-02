@@ -1061,6 +1061,19 @@ def test_where_no_piece_is_clean_the_plan_says_so_and_takes_the_hook_line_or_the
         assert all(s.get("leads") for s in plan["sections"] if s["kind"] == "drop")
 
 
+def test_no_form_plays_the_singer_at_half_or_double_his_speed_whatever_the_style_and_tempo():
+    """Song 95 (180 BPM) at 90 laid bar for bar would have sung at half speed. The songs' tempos run from 83 to 180."""
+    asked = sorted({bpm for name in styles.names() for t in [styles.style(name).tempo] for bpm in (t.low, t.usual, t.high)})
+    for own in (83.0, 90.0, 95.0, 118.0, 123.0, 124.0, 125.0, 130.0, 180.0):
+        material = song(lines=30, bars=120)
+        material.bpm = own
+        for bpm in asked:
+            for name in forms.names():
+                speeds = {bpm / (own * t.get("stretch", 1)) for s in forms.plan(name, material, "full", bpm, measure=False)["sections"]
+                          for t in s["takes"] if t["part"] == "voice"}
+                assert all(0.65 < x < 1.55 for x in speeds), (own, bpm, name, speeds)
+
+
 def test_the_list_of_forms_says_which_of_them_cannot_hold_this_song(monkeypatch):
     keeping(monkeypatch, {name: 0.75 for name in forms.names() if name != "short and contrasted"}, otherwise=0.33)
     listed = forms.tool(song())
