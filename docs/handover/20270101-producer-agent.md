@@ -301,4 +301,7 @@ model is still answering is paid by the provider and asked again; a stage killed
   is the one to start from, the question is short: the fault with its places, the tracks that play there (whole), the other
   tracks by name, "change nothing else". After two short questions that did not cure it, the whole question again. What the
   free last steps (quiet-lead cures, take-away) found goes into the next question.
+- **Old hits cut free** (train 9): after every kept score with an `old_drums` fault, `hits_out.cures` (material, 93c37168) is
+  played and cut again while a take is still named (three times at most). Kept when the old drums are gone and no fault of a
+  new kind appeared; the turn then holds the cut score and audio, and he is told. Tried with stand-ins only.
 

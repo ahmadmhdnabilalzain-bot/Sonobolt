@@ -2649,3 +2649,42 @@ def test_what_the_free_last_steps_found_reaches_him_when_the_run_goes_on(tmp_pat
     model = Model(json.dumps({"score": {"why": {"name": "z"}}, "on_last": True, "content": True}))
     run(tmp_path, model, turns=3)
     assert "no part of it could be taken away" in model.asked[0][1]
+
+
+# ---- old hits in a take are cut by the studio, free, after every score, before he is asked again (the lead, train 9) --------
+
+def _old_hits(monkeypatch, cures):
+    studio = Studio()
+    studio.check = lambda r, s, m, only=None: ([] if label(s) == "cut" else [Line("old_drums", "fault", 9, "an old kick at bar 9")]
+                                               + ([Line("tone", "fault", 1, "too little")] if label(s) == "two" else []))
+    asked = []
+
+    def hits(score, material, lines, rendered=None):
+        asked.append([x["name"] for x in lines if x["state"] == "fault"])
+        return cures
+
+    _stand_in(monkeypatch, hits_out=SimpleNamespace(cures=hits))
+    return studio, asked
+
+
+@pytest.mark.parametrize("apart", [False, True])
+def test_an_old_hit_cut_out_costs_no_turn(tmp_path, monkeypatch, apart):
+    studio, asked = _old_hits(monkeypatch, [{"what": "1 hit in the song", "score": remix(name="cut")}])
+    if apart:
+        stages = _apart(monkeypatch)
+        monkeypatch.setattr(agent, "studio", lambda: agent.Studio(studio.load, studio.render, studio.check))
+    model = Model(hand_in(remix(name="his"), content=True))
+    made = agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, studio=None if apart else studio, apart=apart)
+    turn = made["turns"][0]
+    assert made["done"] and len(model.asked) == 1 and turn["score"] == remix(name="cut") and turn["his"] == remix(name="his")
+    assert "1 hit in the song" in turn["engineer"] and asked == [["old_drums"]]
+    assert json.loads((tmp_path / "out" / "best_score.json").read_text())["why"]["name"] == "cut"
+    assert not apart or "hits" in stages
+
+
+def test_a_cut_that_leaves_a_fault_of_a_new_kind_or_the_old_one_is_not_kept(tmp_path, monkeypatch):
+    studio, asked = _old_hits(monkeypatch, [{"what": "nothing much", "score": remix(name="two")}])
+    model = Model(hand_in(remix(name="his")), hand_in(remix(name="cut"), content=True))
+    made = run(tmp_path, model, studio)
+    assert made["turns"][0]["score"] == remix(name="his") and "his" not in made["turns"][0] and len(model.asked) == 2
+    assert len(asked) == 3                                                  # it cuts again while a take is named, three times

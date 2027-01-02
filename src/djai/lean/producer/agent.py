@@ -37,6 +37,7 @@ import os
 import logging
 import math
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -754,6 +755,7 @@ def _history(turns: list[dict], order: bool) -> tuple[list[str], list[tuple[int,
     return ([HISTORY, *out] if written else out), written
 
 
+CUTS = 3                            # old hits cut out again while a take is still named
 SHORT = "ONE FAULT LEFT"            # how the short question begins
 SHORT_TRIES = 2                     # short questions in a row that did not cure it: then the whole one again
 
@@ -812,6 +814,10 @@ def _short_question(turns: list[dict], scores: int) -> Asked | None:
         out.append(f"YOUR LAST ANSWER COULD NOT BE USED:\n{turns[-1]['said']}")
     out.append(f"LEFT: {left} score(s) to hand in." + (" This is your last score." if left == 1 else ""))
     return Asked(("\n\n".join(out),))
+
+
+def _old_drums(lines: list[dict]) -> bool:
+    return any(x["name"] == "old_drums" and x["state"] == "fault" for x in lines)
 
 
 def _free_steps(turns: list[dict]) -> str:
@@ -1175,6 +1181,8 @@ def _work(request: dict) -> dict:
     if request["stage"] == "tools":
         room = _Room(material, studio(), None, Path(request["out"]), None, request["order"], folder=request["folder"])
         return {"got": room.looks(request["wishes"], request["last"])}
+    if request["stage"] == "hits":
+        return {"got": brief.optional("hits_out").cures(request["score"], material, request["lines"])}
     if request["stage"] == "take":
         return {"got": brief.optional("engineer").take_away(request["score"], material, request["lines"])}
     if request["stage"] == "cures":
@@ -1250,6 +1258,38 @@ class _Room:
         if not self.apart:
             return _rule_faults(s, self.material)
         return self.vet(s).get("broken", []) if s.get("style") else []
+
+    def cut(self, score: dict, lines: list[dict], folder: Path) -> tuple[dict, list[dict], list[str], Path] | None:
+        """Old hits the checks name in the takes, cut out by the studio at no cost (``hits_out.cures``): played, and cut again
+        while a take is still named. ``(the score, its lines, what was done, where it was played)`` when the old drums are
+        gone and no fault of a new kind appeared; else None, and he is asked as before."""
+        if not (brief.optional("hits_out") and _old_drums(lines)):
+            return None
+        had, now, said, here = {x["name"] for x in _faults(lines)}, lines, [], folder
+        try:
+            for k in range(1, CUTS + 1):
+                request = self.apart_request("hits", score=self.write(score), lines=now)
+                found = (self.once(self.out / "done" / f"hits-{hashlib.sha256(_json(request).encode('utf-8')).hexdigest()[:16]}.json",
+                                   request, lambda: _spawn(request))["got"] if self.apart
+                         else brief.optional("hits_out").cures(request["score"], self.material, now))
+                if not found:
+                    break
+                there = folder / f"cut{k}"
+                there.mkdir(exist_ok=True)
+                got, _, _ = self.try_play(found[0]["score"], there)
+                if got is None:
+                    break
+                score, now, here = found[0]["score"], got, there
+                said.append(found[0]["what"])
+                if not _old_drums(now):
+                    break
+        except Exception as exc:  # noqa: BLE001 - the run goes on with the score as it is
+            if self.apart and isinstance(exc, RuntimeError):
+                raise
+            log.warning("the old hits could not be cut (%s)", type(exc).__name__)
+        if said and not _old_drums(now) and {x["name"] for x in _faults(now)} <= had:
+            return score, now, said, here
+        return None
 
     def looks(self, wishes: list, last: dict | None) -> str:
         """What his tools say, the engineer's ``improve`` on his ``last`` played score among them; in a run apart, in a
@@ -1613,6 +1653,14 @@ class _Room:
             turn.update(kind="score", lines=got, desk=desk(json.loads((folder / "mix.report.json").read_text(encoding="utf-8"))),
                         engineer=fix.get("engineer", ""),
                         reference=(mended and fix.get("report")) or reference)
+            if cut := self.cut(turn["score"], turn["lines"], folder):
+                score, lines, said_cut, there = cut
+                for name in ("mix.flac", "mix.report.json", "mix.credits.txt"):       # the turn's audio is what is kept
+                    if (there / name).is_file():
+                        shutil.copyfile(there / name, folder / name)
+                turn.setdefault("his", turn["score"])
+                turn.update(score=score, lines=lines, engineer="\n".join(x for x in (
+                    turn["engineer"], "THE STUDIO cut old hits out of the takes itself, at no cost: " + "; ".join(said_cut)) if x))
         s = turn["score"]                            # what is kept: the engineer's where he mended it
         if lacked:
             turn["lines"] = [*[x for x in turn["lines"] if x["name"] != "formal"],
