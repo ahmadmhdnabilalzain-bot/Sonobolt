@@ -1929,7 +1929,9 @@ def test_the_score_alone_shows_the_songs_drums_in_a_take(no_render, monkeypatch)
     voice = _named(score, "voice")
     voice["play"] += [{"take": [9, 13], "at": 37}]              # the same piece over the same new beat: judged once
     got = _from(score)["old_drums"]
-    assert got.state == "fault" and got.bar == 33 and "song bars 9 to 13" in got.text, got
+    # a piece read alone hears more than the finished mix does (on store song 66 two takes refused here were remarks there):
+    # it warns, and the line on the finished mix refuses
+    assert got.state == "unsure" and got.bar == 33 and "song bars 9 to 13" in got.text and "finished mix" in got.text, got
     assert len(asked) == len(set(asked)) == 4, asked
 
     score = _score()

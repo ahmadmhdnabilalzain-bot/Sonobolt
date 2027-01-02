@@ -3264,8 +3264,9 @@ def _old_drums_written(r: _Remix) -> Line:
     bar, t, (a, b), got = max(rows, key=lambda x: ((OK, UNSURE, FAULT).index(x[3]["state"]), x[3].get("share") or 0))
     if got["state"] == OK:
         return Line(name, OK, None, "No take carries old drums by the material's verdict on its own audio. The remix is read again after its render.")
-    return Line(name, got["state"], bar, f"Old drums are in the take at bar {bar} (track {t['name']!r}): song bars {a:g} to {b:g}. Take another place that holds "
-                "the same, or high-pass it. By the material's verdict on this piece alone, before any render.")
+    return Line(name, UNSURE, bar, f"The take at bar {bar} (track {t['name']!r}, song bars {a:g} to {b:g}) may carry old drums: by the material's verdict on "
+                "this piece alone, before any render. What else plays can cover them, so the finished mix decides; where it refuses, take another place that "
+                "holds the same, or high-pass it.")
 
 
 def _builds_from_score(r: _Remix) -> Line:
