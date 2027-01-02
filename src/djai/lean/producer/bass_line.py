@@ -546,7 +546,11 @@ def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float)
         return read(x)["attack_db"] >= floors[0] and read(x)["peak_over_average_db"] >= floors[1]
 
     held = ""
-    if db > 0 and not keeps(db):
+    if db > 0 and (first["attack_db"] < ATTACK_FLOOR_DB or first["peak_over_average_db"] < CREST_FLOOR_DB):
+        most = max(0.0, _halved(-MOST_DOWN_DB, MOST_UP_DB, lambda x: read(x)["under_120"] < ROOM_LEAST_DB))
+        if most < db:
+            db, held = most, ", held: the mix is under a floor as written"
+    elif db > 0 and not keeps(db):
         db = _halved(0.0, db, keeps)
         held = ", held by the kick's attack" if read(db)["attack_db"] < floors[0] + 0.5 else ", held by the peaks"
     kick = [n for n in (t["name"] for t in score["tracks"] if _role(t) == "kick") if n in rendered.tracks]
@@ -686,6 +690,7 @@ def tool(material, **span) -> str:
 # the room before the kicks as the gate reads it (``devices_room``): 100 ms under 120 Hz against the section's own average
 ROOM_AIM_DB, ROOM_OTHER_DB = -3.0, -4.5     # a drop (the gate: 6.5 a remark, 7 a fault, aim about 3); other sections lighter
 TARGET_DB = -9.5                            # 35 to 62 Hz between the kicks under the whole: released remixes 9 to 10
+ROOM_LEAST_DB = -6.0                        # where a floor is already broken as written: only out of the gate's fault
 ATTACK_FLOOR_DB, CREST_FLOOR_DB = render_loud.LEAST_ATTACK_DB, 9.0      # the bass is not raised past what the kick keeps
 BESIDE_HZ = (36.0, 141.0)                   # with the kick: the bass at most ``kick_choice.BASS_UNDER_DB`` under it there
 FOLLOWS = 0.85                    # without the parts: a whole section's reading moves this far for 1 dB of bass

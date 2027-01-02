@@ -639,3 +639,14 @@ def test_the_second_render_holds_the_floors_too(monkeypatch):
     assert got == pytest.approx(4.0, abs=0.01)          # the room asks 6.9; the peaks reach their floor of 9 at 4
     read[8.0] = (-2.5, -6.0, 11.0, 9.2)
     assert bass_line._corrected({}, 0.0, 8.0, {}, [], -3.0, 8.0) == pytest.approx(8 - 0.5 / (3.5 / 8), abs=0.01)
+
+
+def test_a_mix_already_under_a_floor_is_raised_only_out_of_the_gates_fault():
+    song, score = drop_score()
+    played = made(bass_amp=0.05, mids=0.9)                     # a steady loud middle: peaks over average already under 9 dB
+    assert room(played, 0) < -6.5
+    db = levels(level_of(score, song, played)[0])[1]
+    assert room(played, db) == pytest.approx(bass_line.ROOM_LEAST_DB, abs=0.4)
+    played = made(bass_amp=0.09, mids=0.9)
+    assert bass_line.ROOM_LEAST_DB < room(played, 0) < bass_line.ROOM_AIM_DB
+    assert levels(level_of(score, song, played)[0])[1] <= 0.05
