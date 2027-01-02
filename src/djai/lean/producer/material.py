@@ -43,7 +43,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, take_clean, tunes
 
-VERSION = 18                      # raise it when a reading changes: kept ones are made again
+VERSION = 19                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -54,6 +54,9 @@ PHRASE_MIN_S = 0.25              # a sound shorter than this is no phrase
 PHRASE_BARS = 4                  # a longer run of singing is cut at its widest breath
 BREATH_S = 0.1                   # a gap this long may be a breath
 NO_PITCH = 0.2                   # under this share of pitched sixteenths a phrase is spoken or shouted
+BARE_LEAST = 4                   # bars: the shortest passage where the song's instruments stand alone
+BARE_VOICE_DB = 30.0             # ... the voice there at least this far under his middle sung level
+BARE_PART_DB = 4.0               # ... and the melody or music part within this of its own loudest four bars
 SOUND_OVER = 3                   # ... and this many times as often as the most sung line, it wins with its words read too
 SOUND_TIMES = 4                  # a passage sung this often counts as a hook where its words were not read
 ALONE_BARS = 2.0                 # a foreign chord read once, for under this long, is not trusted
@@ -102,6 +105,7 @@ class Material:
     rate: int = 44100
     doubtful: list[dict] = field(default_factory=list)     # chords read but not trusted (``sure_chords``): ``chords`` holds the guess
     returning: dict | None = None                          # the passage sung most often, by its pitches (``tunes.most_sung``)
+    alone: list = field(default_factory=list)              # ``[from, to, part]``: where the song's instruments stand alone
     degrees: list = field(default_factory=list)            # the notes the singer's tunes stand on, cents over C of the song's tuning
 
     def facts(self) -> dict:
@@ -176,15 +180,24 @@ class Material:
                 why = "" if sum(unread) * 2 <= len(unread) else ", its words were not read"
         return {"words": words, "melody": melody, "same": same, "sound": sound, **({"why": why} if sound else {})}
 
-    def hook_places(self, use: str) -> list[tuple[float, float]]:
+    def hook_places(self, use: str) -> list[tuple]:
         """Where "the hook" is, in song bars, for what is to be done with it. This is the one list everything reads.
 
         ``"chop"`` (what is chopped or looped of the singer): the places of the most sung line, as people sing along to it;
         where no line repeats, the strongest melody's. ``"instrument"`` (what an instrument plays): the strongest melody's.
         Where a passage is sung more often than any read line and its words were not read (``hooks["sound"]``), that is
-        what is chopped; an instrument plays it too where the strongest melody is sung only once."""
+        what is chopped; an instrument plays it too where the strongest melody is sung only once.
+
+        ``"record"`` (where a recording of the song's instruments can lead), as ``(from, to, part)``: the places of the
+        instruments' own figure, and every stretch of four bars or more with no singing where the melody or music part is
+        near its loudest (``alone_stretches``). A level reading, not a judgement that it is catchy."""
+        if use == "record":
+            figure = self.tunes.get("riff")
+            out = [] if figure is None or figure.part in score.VOICE_PARTS else [
+                (w, w + figure.bars, figure.part) for w in (figure.where or [figure.from_])]
+            return sorted(out + [tuple(x) for x in self.alone])
         if use not in ("chop", "instrument"):
-            raise ValueError(f'hook_places is for "chop" or "instrument", not {use!r}')
+            raise ValueError(f'hook_places is for "chop", "instrument" or "record", not {use!r}')
         got = self.hooks
         sound, melody = got["sound"], got["melody"]
         if sound and (use == "chop" or not melody or len(melody["where"]) < 2):
@@ -192,6 +205,10 @@ class Material:
         if use == "chop" and got["words"]:
             return [(a, b) for a, b in got["words"]["places"]]
         return [(w, w + melody["bars"]) for w in melody["where"]] if melody else []
+
+    def _alone_rows(self) -> list[str]:
+        places = "; ".join(f"bars {a:g}-{b:g}, {part} part" for a, b, part in self.alone)
+        return [f"  the song's instruments alone: {places}"] if places else []
 
     def _hook_rows(self) -> list[str]:
         got = self.hooks
@@ -295,6 +312,7 @@ class Material:
         moved += f"; more than {LOOK_MS} ms: check it by hand" if abs(g.get("shift_ms") or 0) > LOOK_MS else ""
         out = ["FACTS OF THE SONG",
                *self._hook_rows(),
+               *self._alone_rows(),
                f"  grid: {moved}",
                f"  beat line: {slips or 'no part slips 10 ms or more'}; off-beat sixteenths against the beat: {swing}",
                "  emotional peak: " + (f"bars {self.peak['from']} to {self.peak['to']} ({self.peak['why']})" if self.peak else "nothing is sung"),
@@ -660,7 +678,7 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
         loop["beat"] = reading.off_note(beat_line, loop["bar"], loop["bars"])
     cover = np.array([c == "x" for c in read["pitched"]]).reshape(song.bars, -1).mean(axis=1)
     sung_bars = [[k + 1, k + 2] for k in range(song.bars) if cover[k] >= 0.25]
-    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "degrees": read["degrees"], "returning": _returning(song, read["sung"]), "key": _key_of_mode(found, key), "phrases": phrases,
+    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "degrees": read["degrees"], "returning": _returning(song, read["sung"]), "alone": _alone(song, phrases), "key": _key_of_mode(found, key), "phrases": phrases,
            "clean": _clean(song, phrases), "cents": read["cents"], "tunes": _with_figure(read["tunes"], figure), "range": read["range"],
            "pitched": read["pitched"], "figure": figure, "loops": loops, "beat_line": beat_line,
            "bass": reading.bass_line(song, read["cents"]), "peak": reading.peak(song, words, sections), "dips": reading.dips(song),
@@ -683,6 +701,48 @@ def song_of(folder: str | Path) -> tuple[deck_song.DeckSong, dict]:
     if grid["applied"]:
         song = replace(song, beat0=max(0, song.beat0 + int(round(grid["shift_ms"] * song.rate / 1000))))
     return song, grid
+
+
+def alone_stretches(sung: list[bool], voice_db: list[float], parts: dict[str, list[float]]) -> list[list]:
+    """``[[from, to, part]]`` (bars from 1, ``to`` not in it): ``BARE_LEAST`` bars or more with no singing where a part is
+    within ``BARE_PART_DB`` of its own loudest four bars. ``sung``: whether a phrase lies in each bar; ``voice_db`` and
+    ``parts``: the level of each bar. The first and last four bars count only where there is nothing else. ``parts``
+    in the order that wins where two of them hold the same bars."""
+    sung, voice, bars = np.asarray(sung, bool), np.asarray(voice_db, float), len(sung)
+    middle = float(np.median(voice[sung])) if sung.any() else np.inf
+    quiet = ~sung & (voice <= middle - BARE_VOICE_DB)
+
+    def runs(inner: bool) -> list[list]:
+        out: list[list] = []
+        for part, db in parts.items():
+            power = 10 ** (np.asarray(db, float) / 10)
+            loud = 10 * np.log10(max(power[i:i + 4].mean() for i in range(max(bars - 3, 1))) + 1e-30)
+            ok = quiet & (np.asarray(db, float) >= loud - BARE_PART_DB)
+            if inner:
+                ok[:4] = ok[-4:] = False
+            edges = np.flatnonzero(np.diff(np.concatenate([[0], ok.astype(np.int8), [0]])))
+            for a, b in zip(edges[::2].tolist(), edges[1::2].tolist()):
+                if b - a >= BARE_LEAST and sum(max(0, min(b + 1, y) - max(a + 1, x)) for x, y, _ in out) < (b - a) / 2:
+                    out.append([a + 1, b + 1, part])
+        return sorted(out)
+
+    return runs(True) or runs(False)
+
+
+def _alone(song: deck_song.DeckSong, phrases: list) -> list[list]:
+    """``alone_stretches`` of a song: its voice stem, and its melody and music parts."""
+    def levels(stem: str) -> list[float]:
+        out = []
+        for k in range(1, song.bars + 1):
+            x = song.read(stem, int(round(song.at(k))), int(round(song.at(k + 1))))
+            out.append(10 * np.log10(float(np.mean(np.square(x))) + 1e-12) if len(x) else -120.0)
+        return out
+
+    sung = [sum(max(0.0, min(b, k + 1) - max(a, k)) for a, b in phrases) >= 0.25 for k in range(1, song.bars + 1)]
+    parts = {"melody": levels("other")}
+    if "instrumental" in song.audio and "beat_bass" in song.audio:
+        parts["music"] = levels("music")
+    return alone_stretches(sung, levels("vocals"), parts)
 
 
 def _returning(song: deck_song.DeckSong, sung: list) -> dict | None:
@@ -712,4 +772,4 @@ def load(folder: str | Path) -> Material:
                     read["range"], read["pitched"], read["figure"], read["loops"],
                     anchors.lyric_map(words, _spans(folder, song, read["phrases"]), read["line_groups"]), read["bar_groups"],
                     read["beat_line"], read["bass"], read["peak"], read["dips"], grid, read["clean"], song.rate,
-                    doubtful=read["doubtful"], degrees=read["degrees"], returning=read["returning"])
+                    doubtful=read["doubtful"], degrees=read["degrees"], returning=read["returning"], alone=read["alone"])

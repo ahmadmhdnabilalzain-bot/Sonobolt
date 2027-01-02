@@ -977,6 +977,8 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
     carried = ("melody", "music") if getattr(tune, "part", "voice") in ("melody", "music") else (*VOICE_PARTS, "melody", "music")
     figure = r.material.tunes.get("riff")                       # the instrument's figure, played from the recording, is the song's hook too
     figured = [] if figure is None else [(float(w), float(w) + figure.bars) for w in (figure.where or [getattr(figure, "from")])]
+    places = getattr(r.material, "hook_places", None)            # and where the song's instruments stand alone, for a lead
+    alone = [] if places is None else [(float(a), float(b)) for a, b, *_ in places("record") if (float(a), float(b)) not in figured]
     out = []
     for t in r.score.get("tracks") or []:
         for p in t.get("play") or []:
@@ -984,7 +986,8 @@ def _hook_places(r: _Remix) -> list[tuple[float, float, str]]:
                 out.append((p["from"], p["to"], t["name"]))
             elif "take" in p and t.get("part") in (*carried, "melody", "music"):
                 (a, b), stretch = p["take"], p.get("stretch", 1)
-                for x, y in (spans if t["part"] in carried else []) + (figured if t["part"] in ("melody", "music") else []):
+                played = figured + (alone if r.role(t) == "lead" else [])
+                for x, y in (spans if t["part"] in carried else []) + (played if t["part"] in ("melody", "music") else []):
                     lo, hi = max(a, x), min(b, y)
                     if hi - lo >= min(2.0, (y - x) / 2):
                         out.append((p["at"] + (lo - a) * stretch, p["at"] + (hi - a) * stretch, t["name"]))
