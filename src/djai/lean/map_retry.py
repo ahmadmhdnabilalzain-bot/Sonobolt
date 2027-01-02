@@ -55,8 +55,8 @@ def faults(rep: dict) -> list[dict]:
 
 def _how_bad(found: list[dict]) -> tuple[int, int, float]:
     """Lower is better: checks not passed (read and bad or not read, each once), then how many of them could not be read,
-    then how far past the limits. So a map with fewer open checks wins, and between two with as many, the one that was read:
-    a file that could not be read never beats one that reads a little over."""
+    then how far past the limits. So a map with fewer open checks wins, and between two with as many, the one that could be
+    read wins: what was not read is not known to be any better."""
     unread = sum(not isinstance(f["value"], (int, float)) for f in found)
     over = sum(abs(f["value"]) - f["limit"] for f in found
                if isinstance(f["value"], (int, float)) and isinstance(f["limit"], (int, float)))

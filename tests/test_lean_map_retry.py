@@ -310,3 +310,12 @@ def test_a_map_of_which_nothing_can_be_read_never_beats_one_small_fault(tmp_path
     build, others = graded({"chosen": {"song_drift": 4.6}, "blind": dict.fromkeys(unread)})
     map_retry.best(build, others, tmp_path)
     assert (tmp_path / "song.mp3").read_text() == "chosen"
+
+
+def test_between_maps_with_as_many_open_checks_the_one_that_was_read_wins(tmp_path):
+    """Store song 103: one sure fault and four unread checks against five unread ones."""
+    unread = dict.fromkeys(("one_tempo", "switch_timing", "grid_drift", "song_drift"))
+    build, others = graded({"chosen": {**unread, "bars_off": 2},
+                            "blind": dict.fromkeys(("one_tempo", "switch_timing", "grid_drift", "song_drift", "bars_off"))})
+    map_retry.best(build, others, tmp_path)
+    assert (tmp_path / "song.mp3").read_text() == "chosen"
