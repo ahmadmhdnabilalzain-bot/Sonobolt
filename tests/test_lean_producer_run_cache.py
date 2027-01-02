@@ -72,3 +72,14 @@ def test_a_form_is_not_laid_again_when_the_song_is_loaded_again(folder, monkeypa
     forms.plan(forms.names()[0], one, measure=False)
     forms.plan(forms.names()[0], two, measure=False)
     assert len(laid) == 1
+
+
+def test_the_studio_s_own_records_in_the_folder_do_not_make_the_song_another(folder):
+    """The material keeps its readings of the takes in the song's folder (takes.json): every new one threw away the cache."""
+    held = forms.run_cache(loaded(folder, []))
+    held["read"] = 1
+    for name in ("producer.json", "takes.json", "takes.json.123.part"):
+        (folder / name).write_text("{}")
+    assert forms.run_cache(loaded(folder, [])) is held
+    (folder / "structure.json").write_text("{}")                       # the song's own file
+    assert forms.run_cache(loaded(folder, [])) is not held

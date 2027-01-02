@@ -96,7 +96,7 @@ class Studio:
             raise ValueError("no room for that track")
         return SimpleNamespace(rate=RATE, mix=np.zeros((RATE // 10, 2), np.float32), tracks={}, at=bars, report=["rendered " + str(label(s))])
 
-    def check(self, rendered, s, material):
+    def check(self, rendered, s, material, only=None):
         self.checked.append(label(s))
         found = s.get("why") or {}
         return ([Line("low end", "fault", bar, text) for bar, text in found.get("faults", [])]
@@ -375,6 +375,8 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(agent, "_spawn", agent._work)                            # the stand-ins live in this process
     monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
     song_files(tmp_path / "07")
+    real = cli.brief.optional   # the ears' check before a run reads this machine and real song files: it has tests of its own
+    monkeypatch.setattr(cli.brief, "optional", lambda name: None if name == "ready" else real(name))
     return cli
 
 
@@ -1119,7 +1121,7 @@ def test_the_reference_desk_is_read_after_a_remix_is_played(tmp_path, monkeypatc
 def test_the_engineers_entries_for_what_was_found_come_with_the_next_turn(tmp_path):
     model = Model(hand_in(remix(name="a")), hand_in(remix(name="b"), content=True))
     studio = Studio()
-    studio.check = lambda rendered, s, m: [Line("kick_bass", "fault", 9, "they pile up")] if label(s) == "a" else [Line("kick_bass", "ok", None, "")]
+    studio.check = lambda rendered, s, m, only=None: [Line("kick_bass", "fault", 9, "they pile up")] if label(s) == "a" else [Line("kick_bass", "ok", None, "")]
     run(tmp_path, model, studio)
     linked = [e for e, link in mix.manual()["links"].items() if "kick_bass" in link["checks"]]
     assert any(e in model.asked[1][1] for e in linked)
@@ -1489,7 +1491,7 @@ def test_a_second_start_goes_on_from_the_last_finished_call_and_pays_nothing_twi
             kill("a kill while a score is rendered")
         return rendered(s, material, bars=bars)
 
-    def check(r, s, material):
+    def check(r, s, material, only=None):
         if label(s) == "two":
             kill("a kill while it is checked")
         return checked(r, s, material)
@@ -1574,7 +1576,7 @@ def test_a_draft_that_fails_a_check_needing_no_render_is_not_mended_until_it_is_
 def test_a_full_mend_that_makes_the_kept_score_worse_is_not_taken(tmp_path, monkeypatch):
     _engineer(monkeypatch, _mended)
     studio = Studio()
-    studio.check = lambda r, s, m: [Line("loud", "fault" if label(s) == "finished" else "ok", None, "")]
+    studio.check = lambda r, s, m, only=None: [Line("loud", "fault" if label(s) == "finished" else "ok", None, "")]
     made = run(tmp_path, Model(hand_in(remix(name="his"), content=True)), studio)
     assert made["done"] and _kept(tmp_path / "out") == "mended"
     assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
@@ -1622,7 +1624,7 @@ def test_the_turns_audio_is_always_the_score_that_is_kept_also_when_the_engineer
         got.mix = np.full((64, 2), loud.get(label(s), 0.25), np.float32)
         return got
 
-    def check(r, s, material):
+    def check(r, s, material, only=None):
         if label(s) in loud:
             raise RuntimeError("the checks fell over")
         return checked(r, s, material)
@@ -1672,7 +1674,7 @@ def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp
 
     studio = Studio()
     seen = []
-    studio.check = lambda r, s, m: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
+    studio.check = lambda r, s, m, only=None: seen.append((getattr(m, "family", None), getattr(m, "region", None))) or []
     run(tmp_path, Model(hand_in(remix(), content=True)), studio, hear=Agreed())
     assert seen == [("khaleeji", None)]
 
@@ -1680,7 +1682,7 @@ def test_what_the_ears_agreed_on_is_left_on_the_song_for_the_choice_of_style(tmp
 def test_a_full_mend_that_trades_one_fault_for_a_new_one_is_not_taken(tmp_path, monkeypatch):
     _engineer(monkeypatch, _mended)
     studio = Studio()
-    studio.check = lambda r, s, m: [Line("voice_masked" if label(s) == "finished" else "energy_bright", "fault", None, "")]
+    studio.check = lambda r, s, m, only=None: [Line("voice_masked" if label(s) == "finished" else "energy_bright", "fault", None, "")]
     run(tmp_path, Model(*[hand_in(remix(name="his"), content=True)] * 3), studio)    # sent back, he stands by it
     assert _kept(tmp_path / "out") == "mended"
     assert json.loads((tmp_path / "out" / "final" / "turn.json").read_text())["kept"] is False
@@ -2046,7 +2048,7 @@ def test_the_heavy_stages_run_apart_and_give_the_same_run(tmp_path, monkeypatch)
     delivered = _delivers(monkeypatch)
     made = {where: agent.make("remix it", tmp_path / "07", tmp_path / where, _answers(), order=False, apart=apart)
             for where, apart in (("together", False), ("apart", True))}
-    assert set(stages) == {"play", "mend", "delivery"} and len(delivered) == 2
+    assert set(stages) == {"vet", "play", "mend", "delivery"} and len(delivered) == 2
     for name in ("best_score.json", "turns/01/turn.json", "final/turn.json"):
         assert (tmp_path / "together" / name).read_text() == (tmp_path / "apart" / name).read_text(), name
     assert made["apart"]["done"] == made["together"]["done"] and (tmp_path / "apart" / "remix.flac").is_file()
@@ -2080,7 +2082,7 @@ def test_the_command_has_a_stage_of_its_own_reading_and_writing_files(command, t
 def _quiet_lead(monkeypatch, cures):
     """His score and both mends leave the lead quiet; ``engineer.lead_cures`` gives ``cures`` as (what, the score's name)."""
     studio = Studio()
-    studio.check = lambda r, s, m: ([] if label(s) == "loud" else [Line("lead_share", "fault", 1, "the lead stands -4 dB over the drums")])
+    studio.check = lambda r, s, m, only=None: ([] if label(s) == "loud" else [Line("lead_share", "fault", 1, "the lead stands -4 dB over the drums")])
     asked = []
 
     def lead_cures(s, material, lines):
@@ -2116,7 +2118,7 @@ def test_a_tone_fault_names_the_parts_that_fill_its_third_octave(tmp_path):
     studio = Studio()
     studio.render = lambda s, m, bars=None: SimpleNamespace(rate=rate, mix=tone(1000), tracks={"pad": tone(1000), "bass": tone(80)},
                                                             at=lambda bar: 0 if bar <= 1 else rate * seconds, report=[])
-    studio.check = lambda r, s, m: [Line("tone", "fault", 1, "drop: too little at 1000 Hz, -40 dB where releases hold -20")]
+    studio.check = lambda r, s, m, only=None: [Line("tone", "fault", 1, "drop: too little at 1000 Hz, -40 dB where releases hold -20")]
     model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
     run(tmp_path, model, studio, turns=2)
     assert "1000 Hz is filled by pad 100 %" in model.asked[1][1]
@@ -2141,7 +2143,7 @@ def test_the_build_lengths_offered_are_the_voice_loops_own(monkeypatch):
 @pytest.mark.parametrize(("hz", "said"), [(800, True), (300, True), (1000, True), (252, False), (10159, False)])
 def test_a_drop_too_thin_between_300_and_1000_hz_is_called_a_missing_chord_part(tmp_path, hz, said):
     studio = Studio()
-    studio.check = lambda r, s, m: [Line("tone", "fault", 1, f"drop: too little at {hz} Hz, -40 dB where releases hold -20")]
+    studio.check = lambda r, s, m, only=None: [Line("tone", "fault", 1, f"drop: too little at {hz} Hz, -40 dB where releases hold -20")]
     model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
     run(tmp_path, model, studio, turns=2)
     assert ("the drop has no body there: add or change the chord part" in model.asked[1][1]) is said
@@ -2252,3 +2254,106 @@ def test_a_run_killed_after_the_ears_answered_does_not_send_the_song_to_be_heard
         run(tmp_path, model, hear=ears)
     run(tmp_path, model, hear=ears)
     assert sorted(heard) == ["know", "meet"]
+
+
+def _ready(monkeypatch, gone=()):
+    ran = []
+    ready = SimpleNamespace(parser=lambda sub: sub.add_parser("ready").add_argument("folder"), run=lambda args: ran.append(args.folder) or 1,
+                            stops=lambda args: list(gone))
+    _stand_in(monkeypatch, ready=ready)
+    return ran
+
+
+def test_the_ready_check_of_the_ears_is_a_command_and_the_gate_of_make(command, tmp_path, capsys, monkeypatch):
+    ran = _ready(monkeypatch, ["no grid: build the folder again"])
+    assert command.main(["ready", "07"]) == 1 and ran == ["07"]
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 2
+    assert "producer: missing: no grid: build the folder again" in capsys.readouterr().err
+
+
+def test_a_long_version_that_failed_is_said_for_the_person_who_hands_over(command, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(agent, "make", lambda *a, **k: {"done": True, "stopped": "signed", "turns": [], "usd": 0.0, "best": 1,
+                                                          "delivery": {"ok": True, "folder": "d", "extended": "failed: no room"}})
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
+    assert "The long version could not be made: no room The remix is delivered and complete" in capsys.readouterr().out
+
+
+def test_a_rehearsal_asks_only_the_rows_checks_names_for_one_and_a_full_play_asks_all(tmp_path, monkeypatch):
+    from djai.lean.producer import checks
+
+    monkeypatch.setattr(checks, "REHEARSAL_ROWS", ("hook", "tone"), raising=False)
+    studio, asked = Studio(), []
+    checked = studio.check
+
+    def check(rendered, s, material, only=None):
+        asked.append((label(s), only))
+        return checked(rendered, s, material)
+
+    studio.check = check
+    wish = json.dumps({"rehearse": {"from": 1, "to": 3, "base": remix(name="base"), "ways": {"plain": {}}}})
+    run(tmp_path, Model(wish, hand_in(remix(name="final"), content=True)), studio=studio)
+    assert ("base", ("hook", "tone")) in asked
+    assert ("final", None) in asked
+
+
+def _inside(monkeypatch):
+    """``_apart`` that also says, while a stage runs, that it is not the parent's own process."""
+    stages, inside = _apart(monkeypatch), []
+    spawn = agent._spawn
+
+    def marked(request):
+        inside.append(request["stage"])
+        try:
+            return spawn(request)
+        finally:
+            inside.pop()
+
+    monkeypatch.setattr(agent, "_spawn", marked)
+    return stages, inside
+
+
+def test_a_run_apart_keeps_the_heavy_reading_of_a_score_out_of_the_parent_and_does_it_once(tmp_path, monkeypatch):
+    from djai.lean.producer import checks, style_rules
+
+    stages, inside = _inside(monkeypatch)
+    written, ruled, early = [], [], []
+
+    def written_out(s, material):
+        written.append(bool(inside))
+        return {k: v for k, v in s.items() if k != "bass_line"}
+
+    _stand_in(monkeypatch, bass_line=SimpleNamespace(written_out=written_out, tool=lambda m, **span: "marks"))
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, **k: ruled.append(bool(inside)) or [])
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(checks, "from_score", lambda s, m: early.append(bool(inside)) or [], raising=False)
+    score = {**remix(name="his"), "bass_line": True, "style": "house"}
+    model = Model(hand_in(score, content=True), hand_in(score, content=True))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert written == [True] and ruled and all(ruled) and early and all(early)
+    assert stages.index("vet") < stages.index("play")
+
+
+def test_a_run_apart_uses_his_tools_in_a_process_of_their_own(tmp_path, monkeypatch):
+    stages, inside = _inside(monkeypatch)
+    used, real = [], agent.look
+    monkeypatch.setattr(agent, "look", lambda material, wishes: used.append(bool(inside)) or real(material, wishes))
+    model = Model(json.dumps({"tools": [{"tool": "tune", "args": {"name": "hook"}}]}), hand_in(remix(name="his"), content=True),
+                  hand_in(remix(name="his"), content=True))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert used == [True] and "TOOL tune" in model.asked[1][1] and "tools" in stages
+
+
+def test_a_person_is_asked_to_listen_only_where_there_is_something_to_deliver(tmp_path, keys):
+    faulty = hand_in(remix_sung(name="bad", faults=[(9, "muddy")]), content=True, steps=all_steps())
+    made, _, _ = ordered(tmp_path, planned(), faulty, faulty, faulty)
+    assert not made["done"] and [n for n, _ in made["ask"]] == [1, 4]
+    assert "before you use it" in working_order.QUESTIONS[50][0] and "does not wait" in working_order.QUESTIONS[50][1]
+
+
+@pytest.mark.parametrize("style, wrote, kept", [("house", None, "the run's --style"), ("any", "me", None), ("club", "me", None)])
+def test_a_style_the_run_asked_for_is_said_in_the_score_and_only_the_run_can_say_it(tmp_path, monkeypatch, style, wrote, kept):
+    monkeypatch.setitem(score.KEYS, "the score", " ".join(dict.fromkeys([*score.KEYS["the score"].split(), "asked"])))
+    his = {**remix(name="his"), **({"asked": wrote} if wrote else {})}          # the stand-in's scores are in "house"
+    made = run(tmp_path, Model(hand_in(his, content=True), hand_in(his, content=True)), style=style)
+    assert made["turns"][0]["score"].get("asked") == kept

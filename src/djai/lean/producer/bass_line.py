@@ -31,6 +31,8 @@ singer gets a bass unless its "why" says "no bass".
 ``python -m djai.lean.producer.bass_line measure BOOTH_FOLDER SCORE.json`` renders a score with its bass line and says, for
 every section with a kick, how far the low end between the kicks lies under the whole; exit status 1 when one lies more than
 12 dB under.
+``python -m djai.lean.producer.bass_line blocks [--bpm B] FILE...`` reads finished files as the gate's ``running_bass`` does
+and prints every 16 beats with the blows a bar found.
 
 Limits: one note a sixteenth, so slides and ornaments are not kept; the octave of the song's bass is not kept (the range
 holds each note once); nothing here was judged by ear.
@@ -282,6 +284,21 @@ def _roots(score: dict, material, a: int, places: list) -> list:
     return out
 
 
+def _filled(score: dict, material, slots: list, places: list, a: int, b: int) -> tuple[list, list]:
+    """The same rule for each 16 beats of a section (the gate's own, from bar 1 in fours): where the song's bass leaves one
+    next to empty while a beat or the singer plays, the chords' roots are held there. ``(slots, [(bar, bar after)])``."""
+    out, empty, roots = list(slots), [], None
+    for first in range(a - (a - 1) % BLOCK_BARS, b, BLOCK_BARS):
+        lo, hi = max(a, first), min(b, first + BLOCK_BARS)
+        i, j = (lo - a) * 16, (hi - a) * 16
+        if sum(x is not None for x in out[i:j]) >= THIN * (j - i) or not _wants(score, lo, hi):
+            continue
+        roots = roots or _roots(score, material, a, places)
+        out[i:j] = [r if x != "theirs" else x for x, r in zip(out[i:j], roots[i:j])]
+        empty.append((lo, hi))
+    return out, empty
+
+
 def _runs(slots: list) -> list[list]:
     """``[start, sixteenths, note class]`` of the runs of one note."""
     out: list[list] = []
@@ -421,6 +438,9 @@ def line(score: dict, material, options: dict | None = None) -> tuple[list[dict]
         if sounding < THIN * len(slots):
             slots = [r if x != "theirs" else x for x, r in zip(slots, _roots(score, material, a, places))]
             said.append(f"{name}: next to no bass is read there in the song, the chords' roots are held")
+        else:
+            slots, empty = _filled(score, material, slots, places, a, b)
+            said += [f"{name}: bars {x} to {y - 1} have next to no bass in the song, the chords' roots are held" for x, y in empty]
         drop = next((d["name"] for d in sections if d.get("kind") == "drop" and d["from"] == s["to"] and s.get("kind") != "drop"), None)
         shape = shapes.get(name) or (style[0] if s.get("kind") == "drop" or s.get("energy", 0) >= 0.85 else "held")
         if hold and shape not in SHORT:
@@ -681,7 +701,9 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
     """The written score with the level of its bass found section by section from one measuring render, and what was set in
     words. A section with kicks: turned until the room before them is as full as the gate wants it (``_found``). One without:
     read whole and turned toward ``HEARD_DB``, with other drums or with the singer alone. A build keeps the level of what led
-    into it. Last, every 16 beats in which something sounds is read on its own and raised where it is thin (``_by_block``).
+    into it. A move of ``CHECK_DB`` or more, with or without a kick, is rendered again and corrected by what that reads: the
+    buses and the master answer a level in ways the parts cannot tell. Last, every 16 beats in which something sounds is
+    read on its own and raised where it is thin (``_by_block``).
     The bass tracks (``names``: the tool's own, or the draft's phrased bass) take the same level moves, and their "why" says
     them."""
     bass = [t for t in score["tracks"] if t.get("name") in names]
@@ -692,7 +714,7 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
     try:
         rendered = (render or _render)(score, material)
         kicks = _kicks(score)
-        points, said, db, struck = [], [], 0.0, []
+        points, said, db, struck, whole = [], [], 0.0, [], []
         for section in played:
             name = section["name"]
             if section.get("kind") == "build":
@@ -706,11 +728,27 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
                 beat = _strokes(score, section["from"], section["to"]) >= A_BEAT
                 db = _solved(score, rendered, section, at, HEARD_DB, names)
                 how = f"{'drums without a kick' if beat else 'the singer alone'}, read whole {at:g} dB"
+                whole.append((len(points), section))
             db = round(float(db), 1) + 0.0
             points.append([int(section["from"]), db, "hold"] if points else [1, db])
             said.append(f"{name}: {db:+.1f} dB ({how})")
-        if any(abs(points[i][1]) >= CHECK_DB for i, _, _ in struck):
-            again = (render or _render)(_moved(score, points, names), material)
+        heard, made_at = rendered, []             # the render the 16 beats are read on, and the levels it was made with
+        if any(abs(points[row[0]][1]) >= CHECK_DB for row in [*struck, *whole]):
+            made_at = [list(p) for p in points]
+            again = heard = (render or _render)(_moved(score, made_at, names), material)
+            for i, section in whole:
+                db = points[i][1]
+                if abs(db) < 0.5:
+                    continue
+                was, now = (_whole_section(score, x, section["from"], section["to"]) for x in (rendered, again))
+                if HEARD_DB <= now <= HEARD_DB + SPARE_DB:
+                    continue
+                slope = (now - was) / db
+                slope = min(slope, 2.0) if slope >= 0.2 else FOLLOWS
+                better = round(float(np.clip(db + (HEARD_DB - now) / slope, -MOST_DOWN_DB, MOST_UP_DB)), 1) + 0.0
+                if abs(better - db) >= 0.5:
+                    said[i] += f"; checked on a second render: {better:+.1f} dB"
+                    points[i] = [points[i][0], better, *points[i][2:]]
             for i, section, aim in struck:
                 if abs(points[i][1]) >= 0.5:
                     better = round(_corrected(score, rendered, again, section, kicks, aim, points[i][1]), 1) + 0.0
@@ -718,7 +756,7 @@ def levelled(score: dict, material, render=None, names: tuple = OWN) -> tuple[di
                         said[i] += f"; checked on a second render: {better:+.1f} dB"
                         points[i] = [points[i][0], better, *points[i][2:]]
         if points:
-            points, more = _by_block(score, rendered, points, names)
+            points, more = _by_block(score, heard, made_at, points, names)
             said += more
     except Exception as exc:  # noqa: BLE001 - a score that cannot be played is said by whoever plays it; the bass stays as written
         why = f"bass not levelled: {type(exc).__name__}: {exc}"
@@ -741,11 +779,12 @@ def heard_blocks(song) -> list[tuple[int, bool]]:
             for a in range(EDGE_BARS, song.bars - EDGE_BARS, BLOCK_BARS) if song.loud(a, a + BLOCK_BARS) >= top - HOLE_DB]
 
 
-def _by_block(score: dict, rendered, points: list, names: tuple) -> tuple[list, list[str]]:
+def _by_block(score: dict, rendered, made_at: list, points: list, names: tuple) -> tuple[list, list[str]]:
     """``points`` with more bass wherever 16 beats that sound (``heard_blocks``) lie under ``TARGET_DB``, and what was raised
     in words. A section's level is found over the whole of it, so one stretch in it can stay thin; the gate reads every 16
     beats. Raised no further than ``MOST_UP_DB`` in all, and where kicks play no further than their attack and the peaks
-    bear. A build is left as it is, and so is a stretch the bass hardly plays in."""
+    bear. A build is left as it is, and so is a stretch the bass hardly plays in. ``rendered``: the latest render, made
+    with the levels ``made_at`` (none: as written); ``points`` are turned on its parts."""
     from . import gate              # deferred: it reads this module
 
     tracks = getattr(rendered, "tracks", None) or {}
@@ -754,12 +793,17 @@ def _by_block(score: dict, rendered, points: list, names: tuple) -> tuple[list, 
     size, bars = len(rendered.mix), int(score.get("bars") or 0)
     if bars < 2 * EDGE_BARS + BLOCK_BARS:
         return points, []
-    level = [next(db for bar, db, *_ in reversed(points) if bar <= max(b, points[0][0])) for b in range(1, bars + 1)]
+    def by_bar(moves: list) -> list[float]:
+        if not moves:
+            return [0.0] * bars
+        return [next(db for bar, db, *_ in reversed(moves) if bar <= max(b, moves[0][0])) for b in range(1, bars + 1)]
+
+    level, had = by_bar(points), by_bar(made_at)
     turned, bass = _turned(0, size, rendered, names)
     frames = [min(rendered.at(b), size) for b in range(1, bars + 2)]
-    as_set = np.zeros(size)
-    for k, db in enumerate(level):
-        as_set[frames[k]:frames[k + 1]] = db
+    as_set = np.zeros(size)                                    # the dB still to turn the rendered bass by
+    for k, (db, done) in enumerate(zip(level, had)):
+        as_set[frames[k]:frames[k + 1]] = db - done
     mix = turned(as_set[:, None])
     heard = gate.Song(np.asarray(mix, np.float32), bpm=float(score["bpm"]), scored=True)
     gain = (turned(20 * np.log10(2.0)) - turned(0.0))          # the bass as it stands in the mix, at 0 dB
@@ -912,11 +956,42 @@ def between_kicks(score: dict, rendered) -> dict[str, float]:
     return out
 
 
+def blocks(path: str, bpm: float | None = None) -> str:
+    """One finished file read as the gate's ``running_bass`` reads it, every 16 beats of it in words: for a proof that a
+    change of the reading leaves releases where they were."""
+    from pathlib import Path
+
+    from . import gate          # deferred: it reads this module
+
+    song = gate.Song(gate.read(path), bpm=bpm, path=str(path))
+    rows = []
+    for a, beaten in heard_blocks(song):
+        if (v := song.between(a, a + BLOCK_BARS)) is None:
+            continue
+        t0, t1 = song.t0 + a * song.bar, song.t0 + (a + BLOCK_BARS) * song.bar
+        blows = sum(t0 - 0.07 <= k < t1 - 0.07 for k in song.kicks) / BLOCK_BARS
+        thin = v - (gate.BASS_DB if beaten else gate.SUNG_BASS_DB) < -3
+        rows.append((a, beaten, v, blows, thin))
+    rule = gate.running_bass(song)
+    count = sum(row[4] for row in rows)
+    head = (f"== {Path(path).name}: {song.bpm:.1f} BPM, running_bass {rule.value} ({rule.verdict}), thin share "
+            f"{count / max(len(rows), 1):.0%}, blows a bar found {len(song.kicks) / max(song.bars, 1):.1f} over the file")
+    return "\n".join([head, *[f"   bars {a + 1}-{a + BLOCK_BARS}: {'beat' if beaten else 'no beat'} {v:.1f} dB, {blows:.1f} blows a bar"
+                               f"{'  thin' if thin else ''}" for a, beaten, v, blows, thin in rows]])
+
+
 def main(argv: list[str]) -> int:
     from pathlib import Path
 
     from . import agent, render
 
+    if argv[:1] == ["blocks"]:
+        rest, bpm = argv[1:], None
+        if rest[:1] == ["--bpm"]:
+            bpm, rest = float(rest[1]), rest[2:]
+        for path in rest:
+            print(blocks(path, bpm))
+        return 0 if rest else 2
     if len(argv) != 3 or argv[0] != "measure":
         print(__doc__)
         return 2

@@ -13,7 +13,6 @@ checks' line says ok, not that it sounds good. Nothing here has been heard.
 from __future__ import annotations
 
 import copy
-import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -22,40 +21,47 @@ from . import brief, buildups, gate, sound_registry
 
 TRIAL = 5                        # the remix bar the build begins on in the sketch it is tried in
 DROP = 8                         # its drop: long enough to be the loudest 8 bars, as the master reads a remix
-MOST_TRIALS = 6                  # for a "builds" list: trials of one place before the nearest is taken,
-MOST_SECONDS = 90                # and of the whole call (the draft that asks has 420 s for everything)
+MOST_TRIALS = 3                  # for a "builds" list: trials of one place before the nearest is taken,
+MOST_CALL_TRIALS = 6             # and of the whole call, but each place has one (some 25 s a trial; the draft has 420 s for
+                                 # everything). Counted, not timed: the same song must draft the same score on a busy machine
 _TAKES = ("old_drums", "old_drums_trace", "flam")      # what the song's own music can bring under a build
+_ROLLS = ("snare", "hand_drums", "toms", "tease", "climb_shaker")      # the kinds made of drum hits: alike to the ear
 _PLAIN = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
 
 
 def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = None, again=None, wider=None,
-         long: tuple = (), sixteen: tuple | None = None, most: int | None = None, until: float | None = None) -> tuple[list, list]:
+         long: tuple = (), sixteen: tuple | None = None, most: int | None = None, total: int | None = None) -> tuple[list, list]:
     """``(offered, left out)``: a build for each bar of ``from_bars``, never none where one can be written. The first kind that
     ``judge`` passes and that differs from those before. ``build(kind, from_bar, not_like, **more)`` makes one;
     ``judge(built)`` gives ``(passes, what to say)``; ``again(built, said)`` may give another form of a refused one, judged
     in turn until it gives none. A kind refused under one drop is tried under the next only when nothing else passes there.
     ``sixteen``: the ``from_bars`` whose build is 16 bars (None: any), where alone the ``long`` kinds are made; a third build
-    and further ones are asked ``later=True``. ``most`` trials of one place, and none after ``until`` (``time.monotonic``)
-    where that place has had one: then the nearest is taken.
+    and further ones are asked ``later=True``. ``most`` trials of one place and ``total`` of all of
+    them, and none past that where a place has had one: then the nearest is taken.
     ``wider(from_bar)`` gives other ``(from_bar, more)`` to try the nearest kinds with, after the ``long`` kinds where
     ``more`` asks for 16 bars. Where none passes, the one with the
     fewest faults is offered, its ``"fault"`` named."""
     offered, left, refused = [], [], {}
+    everywhere = [0]
     before = list(not_like or [])
     for k, from_bar in enumerate(from_bars):
         second = bool(k) or any(w.startswith("lows_") for w in not_like or [])           # an earlier build's ingredients
         order = sorted(kinds, key=lambda x: (x in buildups.QUIET) != second)              # a second build: the quiet one first
         order = [x for x in order if x not in before and (x not in long or sixteen is None or from_bar in sixteen)]
+        if offered:                              # after a roll something else first, after something else a roll: unlike
+            rolled = offered[-1]["build"]["kind"] in _ROLLS
+            order.sort(key=lambda x: ((x in buildups.QUIET) != second, (x in _ROLLS) == rolled))
         late = {"later": True} if k >= 2 else {}
         tried: list[tuple] = []                                   # (how many faults, when, kind, built, said)
         calls = [0]
         near_ = offered[-1]["build"] if offered else None          # what the next one is held unlike
 
         def spent() -> bool:
-            return bool(tried) and (most is not None and calls[0] >= most or until is not None and time.monotonic() > until)
+            return bool(tried) and (most is not None and calls[0] >= most or total is not None and everywhere[0] >= total)
 
         def ask(built):
             calls[0] += 1
+            everywhere[0] += 1
             return judge({**built, "not_like": list(before), "neighbour": near_})
 
         def attempt(kind, at, more):
@@ -66,7 +72,7 @@ def pick(build, judge, kinds: list, from_bars: tuple, not_like: list | None = No
                 if any(buildups.need_different(one["build"], built) for one in offered):
                     return None
                 passes, said_ = ask(built)
-                while (not passes and again and (most is None or calls[0] < most)
+                while (not passes and again and (most is None or calls[0] < most) and (total is None or everywhere[0] < total)
                        and (other := again({**built, "not_like": list(before)}, said_))):
                     built = other
                     passes, said_ = ask(built)
@@ -423,7 +429,7 @@ def offers(material, first: float, music_bar: float, second: float = 0, bars: in
     able = able[turn:] + able[:turn]
     offered, left = pick(new, judge, able, tuple(sorted(starts)), not_like, again, wider, buildups.LONG,
                          tuple(at for at, drop in starts.items() if slots[drop][0] == 16),
-                         MOST_TRIALS if listed else None, time.monotonic() + MOST_SECONDS if listed else None)
+                         MOST_TRIALS if listed else None, MOST_CALL_TRIALS if listed else None)
     if listed:                                  # every entry has its build, whatever could be tried
         filled = {one["build"]["drop_at"] for one in offered}
         for drop in sorted(set(slots) - filled):

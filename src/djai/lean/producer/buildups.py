@@ -512,6 +512,22 @@ def _effects(kind: str, style: str, line, not_like: set, seed: int) -> list[str]
     return sorted(able, key=lambda e: e in not_like)[:3 if style in GENTLE else 4]
 
 
+def _layers(tracks: list, effects: list, most: int) -> tuple[list, list]:
+    """``tracks`` with at most ``most`` tonal layers of ours (chords, a pad, the riff: pitched notes of our own; the song's
+    takes are not counted), and ``effects`` without the pitched riser where its tone had to go. The kind's own pitched body
+    stays first, then the bed, then the riser's tone."""
+    known = sound_registry.sounds()
+    tonal = [t for t in tracks if "sound" in t and t.get("role", getattr(known.get(t["sound"]), "role", None))
+             in ("chords", "texture", "lead") and any("notes" in p or "tune" in p for p in t["play"])]
+    rank = lambda t: next((i for i, end in enumerate((" pulse", " swell", " riff", " wide")) if t["name"].endswith(end)),
+                          9 if t["name"].endswith(" riser tone") else 5)
+    out = sorted(tonal, key=rank)[most:]
+    left = [t for t in tracks if t not in out]
+    if any(t["name"].endswith(" riser tone") for t in out):
+        effects = [e for e in effects if e != "pitched_riser"]
+    return left, effects
+
+
 def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", seed: int = 0,
           voice_bar: float | None = None, tune: str | None = None, chords: list | None = None,
           not_like: list | None = None, voice_line: list | dict | None = None, music_bar: float | None = None,
@@ -562,6 +578,9 @@ def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club",
         made.throw("beat")
     if made.silent:
         made.effect("silence", "beat", "the last beat silent, as the style asks", **{"from": made.drop - 0.25, "to": made.drop})
+    from . import styles
+    if style in styles.names() and (most := styles.style(style).rules.get("build_tonal_layers")):
+        made.tracks, effects = _layers(made.tracks, effects, most)
     return {"kind": kind, "from": from_bar, "to": made.drop, "drop_at": made.drop, "tracks": made.tracks, "fx": made.fx,
             "chops": made.chops, "ingredients": [kind, *effects, f"lows_{shape}", *(["later"] if later else [])],
             "section_why": NO_BASS}

@@ -11,7 +11,9 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
 - The brief carries the **fifty steps** as number, name and state (2,100 characters); `step` gives one with its tool and check.
   Every score says `did`, `out` or `ask` for each; `out/steps.md` is the account.
 - The run, not the model, puts the questions of **steps 1, 4 and 50** to the person (`out/questions.md`, `result.json` `ask`)
-  and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand.
+  and goes on: it publishes nothing. `--rights` and `--source` answer the first two beforehand: on the platform the customer's
+  upload declares the rights and the upload record is the source, so neither needs the owner. Step 50 is addressed to whoever
+  receives the remix, is not waited for, and is left out where nothing is delivered.
 - A score that breaks a rule of its style (`style_rules.faults`, forms included) is said back in the rule's words and **never
   rendered**. These have an allowance of their own (4); when it is used up the run ends with nothing handed over. Lyric lines
   heard are counted again in the score itself (`lyrics_kept`).
@@ -20,6 +22,7 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   rehearsed way is ranked, `taste.gate` is not called. Candidates are chosen by the producer's reasons and the measured checks;
   `result.json` says `taste: not judged` and the delivery gets `TASTE.txt` saying so. Single elements asked in both orders with
   a known bad example are allowed by that order; nothing here does that yet.
+- A stretch (a rehearsed way, `play --bars`) is asked only `checks.REHEARSAL_ROWS` where checks has it; a full play asks every row.
 - **The engineer mends** (`engineer.mend`, where it is on the train). A draft is mended lightly (`rounds=2`, at most three
   renders), and only when it passes what needs no render (the form, the style's rules, the share of lyric lines). The **kept**
   score gets his full loop once, into `out/final/`; it is taken only when it has no more faults than before and none of a
@@ -224,8 +227,15 @@ faults are said back with their bars, costing no score and no render, twice a ru
 **Memory (2 January):** on song 99 one producer process held 12.4 GB and was killed; the lead's aim is 6 GB at the peak.
 `make` now runs each heavy stage in a process of its own (`python -m djai.lean.producer stage REQUEST RESPONSE`): a play
 (render, files, checks, the desk's report), the engineer's mend, and the delivery. A stage that dies stops the run with its
-exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
-material, the style rules, and the looking tools (the draft and the build proposer render there).
+exit code, and the next start redoes that stage without asking or paying again.
+
+Song 95 (161 bars, 2 January) showed that writing out a score's `bass_line` renders the whole song to level it: 145 s and
+3.9 GB, in the main process, every time a score was written out, so the parent held 2.2 to 4.5 GB beside each stage. Now
+in processes of their own too: a score written out with the style rules and the score's own read (`vet`, once a score, kept
+under `out/done/`), the producer's tools (`tools`) and the take-away (`take`). Left in the main process: the material
+(0.26 GB) and the brief (1.55 GB while built, 0.44 after). Measured on song 95: the main process holds 0.44 to 0.45 GB
+while every child runs (largest child 3.9 GB), where it held 2.2 to 4.5 GB. The run above was on older code: train 5 keeps a levelled bass on disk by the line and the kicks (c74873e8), so ways and writes
+that change neither do not render again.
 
 **A quiet lead (the lead, 2 January):** never cured by taking away. Before giving up on `lead_share` the loop renders and
 checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted

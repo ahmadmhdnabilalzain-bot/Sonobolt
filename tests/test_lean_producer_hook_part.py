@@ -60,7 +60,8 @@ def test_only_the_bars_the_recording_does_not_reach_are_filled():
 
 def test_nothing_is_added_where_the_recording_or_the_singer_leads_or_the_section_wants_no_lead():
     made = score(take("hook", "melody", "lead", 9, 17, 17), take("voice", "voice", "voice", 5, 13, 25))
-    assert hook_part.write(song(), plan(("drop", 17, 25, "none"), ("drop", 25, 33, "verses"), ("break", 33, 41, "none")), made) == []
+    unsure = song(figure={**FIGURE, "state": "unsure", "agree": 0.4}, tunes={})                  # nothing surely read
+    assert hook_part.write(unsure, plan(("drop", 17, 25, "none"), ("drop", 25, 33, "verses"), ("break", 33, 41, "none")), made) == []
     assert len(made["tracks"]) == 2
 
 
@@ -71,6 +72,16 @@ def test_notes_not_surely_read_give_the_drop_to_the_singers_own_hook():
     assert track["part"] == "voice" and "sound" not in track
     assert track["play"] == [{"take": [21, 23], "at": 17}, {"take": [21, 23], "at": 19}, {"take": [21, 23], "at": 21}]
     assert "not surely read" in said[0][1] and said[0][2] == [track["name"]]
+
+
+def test_a_clean_return_of_the_singer_s_hook_comes_before_any_other_loop():
+    sung = tunes.Tune({"bars": 2, "from": 21, "where": [13, 21, 29], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    loops = [{"bar": 40, "bars": 1, "strength": 0.9, "clean_start": True, "clean_end": True}]
+    only_29 = lambda part, a, b: (a, b) if a in (29, 40) else None                # old drums under its first places
+    made = score()
+    said = hook_part.write(song(figure=None, tunes={"sung": sung}, loops=loops, clean_take=only_29), plan(("drop", 17, 21, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [29, 31], "at": 17}, {"take": [29, 31], "at": 19}]
+    assert "the singer's own hook" in said[0][1]
 
 
 def test_without_a_sung_hook_the_best_voice_loop_stands_and_without_that_a_sentence():
@@ -194,14 +205,33 @@ def test_the_biggest_drop_takes_the_played_melody_though_it_is_not_the_last(monk
     assert plays(made, 17, 25) == {hook_part.ON_INSTRUMENT: {"hook"}}
 
 
-def test_where_the_singer_leads_every_drop_the_instrument_answers_in_the_last(monkeypatch):
+def test_the_main_drop_plays_the_surely_read_hook_though_the_singer_leads_it(monkeypatch):
     sure(monkeypatch)
     made = score(take("voice", "voice", "voice", 5, 13, 17), take("voice 2", "voice", "voice", 5, 13, 33))
     said = hook_part.write(song(figure=None, tunes={"sung": SUNG}),
                            plan(("drop", 17, 25, "hook-lines"), ("break", 25, 33, "none"), ("drop", 33, 41, "hook-lines")), made)
     assert plays(made, 17, 25) == {"voice": {"take"}}
-    assert plays(made, 33, 41) == {"voice 2": {"take"}, hook_part.ANSWERS: {"gaps"}}
-    assert "gaps" in said[0][1]
+    assert plays(made, 33, 41) == {hook_part.ON_INSTRUMENT: {"hook"}}
+    assert next(t for t in made["tracks"] if t["name"] == "voice 2")["play"] == []
+    assert "main drop" in said[0][1] and "1 take of the singer left out" in said[0][1]
+
+
+def test_a_made_synth_does_not_take_the_singer_s_place(monkeypatch):
+    sure(monkeypatch)
+    monkeypatch.setattr(instrument_fit, "best", lambda material, **more: [{"sound": "synth.pluck_bright", "values": {}, "octave": 0,
+                                                                          "reason": "plucked"}])
+    made = score(take("voice", "voice", "voice", 5, 13, 17))
+    hook_part.write(song(figure=None, tunes={"sung": SUNG}), plan(("drop", 17, 25, "none")), made)
+    assert made["tracks"][0]["play"] == [{"take": [5, 13], "at": 17}]
+
+
+def test_in_the_main_drop_a_chop_stays_only_where_the_hook_rests():
+    chops = {"name": "voice chops", "part": "voice", "role": "voice",
+             "play": [{"take": [5, 5.25], "at": 33.25}, {"take": [5, 5.25], "at": 33}, {"take": [5, 5.25], "at": 34.75}]}
+    made = score(chops)
+    hook_part.write(song(), plan(("drop", 33, 41, "chops")), made)
+    assert made["tracks"][-1]["play"] == [{"tune": "riff", "octave": 1, "from": 33, "to": 41}]
+    assert [p["at"] for p in chops["play"]] == [33.25, 34.75]
 
 
 def test_the_renderer_plays_the_sung_hook_s_surely_read_notes_beside_a_figure_too(monkeypatch):

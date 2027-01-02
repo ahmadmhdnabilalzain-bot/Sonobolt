@@ -108,12 +108,34 @@ the other builders' heads of about 01:50 UTC. Nothing was listened to.
 - 99's "old drums" is a false alarm (material: the drum stem is silent there). 66 was run after 99 and 100 on the same code.
 - 100's bar steps: drums and bass run through; the voice chop comes every other bar and the mend had raised it 7.6 dB.
   Production changed its lead level for this (a1a7270a); not run again here.
-- In both, the qanun plays a figure under `riff` that is not the sung tune; the lead has since ordered one fallback
+- In all three, the qanun plays a figure under `riff` that is not the sung tune; the lead has since ordered one fallback
   (`hook_part`), which is not in this run.
 - The gate's own finder sees no drop in 100: give it the drops from the score. On 99 `gate.loud_figures` fails on a `None`
   inside `mono_thirds_db`; the run worked round it.
 - A whole song needs the stages run one by one: `checks.check` passes 10 GB unless run name by name (its `group` holds
   every track at once), and `styles.suits` must be cached or the draft takes hours.
+
+## Two more forms (2 January 2027)
+
+The style now lists style-club's "opens on the hook" and "sung drop, then played drop" beside its two forms. Planned only,
+at 123 BPM, nothing rendered: kept lyrics 70 to 76% on 66, 99 and 100; first drop 16 bars (47 s) and 28 bars (86 s) after
+the DJ intro; builds of 8 to 12 bars, at least two kinds. 41, 95 and 123 not tried.
+
+## Beat steadiness (2 January 2027)
+
+The lead measured seven released remixes: `pulse` of the loud 16-bar blocks 0.61 to 0.88, the released Afro house one
+0.69. Song 66 from the draft reads 0.25 to 0.39. Drums only, its three drop blocks, median:
+
+| drums | pulse |
+|---|---|
+| as made | 0.32 |
+| hats as one repeating bar (first bar of each clip) | 0.41 |
+| the same, hand drums 6 dB lower, or left out | 0.40 |
+| kick and clap alone | 0.67 |
+| kick, clap, hats as made | 0.32 |
+
+So the hats cost it, not the hand percussion. A drummer's own bar repeated is not enough: the bar differs beat to beat.
+Open, with hits (the drum maker), who is building the cure. One song; the released figure is one release.
 
 ## Missing
 Listening. A check with the producer's own renderer when it exists. Measured stem balances and loudness of real records (the
