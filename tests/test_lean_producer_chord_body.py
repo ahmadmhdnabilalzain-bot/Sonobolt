@@ -111,7 +111,10 @@ def test_a_hole_gets_the_songs_chords_on_the_styles_rhythm(stub):
 
 def test_the_part_stays_under_what_leads(stub):
     play, _ = stub
-    got = cb.choose(score(), Song(), DROP, {"kick": holed(), "voice": holed() * 0.1}, play=play)
+    made = score()
+    made["tracks"].append({"name": "lead", "sound": "lead.club", "role": "lead", "play": []})
+    got = cb.choose(made, Song(), DROP, {"kick": holed(), "lead": holed() * 0.1}, play=play)
+    assert got["leader"] == "lead"
     added = body(0.7) * 10 ** (got["level"] / 20)
     assert np.mean(added ** 2) <= np.mean((holed() * 0.1) ** 2) * 10 ** (-cb.UNDER_LEAD_DB / 10) * 1.001
     assert "Not closed" in got["say"]
@@ -221,5 +224,13 @@ def test_the_singer_is_left_as_clear_as_he_was(stub, monkeypatch):
 
 def test_with_nobody_singing_the_level_comes_from_the_hole_alone(stub):
     play, _ = stub
-    got = cb.choose(score(), Song(), DROP, {"kick": holed(), "lead": holed()}, play=play)
+    got = cb.choose(score(), Song(), DROP, {"kick": holed(), "bass": holed()}, play=play)
     assert got["clear"] is None and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
+
+
+def test_between_his_lines_the_part_is_not_held_to_the_singers_level(stub):
+    play, _ = stub
+    quiet = holed() * 0.05                                         # a quiet singer: 26 dB under the drums
+    got = cb.choose(score(style="club"), Song(), DROP, {"kick": holed(), "voice": quiet}, play=play)
+    added = body(0.7) * 10 ** (got["level"] / 20)
+    assert np.mean(added ** 2) > np.mean(quiet ** 2) * 4 and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
