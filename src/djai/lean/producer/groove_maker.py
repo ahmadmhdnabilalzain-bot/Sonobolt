@@ -27,7 +27,7 @@ from statistics import median
 
 import numpy as np
 
-from .drum_judge import LEVELS   # the kits' suggested levels
+from .drum_kits import levels      # the level to write with each style's kit
 from .score import hits as pattern_hits
 
 DATA = Path(__file__).with_name("groove_gmd.json")
@@ -35,7 +35,8 @@ CREDIT = "played feel and lines from the Groove MIDI Dataset (Google Magenta, CC
 # our style -> the drummers' styles that stand for it (our judgement; the dataset has no club, house, amapiano or Gulf)
 FAMILIES = {"club": ("dance", "pop", "funk"), "house": ("dance", "funk", "soul"), "afro_house": ("afrobeat", "highlife", "afrocuban"),
             "amapiano": ("hiphop", "afrobeat"), "reggaeton": ("latin", "reggae"), "khaleeji": ("afrocuban", "latin")}
-KITS = {"afro_house": "afro"}                   # a style whose kit goes by another name
+AS = {"future_rave": "club"}                    # a style with no drummers of its own takes another's
+KITS = {"afro_house": "afro", "future_rave": "club"}     # a style whose kit goes by another name, or that has none of its own
 # the dataset's notes (a Roland TD-11) -> K kick, S snare, R rim, H closed hat, P pedal, O open hat, D ride, C crash, T tom
 PITCHES = {36: "K", 38: "S", 40: "S", 37: "R", 42: "H", 22: "H", 44: "P", 46: "O", 26: "O", 51: "D", 53: "D", 59: "D",
            49: "C", 52: "C", 55: "C", 57: "C", 43: "T", 45: "T", 47: "T", 48: "T", 50: "T", 58: "T"}
@@ -54,9 +55,9 @@ def _data() -> dict:
 
 
 def _style(style: str) -> tuple:
-    if style not in FAMILIES:
-        raise ValueError(f"style is one of {', '.join(FAMILIES)}, not {style!r}")
-    return FAMILIES[style]
+    if AS.get(style, style) not in FAMILIES:
+        raise ValueError(f"style is one of {', '.join([*FAMILIES, *AS])}, not {style!r}")
+    return FAMILIES[AS.get(style, style)]
 
 
 def bars_of(style: str, fills: bool = False) -> list[dict]:
@@ -186,7 +187,7 @@ def fit(tracks: list[dict], melody: list | dict, voice: list | dict | None = Non
 def _tracks(lines: dict[str, list], style: str, bars: int, from_bar: float, to_bar: float, name: str) -> list[dict]:
     kit = KITS.get(style, style)
     return [{"name": f"{name} {line}", "sound": f"kit.{kit}_{LINES[line][2]}", "why": CREDIT, **LINES[line][3],
-             "level": LEVELS[LINES[line][2]] - UNDER.get(line, 0),
+             "level": levels(kit)[LINES[line][2]] - UNDER.get(line, 0),
              "play": [{**_clip([[p, 0, v] for p, v in events], bars), "from": from_bar, "to": to_bar}]}
             for line, events in lines.items() if events]
 
@@ -244,7 +245,7 @@ def drum_fill(style: str, bar: float, beats: int = 1, energy: float = 0.7, seed:
         lines["clap" if code == "S" else "perc" if code in "RT" else "hats"].append((max(place, start - 0.4), 0.95 * rel / loudest * grow))
     kit = KITS.get(style, style)
     pieces = {"clap": "clap", "perc": "perc", "hats": "hat"}
-    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": LEVELS[pieces[line]],
+    return [{"name": f"fill {bar:g} {line}", "sound": f"kit.{kit}_{pieces[line]}", "why": CREDIT, "level": levels(kit)[pieces[line]],
              "play": [{**_clip([[p, 0, v] for p, v in events], 1), "from": bar, "to": bar + 1}]}
             for line, events in lines.items() if events]
 

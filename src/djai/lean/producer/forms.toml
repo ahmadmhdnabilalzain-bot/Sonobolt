@@ -1,26 +1,32 @@
 # Whole-song forms, read from measured or released remixes (forms.py reads this file). No titles, no lyrics, no notes.
 # A section: job, bars, energy 0 to 1, what plays (score roles, and "chops"), what leaves, which singing goes there.
+# Every run of drops has a build of its own right before it, of 8 bars or more, of another build_kind (the build tool's) than
+# the build before: in all 18 drops of seven released remixes the bass is out before the drop, and the owner named the builds.
 # voice: none | verses (the next words in the song's order) | more (the singer sings on) | hook-lines (chorus lines, over a drop)
+#        | hook-bar (one bar of the hook at each seventh bar) | every-second (the chorus a bar at a time, on every second bar)
 #        | chops (the best short line cut into a collage) | loop (the best line cut to halves, quarters, eighths: a build)
 # radio = false: left out of a radio cut. full = false: only in the extended form. why: why a sung section has no bass.
-# The bass runs under the singer, lighter than in a drop, and leaves only in the last bars before a drop (DJAI-711; the released
-# remix of store 66 holds it 5 to 6 dB under its drop's through the sung part and the build).
+# The bass runs under the singer, lighter than in a drop (DJAI-711; the released remix of store 66 holds it 5 to 6 dB under its
+# drop's), and leaves before a drop where the producer chooses. A build is of 8 bars or more (the owner); where a release's was
+# shorter, the form takes the bars from the sung part before it.
 
 [[forms]]
 name = "verses held back"
+drop = "chopped phrase"
 length = "full"
 bpm = 128
-source = "the released remix of store song 66, read bar by bar by the lead; the owner: 'the structure is nice on it as a version' (DJAI-712)"
-words = "The singer's first verses with the full beat held back, then they sing on over it; the build keeps them singing while the lows are filtered out; each drop comes twice over, as a collage of chops and then with them singing."
+source = "the released remix of store song 66, read bar by bar by the lead; the owner: 'the structure is nice on it as a version' (DJAI-712); its build of 4 written as 8, the owner's least, the verse 4 shorter; the second drops given a build of their own out of the verse's last 8, the owner's rule; its first verse 4 shorter again, so that the first drop comes by 93 s"
+words = "The singer's first verses with the full beat held back, then they sing on over it; the build keeps them singing while it grows; each drop comes twice over, as a collage of chops and then with them singing."
 sections = [
   {job = "mix-in", bars = 8, energy = 0.55, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
   {job = "hook", bars = 8, energy = 0.65, plays = ["kick", "snare", "hats", "percussion", "lead", "chops"], voice = "chops", why = "no bass before the singer: the way in stays clear for the DJ, as the opening of example sets 4 and 5"},
-  {job = "verse", bars = 24, energy = 0.35, plays = ["hats", "percussion", "bass", "song"], leaves = ["kick", "snare"], voice = "verses"},
+  {job = "verse", bars = 16, energy = 0.35, plays = ["hats", "percussion", "bass", "song"], leaves = ["kick", "snare"], voice = "verses"},
   {job = "ride", bars = 6, energy = 0.7, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more"},
-  {job = "build", bars = 4, energy = 0.55, plays = ["snare", "bass", "song", "fx"], leaves = ["kick"], voice = "more", build = "they keep singing; the lows are filtered out bar by bar, gone only in the last bar, then a hole"},
+  {job = "build", bars = 8, energy = 0.55, build_kind = "snare", plays = ["snare", "bass", "song", "fx"], leaves = ["kick"], voice = "more", build = "they keep singing; the lows are filtered out bar by bar, a riser and a room that grows; a hole is a choice"},
   {job = "drop-chops", bars = 6, energy = 0.9, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "chops", "fx"], voice = "chops"},
   {job = "drop-sung", bars = 10, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "hook-lines"},
-  {job = "verse", bars = 21, energy = 0.5, plays = ["kick", "hats", "percussion", "bass", "song"], voice = "verses", new = "the second verses, the beat coming in and out", radio = false},
+  {job = "verse", bars = 13, energy = 0.5, plays = ["kick", "hats", "percussion", "bass", "song"], voice = "verses", new = "the second verses, the beat coming in and out", radio = false},
+  {job = "build", bars = 8, energy = 0.7, plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "more", why = "no bass in the build: it leaves before the drop in every release read", build_kind = "held_word", build = "they sing on while the beat thins and the riser comes", new = "unlike the first: the end of the line shorter and shorter", radio = false},
   {job = "drop-chops", bars = 6, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "chops", "fx"], voice = "chops", new = "chops of the second verses, the percussion doubled", radio = false},
   {job = "drop-sung", bars = 10, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "hook-lines", new = "other lines of the chorus over it", radio = false},
   {job = "hook", bars = 9, energy = 0.8, plays = ["kick", "snare", "hats", "percussion", "bass", "lead"], voice = "none", new = "no chops: the hook with the whole beat, on the way out", radio = false},
@@ -29,6 +35,7 @@ sections = [
 
 [[forms]]
 name = "built drops"
+drop = "recorded hook"
 length = "full"
 bpm = 128
 source = "the owner's first example pair, measured on the finished mix bar by bar (club.toml S0); its 6 and 5 bars before the second drop written as 7 and 4"
@@ -36,14 +43,14 @@ words = "The hook on the beat at the start, a long verse with no new low end, th
 sections = [
   {job = "mix-in", bars = 8, energy = 0.7, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
   {job = "hook", bars = 8, energy = 0.75, plays = ["kick", "snare", "hats", "percussion", "lead"], voice = "none", why = "no bass before the singer: the way in stays clear for the DJ, as the opening of example sets 4 and 5"},
-  {job = "verse", bars = 23, energy = 0.3, plays = ["bass", "song"], leaves = ["kick", "snare", "hats", "percussion"], voice = "verses"},
-  {job = "ride", bars = 8, energy = 0.7, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more"},
-  {job = "build", bars = 4, energy = 0.7, plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "loop", build = "the best line cut to halves, quarters and eighths, a roll and a riser, a hole"},
+  {job = "verse", bars = 19, energy = 0.3, plays = ["bass", "song"], leaves = ["kick", "snare", "hats", "percussion"], voice = "verses"},
+  {job = "ride", bars = 4, energy = 0.7, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more"},
+  {job = "build", bars = 8, energy = 0.7, build_kind = "loop", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "loop", build = "the best line cut to halves, quarters and eighths, a roll and a riser"},
   {job = "drop-hook", bars = 8, energy = 0.9, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "none"},
   {job = "drop-hook", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "none", new = "more on top: the chords and the highs"},
   {job = "break", bars = 10, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "verses"},
-  {job = "ride", bars = 7, energy = 0.75, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more", new = "the next words, the beat back"},
-  {job = "build", bars = 4, energy = 0.75, plays = ["snare", "chords", "fx"], leaves = ["kick", "bass"], voice = "more", new = "they sing through it while the lows are filtered out", build = "filter, noise riser, a room that grows, a hole", radio = false},
+  {job = "ride", bars = 3, energy = 0.75, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more", new = "the next words, the beat back"},
+  {job = "build", bars = 8, energy = 0.75, build_kind = "chord_pulse", plays = ["snare", "chords", "fx"], leaves = ["kick", "bass"], voice = "more", new = "they sing through it while the lows are filtered out", build = "filter, noise riser, a room that grows", radio = false},
   {job = "drop-hook", bars = 8, energy = 0.9, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "chops", new = "the singer's chops answer the hook", radio = false},
   {job = "drop-hook", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "chops"], voice = "chops", new = "chords and chops together", radio = false},
   {job = "hook", bars = 8, energy = 0.85, plays = ["kick", "snare", "hats", "percussion", "lead"], voice = "none", new = "the hook without bass or chords: the way out begins", why = "no bass after the singer: the way out, measured on the example", radio = false},
@@ -52,25 +59,25 @@ sections = [
 
 [[forms]]
 name = "long mix"
+drop = "recorded hook"
 length = "extended"
 bpm = 125
-source = "the owner's second example pair, measured on the finished mix (club.toml S00): 220 bars, 7:04; its 19 bars of break written as 15 and a build of 4"
+source = "the owner's second example pair, measured on the finished mix (club.toml S00): 220 bars, 7:04; its 19 bars of break written as 11 and a build of 8, and its short break before the second drop as a build of 8; its first drop at bar 48 as the release has it, the long sung passage after it"
 words = "A DJ's long edit: a long way in, the singer with no low end and then the beat under them, a drop that adds something every 8, the singer again, a second drop, a long way out."
 sections = [
   {job = "mix-in", bars = 16, energy = 0.5, plays = ["kick", "hats", "bass"], voice = "none"},
   {job = "hook", bars = 16, energy = 0.65, plays = ["kick", "hats", "percussion", "bass", "lead"], voice = "none"},
-  {job = "verse", bars = 16, energy = 0.3, plays = ["bass", "song"], leaves = ["kick"], voice = "verses"},
-  {job = "ride", bars = 16, energy = 0.7, plays = ["kick", "hats", "percussion", "bass", "song"], voice = "more"},
-  {job = "ride", bars = 16, energy = 0.75, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more", new = "the clap joins, the next words", full = false},
-  {job = "break", bars = 15, energy = 0.25, plays = ["bass", "song", "percussion", "fx"], leaves = ["kick"], voice = "none"},
-  {job = "build", bars = 4, energy = 0.6, plays = ["snare", "fx"], voice = "loop", build = "hits that thicken, a riser, a hole"},
+  {job = "verse", bars = 8, energy = 0.3, plays = ["bass", "song"], leaves = ["kick"], voice = "verses"},
+  {job = "build", bars = 8, energy = 0.6, build_kind = "loop", plays = ["snare", "fx"], voice = "loop", build = "hits that thicken, a riser, a room that grows"},
   {job = "drop-hook", bars = 8, energy = 0.85, plays = ["kick", "hats", "bass", "lead", "fx"], voice = "none"},
   {job = "drop-hook", bars = 8, energy = 0.9, plays = ["kick", "snare", "hats", "bass", "lead"], voice = "none", new = "the clap", full = false},
   {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "lead"], voice = "none", new = "the hand percussion"},
   {job = "drop-hook", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "none", new = "the chords", full = false},
-  {job = "ride", bars = 16, energy = 0.9, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more", new = "the singer back over the full beat"},
-  {job = "ride", bars = 16, energy = 0.9, plays = ["kick", "snare", "hats", "percussion", "bass", "song", "chops"], voice = "more", new = "the next words, chops in the gaps", full = false},
-  {job = "break", bars = 9, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "none", new = "short, before the second drop; the bass leaves for its last bar"},
+  {job = "break", bars = 11, energy = 0.25, plays = ["bass", "song", "percussion", "fx"], leaves = ["kick"], voice = "none"},
+  {job = "verse", bars = 16, energy = 0.3, plays = ["bass", "song"], leaves = ["kick"], voice = "verses", new = "the next words, after the first drop"},
+  {job = "ride", bars = 16, energy = 0.7, plays = ["kick", "hats", "percussion", "bass", "song"], voice = "more"},
+  {job = "ride", bars = 16, energy = 0.75, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more", new = "the clap joins, the next words", full = false},
+  {job = "build", bars = 8, energy = 0.55, plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "none", why = "no bass in the build: it leaves before the drop in every release read", build_kind = "riff", build = "the song's riff through an opening filter", new = "unlike the first: the riff, not the singer"},
   {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "chops", new = "the singer's chops over the hook"},
   {job = "drop-hook", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "chops"], voice = "chops", new = "chords and chops together", full = false},
   {job = "mix-out", bars = 32, energy = 0.6, plays = ["kick", "snare", "hats", "percussion", "bass"], voice = "none"},
@@ -78,34 +85,78 @@ sections = [
 
 [[forms]]
 name = "short and contrasted"
+drop = "chopped phrase"
 length = "radio"
 bpm = 120
-source = "a human remix of the third example, short version, finished file only (club.toml S000): 2:04, loudness range 9.9"
-words = "Quiet opening, the singer, one build, drop and answer, a short break with the singer, the long drop, out."
+source = "a human remix of the third example, short version, finished file only (club.toml S000): 2:04, loudness range 9.9; its build of 4 written as 8, the verse 4 shorter"
+words = "Quiet opening, the singer, a build, drop and answer, a second build with the singer, the long drop, out."
 sections = [
   {job = "intro", bars = 4, energy = 0.2, plays = ["song"], voice = "none"},
-  {job = "verse", bars = 12, energy = 0.3, plays = ["bass", "song"], voice = "verses"},
-  {job = "build", bars = 4, energy = 0.7, plays = ["snare", "fx"], voice = "loop", build = "the best line cut shorter and shorter, a hole"},
+  {job = "verse", bars = 8, energy = 0.3, plays = ["bass", "song"], voice = "verses"},
+  {job = "build", bars = 8, energy = 0.7, build_kind = "loop", plays = ["snare", "fx"], voice = "loop", build = "the best line cut shorter and shorter, a roll, a room that grows"},
   {job = "drop-hook", bars = 8, energy = 0.9, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "none"},
   {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "bass", "lead", "chops"], voice = "chops", new = "the singer's chops answer; its last 2 bars thin out"},
-  {job = "break", bars = 8, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "verses"},
+  {job = "build", bars = 8, energy = 0.6, plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "verses", why = "no bass in the build: it leaves before the drop in every release read", build_kind = "held_word", build = "they sing the next words; the end of the line shorter and shorter", new = "unlike the first: they sing through it"},
   {job = "drop-sung", bars = 16, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"], voice = "hook-lines"},
   {job = "outro", bars = 4, energy = 0.3, plays = ["song", "fx"], voice = "none"},
 ]
 
 [[forms]]
 name = "sung long, short drops"
+drop = "long tune"
 length = "radio"
 bpm = 127
-source = "example set 6, a future rave remix, finished files only (drop-and-melody-lessons.md): 103 bars, about 14 with the full beat"
+source = "example set 6, a future rave remix, finished files only (drop-and-melody-lessons.md): 103 bars, about 14 with the full beat; its second build of 7 written as 8, the sung part a bar shorter"
 words = "For the harder club style: the tune and the singer over long low notes with no drums at all, a build that holds back, short loud drops."
 sections = [
-  {job = "verse", bars = 36, energy = 0.4, plays = ["bass", "song"], leaves = ["kick", "snare", "hats"], voice = "verses"},
-  {job = "build", bars = 8, energy = 0.4, plays = ["bass", "song", "fx"], voice = "more", build = "nothing gets louder and the drums hold back; strokes only in the last bar, then the drop is 5 to 8 dB louder"},
+  {job = "verse", bars = 32, energy = 0.4, plays = ["bass", "song"], leaves = ["kick", "snare", "hats"], voice = "verses"},
+  {job = "build", bars = 8, energy = 0.4, plays = ["bass", "song", "fx"], voice = "more", build_kind = "swell", build = "nothing gets louder and the drums hold back; strokes only in the last bar, then the drop is 5 to 8 dB louder"},
   {job = "drop-hook", bars = 7, energy = 1.0, plays = ["kick", "bass", "lead"], voice = "none"},
   {job = "break", bars = 1, energy = 0.3, plays = ["fx"], leaves = ["kick", "bass"], voice = "none"},
-  {job = "verse", bars = 34, energy = 0.4, plays = ["bass", "song"], voice = "verses", new = "the second sung part"},
-  {job = "build", bars = 7, energy = 0.4, plays = ["bass", "song", "fx"], voice = "loop", build = "a bar shorter, with the best line cut", new = "the singer's line cut shorter and shorter"},
+  {job = "verse", bars = 33, energy = 0.4, plays = ["bass", "song"], voice = "verses", new = "the second sung part"},
+  {job = "build", bars = 8, energy = 0.4, plays = ["bass", "song", "fx"], voice = "loop", build_kind = "loop", build = "with the best line cut", new = "the singer's line cut shorter and shorter"},
   {job = "drop-hook", bars = 7, energy = 1.0, plays = ["kick", "hats", "bass", "lead", "chords"], voice = "none", new = "brighter and wider than the first"},
   {job = "outro", bars = 3, energy = 0.3, plays = ["fx"], voice = "none"},
+]
+
+# ---- shapes read from seven released remixes: forms with how many showed them, not laws ----
+[[forms]]
+name = "sung drop, then played drop"
+drop = "long tune"
+length = "full"
+bpm = 126
+source = "seven released remixes, each bar matched with its original's singer by the lead (docs/research/producer/BUILDS-AND-DROPS.md); figures only, nothing listened"
+words = "Seen in 4 of the 7: the singer sings straight on, in the song's order, over the full beat of the first drop (8 to 30 bars there), and the second drop is played. DJ ways in and out of 16 bars of beat (theirs: 16 to 48)."
+sections = [
+  {job = "mix-in", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "verse", bars = 16, energy = 0.35, plays = ["hats", "percussion", "bass", "song"], leaves = ["kick", "snare"], voice = "verses"},
+  {job = "ride", bars = 8, energy = 0.65, plays = ["kick", "snare", "hats", "percussion", "bass", "song"], voice = "more"},
+  {job = "build", bars = 8, energy = 0.6, build_kind = "snare", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "more", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the singer sings through it"},
+  {job = "drop-sung", bars = 16, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "more"},
+  {job = "break", bars = 16, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "verses", new = "the next words"},
+  {job = "build", bars = 8, energy = 0.7, build_kind = "loop", plays = ["snare", "fx"], leaves = ["kick", "bass"], voice = "loop", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the line cut shorter and shorter", new = "unlike the first: the singer's line cut"},
+  {job = "drop-hook", bars = 16, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"], voice = "none", new = "no voice: the hook played"},
+  {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+]
+
+[[forms]]
+name = "one hook bar in the drop"
+drop = "short sung hook"
+length = "full"
+bpm = 126
+source = "seven released remixes, each bar matched with its original's singer by the lead (docs/research/producer/BUILDS-AND-DROPS.md); figures only, nothing listened"
+words = "11 of 18 drops have no voice for their first 6 or 7 bars, then one hook bar at bar 7 or 8; one release plays a drop as 8, one hook bar with the bass out, and 8 with a sung bar on every second bar, the same in both its drops. DJ ways in and out of 16 bars."
+sections = [
+  {job = "mix-in", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
+  {job = "verse", bars = 16, energy = 0.35, plays = ["hats", "percussion", "bass", "song"], leaves = ["kick", "snare"], voice = "verses"},
+  {job = "build", bars = 8, energy = 0.65, build_kind = "loop", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "loop", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the best line cut shorter and shorter"},
+  {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "lead", "fx"], voice = "hook-bar"},
+  {job = "turn", bars = 1, energy = 0.6, plays = ["kick", "snare", "lead"], voice = "hook-bar", why = "no bass: the one hook bar stands alone"},
+  {job = "drop-sung", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "every-second"},
+  {job = "break", bars = 16, energy = 0.3, plays = ["bass", "song", "fx"], leaves = ["kick"], voice = "verses", new = "the next words"},
+  {job = "build", bars = 8, energy = 0.7, build_kind = "riff", plays = ["snare", "song", "fx"], leaves = ["kick", "bass"], voice = "more", why = "no bass in the build: all seven take it out before a drop, 2 to 30 bars ahead, median 8", build = "the singer sings through it while it is filtered", new = "unlike the first: they sing through"},
+  {job = "drop-hook", bars = 8, energy = 0.95, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead", "fx"], voice = "hook-bar", new = "the song's chords come in under it"},
+  {job = "turn", bars = 1, energy = 0.6, plays = ["kick", "snare", "lead"], voice = "hook-bar", why = "no bass: the one hook bar stands alone", new = "the turn into the last stretch"},
+  {job = "drop-sung", bars = 8, energy = 1.0, plays = ["kick", "snare", "hats", "percussion", "bass", "chords", "lead"], voice = "every-second", new = "the other chorus's bars"},
+  {job = "mix-out", bars = 16, energy = 0.5, plays = ["kick", "snare", "hats", "percussion"], voice = "none"},
 ]

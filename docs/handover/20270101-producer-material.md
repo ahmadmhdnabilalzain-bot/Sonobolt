@@ -35,6 +35,37 @@ is fetched by `tools/ops/setup_env.sh` (it needs `HF_HUB_DISABLE_XET=1`). Store 
 - `key` of a song in a maqam with half-way notes is its tonic, minor when a note stands a minor third over it.
 - The heavy readings are kept in the folder's `producer.json` (no words in it).
 
+**What was not read.** `material.not_read` is `{"words": why, "sung": why}` for what is unknown; `material.words_between(a, b)` answers a
+question about the words and never with an empty list. `material.words` itself stays a list: whoever reads it (the agent's `words` tool, anything
+that keeps a part to the holes in the singing) must look at `not_read` first, or an unread song looks like one where nobody sings.
+
+## Old drums in a take
+
+The separator leaves some of the song's drums in the parts, mostly in the instrument parts. `material.take_drums(part, a, b, highpass=None)`
+reads a take the way the check does (`checks._leak`, graded by the check's own `old_drums` and `old_drums_quiet` rows) and gives `state`
+("ok", "unsure", "fault", "not read"), `share`, `under_db`, `hits_per_bar`. `material.clean_take(part, a, b, highpass=None)` gives the bars
+to take instead: the take itself, or a place whole bars away with the same notes that reads "ok", or None. `text()` marks the loops and
+bars it offers that hold drums.
+
+- **High-pass.** Give the high-pass of the take's track and it is read through it. Without one it is read raw and at 170 Hz and the worse
+  counts: the reading is 0 % when under 60 % of the hits agree, and one take of song 100 read 0 % raw (57 % agree) and 5.4 % at 170 Hz (61 %).
+  What is left is often the old kick: song 99's bars 44.5 to 76.45 read 4 to 15 % raw and under 1 % at 170 Hz.
+- **Stricter than the check.** `under_db` is against the take alone; on song 66 the check put the same drums 5 to 22 dB further under in the
+  remix. A take near the line may pass the check once placed.
+- **The check is blind to a stretched take.** Song 99's hook bars 46 to 50: 17.6 % raw, 1.3 % at 126 BPM, 0.0 % at 128 BPM, the drums
+  stretched alike. Rows that read "ok" at another tempo than the song's say nothing; the material reads at the song's own tempo.
+- A drum hit the separator took wholly out of the drum part cannot be found by either.
+
+**One verdict:** `take_clean.judge(material, part, start, end, filters, played, bpm)` is what everything else should call: own tempo, the
+track's `eq`/`tilt`, flams against the new hits named in `played` (song bars), graded with the limits of the check's three rows.
+`take_drums` is `judge` with only a high-pass.
+
+**Measured whole (2 songs, nobody has heard them).** craft's draft with style-club's forms and this material, club "built drops" at the
+song's tempo, the real mix: old_drums, old_drums_quiet and flam are ok on songs 66 and 99, and all 4 drops of each still carry the recorded
+hook in every bar (99's above 250 Hz). Outside the drops the recording is left out in 10 stretches on 66 and 1 on 99. Other rows at fault:
+66 voice_present, lead_share, tone, gaps, builds; 99 gaps (only the drum, hook and gap rows were run on 99: the full set ran out of the
+machine's 15 GB). Where a form says to play something on a recorded instrument instead, the draft writes nothing.
+
 ## Decisions taken
 - Voice pitch: pYIN at 20-cent states (its default 10 cents needs about 28 s a minute of audio), then each frame refined on the YIN difference function.
 - Quantising is half-way to the sixteenth or triplet place ("lightly"). Ornaments under 90 ms go into the note beside them.
@@ -104,28 +135,53 @@ Songs 66, 99 and 100 are originals of which the owner sent human remixes; the le
 - **Time:** 26 to 54 s to read a song the first time (two at once, 2 threads each); after that it is read from `producer.json`.
 - Not measured: whether the passage called the hook is the one a listener would hum; chords, sections, words and maqam name against a truth.
 
+## The grid
+`material.song_of(folder)` (and `Material.song`) give the booth's song with `beat0` moved onto the record's own kicks, read by
+`booth.kicks.times`, the rule that reads a rendered kick too. Moved only with 16 hits or more, half of them within 12 ms, drift under 10 ms,
+and a move of 1 to 40 ms; else it stays and `grid` says why. **Everything that counts bars must use it**, never `deck_song.load` or the
+folder's `beat0`.
+
+| song | kicks (or drum hits) | off by | spread / drift (ms) | moved |
+|---|---|---|---|---|
+| 44 | 88 | -1.7 | 0.4 / 0.6 | yes |
+| 66 | 175 | +8.1 | 7.6 / 5.2 | yes (reads 0.0 after) |
+| 99 | 236 | +2.1 | 10.3 / 2.5 | yes |
+| 95 | 508 | -10.3 | 15.1 / -4.3 | no: spread |
+| 100 | 183 drum hits | -22.7 | 30.0 / -12.3 | no: drift |
+| 41 | 283 | +13.3 | 29.3 / +30.5 | no: drift (folder made with `mend=False`) |
+| 123 | 54 | +10.6 | 46.5 / -3.1 | no: spread |
+
+Over the seven songs held: 3 moved (the largest by 8.1 ms), 4 left alone (2 for spread, 2 for drift), no correction over 15 ms made. Song 100's
+-22.7 ms was not made and is the one to look at by hand. `text()` says "grid not corrected" with the reason, and asks for a look over 15 ms.
+
+The 66 timing riddle: the reading rule is not it (the ears builder's rendered kick reads -1.0 ms by it) and our kick is not it: the booth's
+grid was 8 ms early. The singer on the corrected grid reads +6 ms median on the beats with half between -14 and +22 ms: phrasing, not an
+offset to remove.
+
+## Seven songs: what to build on
+
+| song | instrument figure | first, second | why not sure |
+|---|---|---|---|
+| 41 | sure, melody, 34 passes | riff, sung | |
+| 95 | sure, melody, bars without the singer | riff, sung | |
+| 123 | sure, melody, 4 passes, no voice over any | riff, sung | |
+| 44 | unsure, bass | recording (bars 61-65), sung | only the bass repeats one |
+| 66 | unsure, melody, 3 passes (bars 1, 3, 49) | recording (bars 3-5), sung | comes back only 3 times |
+| 99 | unsure, melody, 3 passes | sung, best loop | 3 returns, under singing |
+| 100 | unsure, melody, every pass under singing | sung, best loop | under singing |
+
+The order is fixed: sure figure; the record's own bars as audio with no notes read; the singer's line; a bar of the figure that is sure; the
+best loop; the peak. Nothing is ever made up.
+
+**Song 66 is not robust.** Its passes are 0.55 to 0.65 alike, at the 0.55 cut. On the uncorrected grid of one folder (the lead's beat line)
+the figure was sure at bars 42 to 48; a shift of 8 ms changes which passes match (bars 1-3 and 49, or 42-48, or 43-47). The notes are the
+same figure each time (G, B-flat, C, D). It is therefore reported unsure; the fallback takes the record's own bars.
+
 ## The song read from zero (row 11) and the lead's lessons from song 66
-
-| song | beat line | swing e / and / a (ms) | bass (steps, sure bars) | first / second to build on | best singer loop (bars) |
-|---|---|---|---|---|---|
-| 66 | kick slips at 79-85 and 113-127, melody at 71-75, 89-97, 103-107; no two agree | -2 / -28 / -9 | 12, 116 of 129 | riff / sung | 95 and 111, sure |
-| 99 | no slip | +4 / 0 / +4 | 16, 146 of 155 | sung / riff (figure: 3 returns, under singing) | 6 and 10, sure |
-| 100 | hats early 17 ms at 107-111 | +4 / -2 / +6 | 16, 131 of 133 | sung / riff (every pass under singing) | 46, 62, 118, unsure (no clean edges) |
-| 41 | no slip | +18 / +11 / +17 | 16, 108 of 113 | riff / sung | 13 and 61, sure |
-| 95 | no slip | -3 / -1 / +5 | 16, 92 of 241 | sung / riff (figure under singing) | 34, 52, 100, 184, unsure |
-| 123 | no slip | -20 / -54 / -16 | 12, 99 of 101 | riff / sung | 71 and 74, unsure |
-
-Songs 66 and 123 count in threes (bass at 12 steps): their off-beat numbers may be a triplet feel, not swung sixteenths. The text says so.
-
-Held against what the lead measured by hand on song 66, without tuning to it:
-- **Agrees:** 12 steps a bar for the bass, and the rest in the second half of bar 45 stays a rest; the figure at 41-56.
-- **Differs:** the lead found hats and melody 19 ms early from about bar 74 with a steady kick. Here only the melody reads early (11 ms,
-  bars 71-75), the hats do not, and the kick reads late in two places. No start is moved on this evidence.
-- **Differs:** the lead found in-between strokes 11 to 20 ms late. Here the "and" comes 28 ms early and the "a" 9 ms early against the beat
-  strokes, the same in verse, hook and last chorus: these strokes do not lie evenly. Which reading the new beat should follow is for ears.
-- **Differs:** the lead's best singer loop is bars 112-113; this ranking takes bar 95 (sung again at 111).
-
-All six have something to build on. 99, 100 and 95 have **no sure instrument figure**: they get the sung hook first and say why.
+Readings besides the above (beat line and swing per sixteenth, bass line, peak, dips, best loop) on 66: 12 steps a bar for the bass and the
+rest in the second half of bar 45 stays a rest, as the lead read; the "and" comes about 28 ms early against the beats, where the lead read
+in-between strokes late; only the melody reads early at bars 71-75, not the hats; the best loop is bars 95 and 111, not 112-113. None of
+this was tuned to the lead's readings. Songs 66, 123 and 44 count in threes (bass at 12 steps): their off-beat figures may be a triplet feel.
 
 ## What goes wrong
 - The singer does not repeat himself exactly: at the other returns a clip fits much less well than at its own place.

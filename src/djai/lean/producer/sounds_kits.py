@@ -35,7 +35,7 @@ def _take(spec, nth: int, velocity: float, rate: int, centred: bool) -> np.ndarr
         takes = layers[min(int(max(velocity, 0.0) * len(layers)), len(layers) - 1)]
         spec = takes[nth % len(takes)]
     pack, file = spec
-    return sounds_hits._load(str(packs.packs()[pack].path(file)), rate, 0, centred)
+    return sounds_hits._load(str(packs.packs()[pack].path(file)), rate, 0, centred, safe=False)
 
 
 def _place(events, rate: int, hit_of, choke: bool) -> np.ndarray:
@@ -88,7 +88,8 @@ def _clap(events: Sequence[Event], rate: int, values: dict, *, style: str) -> np
         n = e.nth % VARIANTS
         if n not in made:
             recorded = [_take(s, n, 0.99, rate, False) for s in specs]
-            made[n] = M.clap(values, rate, _seed(style, "clap", n), recorded)
+            x = M.tame(M.mono_safe(M.clap(values, rate, _seed(style, "clap", n), recorded), rate), rate)
+            made[n] = M.set_loud(x, rate)
         return made[n]
 
     return _place(events, rate, hit, choke=False)
@@ -104,7 +105,7 @@ def _top(events: Sequence[Event], rate: int, values: dict, *, piece: str, spec: 
         y = M.widen(x, stroke(e, e.nth + 1), values["width"], rate)
         if values.get("air", 0.0):                      # lifted tops stand as spikes: round their tips
             y = M.saturate(y, 0.5 * values["air"])
-        return y * LEVEL[piece]
+        return M.mono_safe(y, rate) * LEVEL[piece]
 
     return _place(events, rate, hit, choke=piece in CHOKED)
 
@@ -149,6 +150,7 @@ for _style, (_words, _v, _rec) in K.KICKS.items():
         "punch": _knob(0, 1, _v["punch"]), "click": _knob(0, 1, _v["click"]), "drive": _knob(0, 1, _v["drive"], "density"),
         "sustain": _knob(0, 1, 0, "the body held level before it falls"),
         "harmonics": _knob(0, 1, _v["harmonics"], "body above the note, 100 to 300 Hz"),
+        "dip_db": _knob(0, 9, K.DIP_DB.get(_style, 0.0), "taken from 150 to 500 Hz, where the kick crowds a tune"),
         "late_ms": _knob(0, 12, 0, "set late, to line up with the bass (kick_choice says)"),
         "flip": _knob(0, 1, 0, "1 turns it over, to line up with the bass")})
 for _style, (_words, _v, _recs) in K.CLAPS.items():

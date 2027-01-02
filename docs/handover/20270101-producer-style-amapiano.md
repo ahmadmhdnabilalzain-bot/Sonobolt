@@ -51,3 +51,36 @@ Found on the way, for the builders:
 - No tune and no sections were read for this song (folder made with `--no-sections`, so nothing was looked up online).
 - The material handover page with the fetch steps is on no branch. Used: `gate.inputs`, then `booth.deck` (about 9 minutes).
 - One render with its checks takes about 7 to 8 minutes here (2 workers, `OMP_NUM_THREADS=2`).
+
+## Whole amapiano remixes of songs 66, 99 and 100 (2 January 2027)
+Written by rules, no model asked: `20270101-producer-style-amapiano-remix.py SONG_FOLDER OUT.json [--cure FILE]`, the drum cure
+made by `20270101-producer-style-amapiano-cure.py SCORE.json CURE.json`. Audio and scores stay outside Git. 112 bars at 117 BPM:
+intro 8, verse 16, chorus 16, build 8, drop 16, verse 16, build 8, drop 16, outro 8; the singer in three 16-bar stretches; log
+drum on the chords' roots E1 to Eb2, kick from `kick_choice`, builds from daw-survey's proposer (`buildups_fit`). **Measured
+only; nobody has heard them.**
+
+**The cure** is the style's `[drum_bus]` table (`amapiano.toml`): one soft clip 2 dB under the bus's own peaks, a 3:1 at
+-16 dB with 7 dB of make-up (the strip takes 7.1), and percussion, clap and shaker attacks turned down 9 dB at their source.
+No single drum makes the bus's 21 to 24 dB peak over average: it is sparse hits adding up (softening those three took it from
+24.2 to 21.4 before buses). The first cures (a 10 dB clip; no make-up) were wrong and are replaced. The studio does not read
+the table yet; `20270101-producer-style-amapiano-cure.py` puts it on the score, with the log drum up 4 dB.
+
+| song | gate lines not "pass", before the cure | faults after | finished LUFS / peak over average | builds: drop over the four bars before |
+|---|---|---|---|---|
+| 100 | running_bass, build, peaks, loudness | none | -10.2 / 11.4 | 3, 3 dB |
+| 99 | build, loudness | none | -9.6 / 10.8 | 4, 3 dB |
+| 66 | running_bass, build, peaks, loudness | none | -10.1 / 11.4 | 5, 3 dB |
+
+Gate of the checks branch at db82c1ec: `build` and `builds_differ` are remarks now; `lead_share` is a remark too (the tune
+0 to 1 dB over the drums). Builds are daw-survey's proposed pairs. The two hand-shaped 16-bar builds (`...-builds16.py`) read
+1 and 3 dB under their drops. "lows gone" reaches back past an 8-bar build (up to 24 bars) and into the verse before it.
+
+**Production's engineer** (`producer.engineer`) on the same three scores, then left as he made them:
+
+| song | LUFS of the two drops, before -> after | peak over average | what he stopped on |
+|---|---|---|---|
+| 100 | -10.2, -10.3 -> -9.7, -9.6 | 11.4 -> 10.9 | both builds lose 2.4 dB at 10 to 13 kHz in mono (an effect or bus, not a track); drop 2 a little under -9 |
+| 99 | -9.7, -9.8 -> -10.5, -10.4 | 10.7 -> 11.5 | builds lose 2.4 and 1.9 dB up there; drop 2 under -9 |
+| 66 | -10.2, -10.1 -> -9.0, -8.9 | 11.4 -> 10.2 | builds lose 2.0 and 1.1 dB up there |
+
+His finish line is met on all three. He lays a 2 dB clip of his own on the drum bus, a second one after the style's.
