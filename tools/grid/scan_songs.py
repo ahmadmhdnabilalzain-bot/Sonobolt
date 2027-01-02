@@ -107,7 +107,7 @@ def numbers(text: str) -> list[int]:
     for part in text.split(","):
         first, _, last = part.strip().partition("-")
         out += range(int(first), int(last or first) + 1)
-    return out
+    return list(dict.fromkeys(out))
 
 
 def _row(work: Path, number: int) -> dict | None:

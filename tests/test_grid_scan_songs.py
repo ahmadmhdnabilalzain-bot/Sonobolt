@@ -65,7 +65,7 @@ def test_no_pulse_at_all_is_not_known():
 
 
 def test_numbers_may_be_given_as_ranges_and_keep_their_order():
-    assert scan.numbers("120,18,53-55") == [120, 18, 53, 54, 55]
+    assert scan.numbers("120,18,53-55,54,120") == [120, 18, 53, 54, 55]
 
 
 def test_a_stopped_run_goes_on_with_the_songs_that_have_no_good_line(tmp_path):
