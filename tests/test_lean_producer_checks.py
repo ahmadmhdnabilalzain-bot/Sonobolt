@@ -2334,11 +2334,11 @@ def test_a_dance_style_may_hold_as_much_50_and_63_hz_as_the_released_remixes():
               3200: -26.3, 4032: -25.6}                  # the releases' 5 % point, where it lies under the edge in use
     at = {round(c): k for k, c in enumerate(passage.CENTRES)}
     assert set(floors) <= set(at)
-    for style in ("club", "house", "afro_house", "future_rave", "amapiano"):
+    for style in ("club", "house", "afro_house", "future_rave", "amapiano", "reggaeton"):
         dance_low, dance_high = standards.third_range(style)
         assert dance_high[:2] == [-4.1, -2.8] and dance_high[2:] == high[2:], style
         assert dance_low == [min(low[k], floors.get(hz, low[k])) for hz, k in at.items()] and dance_low != low, style
-    assert standards.third_range("reggaeton") == standards.third_range("standin") == (low, high)
+    assert standards.third_range("standin") == (low, high)
 
     thirds = [(a + b) / 2 for a, b in zip(low, high)]
     thirds[1] = -4.0                                               # 63 Hz: a released remix holds it, a pop record does not
