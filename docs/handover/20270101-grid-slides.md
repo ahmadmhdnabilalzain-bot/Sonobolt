@@ -107,7 +107,9 @@ Merged `7a4983dd` (gate A) into the branch, then:
 |---|---|
 | `e8c97178`, `a3ed8824` | `lean/drift_witness.py`: where the drum stretches fail `song_drift` or cannot be read, the single attacks answer |
 | `d9be5284` | a splice is cut and crossfaded on the resampled song, not sent through the stretcher |
-| head | the kick is read also where the drum stretches pass |
+| `8b4c4d9` | the kick is read also where the drum stretches pass |
+| `60baa944` | a kick stretch counts only if its own hits lie within 7 ms of their middle (a loose kick judges nothing) |
+| `f391b41c` | `tools/grid/remake.py` (one line remade by number) and `tools/grid/splice.py` (the sheet's kick lines with it) |
 
 **In no full build yet**, and the byte gate of 123 and 69 has not run on any of these: the lead builds both once on the
 joined follow-up. On their remade grid stage neither kick is readable, so their `song_drift` lines are unchanged.
@@ -123,12 +125,13 @@ Planted 13 ms kick drift and 25 ms splice fail on 66, 105 and 146.
 | 105 `fitted` | 13.0 fault | 2.7 ok, bars 1-24 "not read" (single attacks flat) |
 | 105 `trimmed` (first choice) | 18.3 fault | 18.3 fault: it really bent bars 1-24 by 10-13 ms |
 | 80 `fitted` | not read | 2.9 ok by the melody, 15 of 15 stretches |
-| 120 `fitted` | 5.16 fault | 7.9 fault: the kick reads a move, from noisy hits (6-14 ms inside a stretch); drum and melody hits are flat. Not tuned for |
+| 120 `fitted` | 5.16 fault | 4.2 ok (`60baa944`): its kick is too scattered to judge (6-14 ms inside a stretch); drum and melody hits are flat |
 | 66 `followed` (first choice) | 8.5 fault | 20.6 fault: **it bends the kick** to follow the hats |
-| 66 straight line | 29 fault | 5.6 fault: kick flat within 1 ms in bars 9-112, 4-5 ms early in the first and last 16 |
+| 66 straight line | 29 fault | 5.0 fault (`60baa944`; 5.6 before): kick flat about 1 ms between, 4-5 ms early in the first and last 16 |
 | 123, 69 | ok | unchanged |
 
-Retries the rule would save: 80 three builds (`fitted` now passes), 105 four, 120 none.
+Retries the rule would save, reasoned from remakes: 80 three builds, 105 four, and on 120 `fitted` now passes.
+The 7 ms is where 66's bent kick is still read in half its stretches; at 5 ms it would pass unread.
 
 **80's `kicks` and `low_sixteenths`: caused by my splice.** With the song part replaced by the remade song, the sheet's
 lines read: splice stretched, both fault (the low end is off in 32 places over 27 bars); straight line, none; splice cut
