@@ -84,6 +84,10 @@ def signal(name: str, value) -> np.ndarray:
     return x
 
 
+DID = {"max_gain_reduction_db": "took up to {:g} dB off", "mean_gain_reduction_db": "{:g} dB on average",
+       "threshold_dbfs": "above {:g} dBFS", "peak_in_db": "on peaks that came in at {:g} dBFS"}
+
+
 class Strip(Device):
     """One device of the desk. A family sets ``kind``, ``words`` and ``PARAMS`` and writes ``apply(x) -> y`` on float64."""
     kind = ""
@@ -99,6 +103,7 @@ class Strip(Device):
         self.tempo, self.rate = None, SAMPLE_RATE
         self.tail_s = 0.0           # seconds the device rings after its input ends: pad the input by this much
         self.report: dict = {}      # what the last call did, in measured numbers
+        self.changed = False        # whether the last call touched the sound
 
     def bind(self, tempo=None, rate: int = SAMPLE_RATE):
         if rate != SAMPLE_RATE:
@@ -116,7 +121,21 @@ class Strip(Device):
             return x
         given = x.astype(np.float64) if x.dtype != np.float64 else x
         y = self.apply(given)
+        self.changed = y is not given
         return x if y is given else np.asarray(y, x.dtype if x.dtype.kind == "f" else np.float64)
+
+    def said(self) -> str:
+        """One sentence on the last call: what the device did (its settings and what it measured) and what it is for."""
+        if told := self.report.get("said"):
+            return f"{self.kind}: {told}"
+        if not self.changed:
+            return f"{self.kind} changed nothing: there was nothing for it to do at these settings"
+        asked = ", ".join(f"{name} {value:g}" if isinstance(value, float) else f"{name} {value}" for name, value in self.set.items()
+                          if name != "key" and isinstance(value, (bool, int, float, str, list)) and value != self.PARAMS[name].default)
+        did = [text.format(self.report[name]) for name, text in DID.items() if name in self.report]
+        if bands := self.report.get("bands"):
+            did.append("turned down " + " and ".join(f"{b['hz']:.0f} Hz" for b in bands))
+        return f"{self.kind}{f' ({asked})' if asked else ''}{': ' + ', '.join(did) if did else ''}; it is for this: {self.words}"
 
     def apply(self, x: np.ndarray) -> np.ndarray:
         """``x`` itself when there is nothing to do; never written into."""

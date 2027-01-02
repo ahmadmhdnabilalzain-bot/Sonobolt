@@ -15,17 +15,51 @@ builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "
 | File | What |
 | --- | --- |
 | `1_remix.mp3` | the remix |
-| `2_singer_over_new_beat.mp3` | the singer and the new drums, 8 to 16 bars of the chorus (the whole take when shorter) |
-| `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument |
+| `2_singer_over_new_beat.mp3` | the singer and the new drums: 8 bars of a verse and 8 of the chorus where the form allows it, else up to 16 bars of one stretch |
+| `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument; where the drop is led by the song's own recording, that recording as the remix plays it (no new notes are then checked, and the text says so) |
 | `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
 | `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
 | `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
 | `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
-| `page.html` | the listening page with a before and after column, plain buttons, and the melody drawn |
+| `page.html` | **the one thing the owner opens** (`owner_page.py`): the whole remix with buttons that jump to the builds, drops, break and mix-out, the singer over the new beat, the melody's MIDI, the same 8 bars of the melody before and after (equally loud, with words saying what plays) and their picture, key and tempo of both, the instrumental. Every sound is inside it; under 16 MB (the instrumental is the piece that gives way) |
 | `delivery.json` | the checks and figures |
 
 Before and after clips are brought to one level. "Before" is the song's own stem, untouched. "After" is the new track as it
 goes into the mix, before the buses and the master.
+
+## Rehearsal of the whole delivery (store 66, the owner's song 21; 1 January)
+
+Train 2 at 824e9d2b with this branch, craft's newest tool-only score (`tool-only-66-train2.json`), all checks passed. Nobody
+has listened. Picture of the page (melody drawing left out, as this repository is public):
+`20270101-producer-delivery-page.png`.
+
+**Score to finished folder: about 9 minutes** on this machine (CPU, no kept tracks): the remix 193 s, the delivery 342 s
+(run again 2 January, with train 3 as of `cf9a5114` merged in). The slowest step is the versions, 213 s (the extended mix and
+two stems); the one render that every excerpt is cut from about 30 s; MP3 35 s; tempo 19 s; page 15 s.
+
+Two things make that time, both **measured** on this run and tested:
+
+* the run's own render is handed on to the versions when the run kept it and its mix is the delivered remix byte for byte
+  (`handed_on`), so the whole mix is not rendered twice;
+* every excerpt is cut from **one** render of the remix. A render of a stretch renders the whole song and cuts it
+  (`render.render`, `bars=`): with train 3's master an 8-bar stretch took about 2 minutes, and six of them made the delivery
+  899 s. The test compares every MP3 in the folder with and without the hand-over, byte for byte.
+
+**Sizes.** Page 15.2 MB (remix 192 kbps, instrumental 96 kbps inside it). Every player loaded in a browser at phone size;
+not tried on a telephone. In the folder: `1_remix.mp3` 11.4 MB at 320 kbps (4:44); `7_instrumental`, `7_a_cappella` 6.8 MB;
+`7_extended` 8.3 MB (5:46); `7_radio` 6.5 MB (4:29); `2_singer_over_new_beat` (0.6 MB), `3_melody_before`, `3_melody_after`
+and eight `6_*` before/after parts, each under 0.4 MB; `4_melody.mid`, `4_singer_line.mid`, `4_new_parts.mid`;
+`5_key_and_tempo.txt`; `delivery.json`.
+
+On this song the singer over the new beat is **14 bars**, not 16: no longer stretch of one take lies over the drums. The page
+says so. The page cannot name the song's own instrument (nothing here reads instrument names), so it says "the song's own
+instrument".
+
+**Proven on sound:** the singer-over-beat file holds 32 kicks in 32 beats, one every 0.480 s, 94 % within 15 ms of one grid.
+
+**The low thumps in the a cappella** (68 read this time, at 25 dB under the mix's kick; heuristic sorting): 32 are onsets of
+the singer's words, 35 the low end of the singer's own held notes, **1 is drum left in the vocal stem** (remix bar 18.9, song
+bar 7.9, 13.4 s into the song): handed to the voice builder.
 
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
@@ -47,12 +81,20 @@ goes into the mix, before the buses and the master.
 * **midi:** both MIDI files are read back and hold the tempo and the number of notes written.
 * **versions:** each lasts what its bars say (within 0.25 s) and is not silent; they are checked for clicks with the rest.
   `5_key_and_tempo.txt` ends with every file, its length, key and tempo.
+* **singer over the beat:** the window shown is one where a drum track plays under the singer (at least half its bars),
+  the song's chorus first among those; a remix whose singer is never over its beat is refused.
 * **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
   spot in the song's own stems (the "before" files) is reported, not removed.
 * Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.
 
 ## Measured
 
+* **One real run, song 66 with the versions** (1 January, train 2 at b3d58c29 with the corrected beat grid; craft's
+  tool-only score, which still has faults of its own in the checks): every delivery check passed. Kicks -0.1 ms from the new
+  beat, the drop led by the recorded hook, 889 new notes in key, remix and original read G minor at 124.9 BPM. Versions:
+  extended 5:46, radio 4:29, instrumental and a cappella 4:44; instrumental and a cappella are the mix's length to the sample
+  with no offset (arrays and decoded MP3), the extended mix holds it at bar 17 with no offset; no drum track correlates with
+  the a cappella (0.001 at most). The run showed that the singer-over-beat window could fall where no drums play: fixed after.
 * **One real run, song 33** (this branch's merge f0673c7d, on the join as of 489f9106), the agent with a stub in place of the
   model (club example score with `zither.tranh` swapped for `string.qanun`, its recordings not being on this machine;
   `order=False`), nothing else stood in: delivered in 118 s. Kicks +4.5 ms from the new beat (135 hits), rendered singer

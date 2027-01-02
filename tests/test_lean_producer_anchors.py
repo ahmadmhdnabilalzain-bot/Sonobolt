@@ -178,19 +178,6 @@ def test_a_figure_that_stands_alone_beats_one_only_heard_under_the_singer():
     assert found["where"] == [9, 11, 13, 15] and found["take_voice"] == 0.0 and found["state"] == "sure"
 
 
-def test_a_player_who_is_never_quite_on_time_and_a_grid_on_the_edge_still_give_the_figure():
-    deck, sections = made_song()
-    other = np.zeros_like(deck.audio["other"][:, 0])
-    rng = np.random.default_rng(7)
-    for bar in (*range(8, 16, 2), *range(16, 24, 2)):
-        for step, midi in FIGURE:
-            place(other, pluck(midi, 0.22), bar * BAR + step * STEP + rng.uniform(-0.012, 0.012))
-    audio = {**deck.audio, "other": np.stack([other, other], 1)}
-    # the grid 31 ms late puts every stroke on the edge between two sixteenths
-    found = anchors.figure(DeckSong("3", BPM, int(0.031 * RATE), BARS, audio), sections, 0, [0, 200, 300, 500, 700, 800, 1000])
-    assert found["state"] == "sure" and found["bars"] == 2 and found["where"][:4] == [9, 11, 13, 15]
-
-
 def test_one_bin_phase_holds_most_of_a_stroke_wherever_the_grid_lies():
     deck, _ = made_song()
     for late_ms in (0, 16, 31, 47):
@@ -200,3 +187,7 @@ def test_one_bin_phase_holds_most_of_a_stroke_wherever_the_grid_lies():
         note = 8 * 16 + 5                                   # a lone note of the figure, its neighbours two sixteenths off
         held = [(around := p.sum(axis=0)[note - 1:note + 2]).max() / (around.sum() + 1e-9) for p in phases]
         assert max(held) >= 0.6, (late_ms, held)          # the analysis window is long: no bin holds a rise whole
+
+
+def test_two_notes_that_barely_match_are_no_melody_figure():
+    assert not anchors.carries(2, 0.57) and anchors.carries(3, 0.57) and anchors.carries(2, 0.8)

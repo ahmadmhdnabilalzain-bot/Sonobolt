@@ -69,6 +69,22 @@ def _files(name: str, sound) -> list[tuple[str, str]] | None:
     return None
 
 
+def needed(score: dict) -> list[tuple[str, str]]:
+    """``[(pack, file)]`` a score plays: every recording of the sounds it names, and the tremolo of those it asks for one."""
+    out = {(pack.name, file.name) for name in used(score) for pack, file in sources(name) or []}
+    asked = {t.get("sound") for t in score.get("tracks") or [] if t.get("play") and (t.get("values") or {}).get("tremolo_from")}
+    for inst in sounds_instruments.INSTRUMENTS:
+        if inst.tremolo and inst.name in asked:
+            pack, part = inst.tremolo
+            out |= {(pack, file) for file in packs.packs()[pack].files if file.startswith(part + "/")}
+    return sorted(out)
+
+
+def fetch_needed(score: dict) -> int:
+    """Where recordings are fetched as they are needed (``packs.on_demand``), those of this score; else nothing."""
+    return packs.need(needed(score)) if packs.on_demand() else 0
+
+
 def used(score: dict) -> list[str]:
     """The sounds that play somewhere in the score."""
     return sorted({t["sound"] for t in score.get("tracks") or [] if t.get("sound") and t.get("play")})
