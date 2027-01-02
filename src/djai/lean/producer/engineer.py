@@ -51,6 +51,7 @@ THIN_OVER_HZ, THIN_SHARE, THIN_MOST_DB = 900, 0.2, 3.0    # what a thin third ma
 VOICE_MARK, ROOM_SHARE, ROOM_DB_SUNG = "engineer voice", 0.25, 3.0   # what covers the singer in a drop, and how far it gives way
 GAIN_LEAST, CLEAR_GAIN = 0.3, 0.01       # two kept rounds in a row under this much stop the loop; a room-making step must gain this
 VERSE_UP_MOST_DB = 3.0                  # the most a verse's own parts come up in one step
+CAP_TRIES = 2                           # the most renders to bring the limiter under its cap
 VOICE_MOST_DB = 6.0                    # the most the singer comes up in one step where he leads under the drums
 VOICE_PASSES = 2                       # a level move eases in, so one step can fall short of the near edge: one more
 LOW_ROOM_HZ, LOW_ROOM_DB, LOW_CUT_MOST_DB = 110.0, 4.0, 3.0   # the bass under the kick; the most off one low part
@@ -1373,8 +1374,9 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
         if (not settled and not costly) or _slow(weights):
             break
     cap = standards.standard("limiting")["high"]
-    while used < rounds and (over := (got["master"].get("max_limiting_db") or 0.0) - cap) > 0:
-        used += 1
+    for _ in range(CAP_TRIES):                        # its own tries: the cap holds whatever the rounds spent
+        if (over := (got["master"].get("max_limiting_db") or 0.0) - cap) <= 0:
+            break
         now = _lufs(score)
         score = copy.deepcopy(score)
         score.setdefault("master", {})["lufs"] = new = round(max(now - over / LIMITER_PER_DB - 0.2, -14.0), 1)
@@ -1384,8 +1386,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
         told.append(f"last: master lufs {now:g} -> {new:g}: the limiter was still {over:g} dB over its cap of {cap:g}; the mix has "
                     "to be denser before it can be louder")
     lowered, said = build_step(score, got)
-    if said and used < rounds:
-        used += 1
+    if said:                                          # one render, whatever finding a bad move took from the rounds
         score = lowered
         new_got, new_faults, new_rendered = look(score)
         if why := cost(new_got, new_faults):
@@ -1423,8 +1424,15 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render, fi
     again, said = cap_the_lead(score, got)
     if said:
         new_got, new_faults, new_rendered = look(again)
-        clear = new_got["five"].get("singer clarity")            # a singer far over the drums may give up some clarity
-        if why := cost(new_got, new_faults, free=("singer clarity",) if clear is not None and clear >= CLEAR_LEAST else ()):
+        spare = lambda g: ("singer clarity",) if (g["five"].get("singer clarity") or 0.0) >= CLEAR_LEAST else ()
+        why = cost(new_got, new_faults, free=spare(new_got))  # a singer far over the drums may give up some clarity
+        if "drop over build" in why:                        # the drop came down with him: the build comes down too
+            lower, more = build_step(again, new_got)
+            if more:
+                again, said = lower, [*said, *more]
+                new_got, new_faults, new_rendered = look(again)
+                why = cost(new_got, new_faults, free=spare(new_got))
+        if why:
             told.append(f"remark: {said[0]} was not kept, it would have cost {why}")
         elif not _floors_broken(faults, new_faults):
             score, got, faults, rendered = again, new_got, new_faults, new_rendered

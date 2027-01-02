@@ -1645,3 +1645,24 @@ def test_a_verse_nearly_as_loud_as_the_drop_is_a_remark_under_3_db():
     found = [f for f in standards.judge({"style": "house"}, _got([_verse(-11.0, "voice", "kick"), _drop("drop 1", -9.0)]))
              if f["id"] == "verse_under_drop"]
     assert found and found[0]["remark"] and found[0]["low"] == 3.0
+
+
+def test_the_build_s_step_is_taken_though_finding_a_bad_move_used_up_the_rounds(monkeypatch):
+    move = lambda i: (("tone", str(i)), 1.0, f"m{i}", lambda s, m=i: s.setdefault("marks", []).append(m))
+    monkeypatch.setattr(engineer, "propose", lambda score, faults, got: [move(i) for i in range(6)])
+    floor = {"id": "attack", "where": "drop 1", "severity": 2.0, "off": -2.0}
+    monkeypatch.setattr(standards, "judge", lambda s, got: [floor] if s.get("marks") else [])
+    monkeypatch.setattr(standards, "penalty", lambda faults: 5.0)
+    monkeypatch.setattr(standards, "line", lambda f: "")
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
+    monkeypatch.setattr(engineer, "build_step", lambda s, got: ({**s, "built": True}, ["build down"]) if not s.get("built") else (s, []))
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=3, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert got["score"].get("built"), got["notes"]
+
+
+def test_the_cap_on_the_singer_takes_the_build_down_with_it_where_that_is_what_it_cost(monkeypatch):
+    monkeypatch.setattr(engineer, "cap_the_lead", lambda s, got: ({**s, "capped": True}, ["voice -2.5 dB"]) if not s.get("capped") else (s, []))
+    monkeypatch.setattr(engineer, "build_step", lambda s, got: ({**s, "built": True}, ["build down"]) if s.get("capped") and not s.get("built") else (s, []))
+    monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {"drop over build": 1.8 if s.get("capped") and not s.get("built") else 3.0})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
+    assert got["score"].get("capped") and got["score"].get("built"), got["notes"]
