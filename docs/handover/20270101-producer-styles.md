@@ -125,6 +125,50 @@
 
   Songs 99 and 66 tie near the top (the mood "party" puts club first on 99): the order between close styles is weak.
 
+## The form each song gets, by style (2 January 2027; laid out from the songs' cards, nothing rendered or heard)
+`styles.form_for` on the six test songs: kept = share of the sung seconds, a repeated line once (`voice_plan.share`);
+first drop = bars after the DJ intro (the releases' middle is 23). Per style: afro_house: 1 drop ideas, 1 forms; amapiano: 2 drop ideas, 2 forms; club: 3 drop ideas, 3 forms; future_rave: 3 drop ideas, 3 forms; house: 3 drop ideas, 3 forms; reggaeton: 3 drop ideas, 3 forms.
+Afro house lists two forms and amapiano three, of which "built drops" never holds a song: that is why their ideas are few.
+
+| Style | Song | Form | Kept | Length | First drop | Why |
+| --- | --- | --- | --- | --- | --- | --- |
+| afro_house | 66 | verses held back | 75% | 4:28 | 38 | every form grows over 16 bars: grows least |
+| afro_house | 99 | verses held back | 71% | 4:43 | 38 | every form grows over 16 bars: grows least |
+| afro_house | 100 | verses held back | 72% | 4:35 | 38 | every form grows over 16 bars: grows least |
+| afro_house | 41 | verses held back | 75% | 3:56 | 38 | drop on a chopped phrase: its words come 1.9 a second, quick enough to chop |
+| afro_house | 95 | verses held back | 76% | 5:30 | 38 | every form grows over 16 bars: grows least |
+| afro_house | 123 | verses held back | 73% | 3:56 | 38 | drop on a chopped phrase: no idea stands out: by its number |
+| amapiano | 66 | verses held back | 72% | 4:40 | 34 | drop on a chopped phrase: no idea stands out: by its number |
+| amapiano | 99 | sung drop, then played drop | 70% | 5:06 | 24 | every form grows over 16 bars: grows least |
+| amapiano | 100 | sung drop, then played drop | 72% | 4:40 | 24 | drop on a long tune: no idea stands out: by its number |
+| amapiano | 41 | verses held back | 75% | 4:06 | 34 | drop on a chopped phrase: its words come 1.9 a second, quick enough to chop |
+| amapiano | 95 | sung drop, then played drop | 76% | 4:15 | 24 | drop on a long tune: 89% of the singing is in phrases of 4 bars or more |
+| amapiano | 123 | verses held back | 70% | 4:06 | 34 | drop on a chopped phrase: no idea stands out: by its number |
+| club | 66 | opens on the hook | 71% | 4:30 | 16 | drop on a recorded hook: no idea stands out: by its number |
+| club | 99 | opens on the hook | 77% | 5:08 | 16 | every form grows over 16 bars: grows least |
+| club | 100 | sung drop, then played drop | 71% | 4:00 | 32 | drop on a long tune: no idea stands out: by its number |
+| club | 41 | verses held back | 75% | 3:45 | 38 | drop on a chopped phrase: its words come 1.9 a second, quick enough to chop |
+| club | 95 | opens on the hook | 72% | 5:45 | 16 | every form grows over 16 bars: grows least |
+| club | 123 | opens on the hook | 72% | 5:30 | 16 | every form grows over 16 bars: grows least |
+| future_rave | 66 | opens on the hook | 71% | 4:34 | 16 | drop on a recorded hook: no idea stands out: by its number |
+| future_rave | 99 | opens on the hook | 77% | 5:12 | 16 | every form grows over 16 bars: grows least |
+| future_rave | 100 | sung drop, then played drop | 71% | 4:04 | 32 | drop on a long tune: no idea stands out: by its number |
+| future_rave | 41 | verses held back | 75% | 3:49 | 38 | drop on a chopped phrase: its words come 1.9 a second, quick enough to chop |
+| future_rave | 95 | opens on the hook | 72% | 5:50 | 16 | every form grows over 16 bars: grows least |
+| future_rave | 123 | opens on the hook | 72% | 5:35 | 16 | every form grows over 16 bars: grows least |
+| house | 66 | opens on the hook | 71% | 4:39 | 16 | drop on a recorded hook: no idea stands out: by its number |
+| house | 99 | opens on the hook | 77% | 5:17 | 16 | every form grows over 16 bars: grows least |
+| house | 100 | sung drop, then played drop | 71% | 4:08 | 32 | drop on a long tune: no idea stands out: by its number |
+| house | 41 | verses held back | 75% | 3:52 | 38 | drop on a chopped phrase: its words come 1.9 a second, quick enough to chop |
+| house | 95 | opens on the hook | 72% | 5:56 | 16 | every form grows over 16 bars: grows least |
+| house | 123 | opens on the hook | 72% | 5:41 | 16 | every form grows over 16 bars: grows least |
+| reggaeton | 66 | verses held back | 72% | 5:13 | 26 | drop on a chopped phrase: no idea stands out: by its number |
+| reggaeton | 99 | verses held back | 73% | 5:54 | 26 | every form grows over 16 bars: grows least |
+| reggaeton | 100 | sung drop, then played drop | 72% | 5:33 | 20 | drop on a long tune: no idea stands out: by its number |
+| reggaeton | 41 | verses held back | 77% | 4:33 | 26 | drop on a chopped phrase: its words come 1.9 a second, quick enough to chop |
+| reggaeton | 95 | sung drop, then played drop | 75% | 4:53 | 20 | drop on a long tune: 89% of the singing is in phrases of 4 bars or more |
+| reggaeton | 123 | opens on the hook | 83% | 5:44 | 16 | drop on a recorded hook: its recorded instrument hook returns 4 times |
+
 ## Finishes a sound brings along (DJAI-694 to 696)
 - The desk builder's `devices.finish(element, bpm)` is laid by `render._channel` on a sound (and on the voice) that has no
   `strip`, for the elements the style names in `producer/finishes.toml` (`styles.element_of`, `styles.finish_for`). The song's

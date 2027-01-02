@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles
+from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles, voice_chain
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
@@ -1008,6 +1008,8 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             if step:
                 told.append(f"last: {step} kept round(s) taken back: with the style's balance a floor broke")
             break
+    score, kept = voice_chain.held_s(score, material)          # a lift that brings the singer's s up is held (not re-measured)
+    told += kept
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:

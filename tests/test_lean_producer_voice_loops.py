@@ -75,12 +75,12 @@ def test_every_shape_goes_into_a_score_as_it_is():
 def test_a_build_is_as_long_as_asked_and_the_second_one_differs():
     s = sung_song()
     line = voice_loops.ranked(s)[0]
-    one, two = (voice_loops.shapes(s, line, drop=d, bars=4, variant=v)["build"] for d, v in ((17, 0), (33, 1)))
+    one, two = (voice_loops.shapes(s, line, drop=d, bars=8, variant=v)["build"] for d, v in ((17, 0), (33, 1)))
     assert one["tracks"][0]["name"] != two["tracks"][0]["name"] and set(one["chops"]) != set(two["chops"])
     a, b = (p["tracks"][0]["play"][0] for p in (one, two))
-    assert a["bars"] == 4 and (a["from"], a["to"]) == (13, 17)
+    assert a["bars"] == 8 and (a["from"], a["to"]) == (9, 17)
     assert [n[1:3] for n in a["notes"]] != [n[1:3] for n in b["notes"]]
-    assert max(n[1] for n in b["notes"] if n[0] == 4) <= 12                   # the second stops a beat before the drop
+    assert max(n[1] for n in b["notes"] if n[0] == 8) <= 12                   # the second stops a beat before the drop
     with pytest.raises(ValueError):
         voice_loops.shapes(s, line, drop=17, bars=5)
 
@@ -167,4 +167,14 @@ def test_a_short_piece_starts_on_the_beat_or_stays_out():
     s = song(bpm=120, bars=8, notes=[(2, 1, 1.5, 262), (4, 2.5, 1.5, 294)])          # on beat 1; on the "and" of beat 2
     assert voice_loops.on_beat(s, 1.75, 2.75) and not voice_loops.on_beat(s, 4.0, 5.0) and not voice_loops.on_beat(s, 6, 7)
     assert all(voice_loops.on_beat(s, p["from"], p["to"]) and p["from"] < 3 for p in voice_loops.pieces(s, {"from": 4.0, "to": 5.0}))
+
+
+def test_no_build_under_eight_bars_is_offered():
+    assert min(voice_loops.BUILDS) >= 8
+    s = sung_song()
+    line = voice_loops.ranked(s)[0]
+    with pytest.raises(ValueError):
+        voice_loops.shapes(s, line, drop=17, bars=4)
+    build = voice_loops.shapes(s, line, drop=17)["build"]["tracks"][0]["play"][0]
+    assert build["to"] - build["from"] >= 8 and build["bars"] >= 8
 
