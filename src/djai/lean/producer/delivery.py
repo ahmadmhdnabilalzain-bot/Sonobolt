@@ -35,6 +35,7 @@ from .. import audio_io
 from ..booth import kicks
 from ..setplan import estimate_key
 from . import listen_page
+from .score import SINGER_MOST                   # semitones the singer may be moved without a reason in the score
 
 BEAT_MS, BEAT_HITS = 5.0, 8
 NOTE_SEMITONES, NOTE_SHARE = 0.5, 0.85
@@ -43,7 +44,6 @@ WINDOW = (8, 16)                                 # bars of the chorus
 CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
 VOICE_PARTS = ("voice", "lead", "backing")
 DRUM_ROLES = ("kick", "snare", "hats", "percussion")
-SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"

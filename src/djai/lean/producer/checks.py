@@ -25,7 +25,8 @@ from scipy.ndimage import gaussian_filter1d, uniform_filter1d
 from scipy.signal import butter, find_peaks, freqz, resample_poly, sosfilt, sosfiltfilt
 
 from .. import limiter, loudness
-from . import buildups, checks_steps, devices_room, drum_kits, forms, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, trace
+from . import buildups, checks_steps, devices_room, drum_kits, forms, gate, kick_choice, passage, render_loud, render_parts, sound_registry, standards, style_rules, trace
+from .score import OFF_GRID_S as SCORE_OFF_GRID_S
 from .score import SINGER_MOST as SCORE_SINGER_MOST
 from .score import midi, singer_key
 
@@ -39,6 +40,7 @@ LOW_HZ, BRIGHT_HZ = 120.0, 4000.0
 AUDIO_BYTES = 1_500_000_000                    # of tracks kept at once
 BUILD_BARS, WET_DB = forms.BUILD_LEAST, -30.0                  # the owner's "very short, dry": 8 bars unless there is a reason; a send under -30 dB is none
 LOSS_WARN_DB = render_loud.MOST_ATTACK_LOST_DB   # of a hit's attack taken by the master: worth a look, no fault
+OFF_GRID_S, HOLE_BARS = SCORE_OFF_GRID_S, int(style_rules.HOLE_MOST)
 SINGER_MOST, LEAD_OVER_HZ = SCORE_SINGER_MOST, standards.LEAD_OVER_HZ   # semitones a take may move without a "why"; who leads is read above this
 # The low end (DJAI-711): a released remix stands 9 to 10 dB under its whole at 35 to 62 Hz between the kicks, the refused trial 15 to 17.
 SUB_HZ, SUB_DB, SUNG_SUB_DB = gate.SUB_HZ, gate.BASS_DB, gate.SUNG_BASS_DB          # under the whole, with a beat; where the singer stands without one
@@ -1271,9 +1273,9 @@ def _voice_time(r: _Remix) -> Line:
         (a, _), stretch = p["take"], p.get("stretch", 1)
         places = (p["at"] - a * stretch) * 16
         miss = (places - round(places)) * r.bar_s / 16
-        if abs(miss) > 0.015:
+        if abs(miss) > OFF_GRID_S:
             lean = _song_lean(r, a, p["take"][1]) * r.material.bpm * stretch / r.bpm           # what the recording itself is out, here
-            if abs(miss + lean) > 0.015:                                                       # a move that makes up for it is wanted
+            if abs(miss + lean) > OFF_GRID_S:                                                  # a move that makes up for it is wanted
                 off.append((int(p["at"]), miss))
         elif stretch == 1 and round(places) % 16:
             starts[int(p["at"])] = (round(places) % 16) / 4
@@ -1292,7 +1294,7 @@ def _voice_time(r: _Remix) -> Line:
                 lags.append((int(p["at"] + k / 1000 / r.bar_s), float(reach[int(np.argmax(fit))]), int(p["at"])))
     if off:
         bar, miss = max(off, key=lambda x: abs(x[1]))
-        return Line("voice_time", _over(abs(miss) * 1000, 15, 30), bar, f"The voice take at bar {bar} is put {1000 * miss:+.0f} ms off the sixteenths of the new grid, by "
+        return Line("voice_time", _over(abs(miss) * 1000, 1000 * OFF_GRID_S, 30), bar, f"The voice take at bar {bar} is put {1000 * miss:+.0f} ms off the sixteenths of the new grid, by "
                     "the score's own numbers" + (": meant so, against a recording that leans there? Listen" if abs(miss) <= 0.030 else "") + ".")
     if not lags:
         return Line("voice_time", MISSING, None, f"The rendered voice could not be laid over the song's voice ({how}).")
@@ -1300,7 +1302,7 @@ def _voice_time(r: _Remix) -> Line:
     spread = max(max(v) - min(v) for v in ([g for _, g, at in lags if at == one] for one in {at for _, _, at in lags}))
     state = _over(max(abs(worst), spread), 15, 30)
     told = f"The voice is within {abs(worst):.0f} ms of its place" if state == OK else (
-        f"The voice is {worst:+.0f} ms from its place in bar {bar}" + (f" and drifts by {spread:.0f} ms inside one take" if spread > 15 else ""))
+        f"The voice is {worst:+.0f} ms from its place in bar {bar}" + (f" and drifts by {spread:.0f} ms inside one take" if spread > 1000 * OFF_GRID_S else ""))
     if state == OK and starts:
         bar, beat = next(iter(starts.items()))
         state = UNSURE
@@ -2255,7 +2257,7 @@ def _builds(r: _Remix) -> Line:
         keeps = bool(kinds & {"lows_stays", "widen_then_alone"})                   # written to keep its lows, or to lose them at the end
         # the last bar before a drop may be a hole (released remixes do it), tails and all: it is no fall and no sudden stop
         into_drop = any(x["kind"] == "drop" and x["from"] == s["to"] for x in every)
-        read = [k for k in bars if not (into_drop and k == b - 1)]
+        read = [k for k in bars if not (into_drop and k >= b - HOLE_BARS)]
         full = float(np.median([lows[k] for x in every if x["kind"] == "drop" for k in range(int(x["from"]), int(x["to"])) if k in lows] or [start]))
         if start > full - 20 and not keeps:
             if lows[bars[-1]] > start - 6:
@@ -2263,7 +2265,7 @@ def _builds(r: _Remix) -> Line:
             elif not any(start - 18 <= lows[k] <= start - 3 for k in bars) and (gone := next((k for k in read if lows[k] < start - 18), None)) is not None:
                 doubts.append((gone, f"the beat's lows stop at once in bar {gone} instead of leaving step by step"))
         ref = loud(a - 1, a) if runs_in else loud(a, a + 1)
-        inside = [k for k in read if not (keeps and k >= b - 1)]
+        inside = [k for k in read if not (keeps and k >= b - HOLE_BARS)]
         fall, where = gate.build_sag([ref, *(loud(k, k + 1) for k in inside)])            # the one reading the gate and the tool use
         if gate.BUILD_SAG_REMARK_DB + 0.05 < fall <= gate.BUILD_SAG_DB + 0.05:
             doubts.append((inside[max(where - 1, 0)], f"the level falls {fall:.0f} dB inside the build at bar {a}, in bar {inside[max(where - 1, 0)]} "

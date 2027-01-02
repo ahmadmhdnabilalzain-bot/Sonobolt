@@ -1591,3 +1591,38 @@ def test_a_room_near_the_limit_is_a_remark_and_not_a_fault(monkeypatch, under, s
     monkeypatch.setattr(checks.devices_room, "before_kicks", lambda *a, **k: {"under_120": under})
     got = lines(_low_bass(), ("low_runs",), edit=_bass_held(3))["low_runs"]
     assert got.state == state, got
+
+
+def test_each_limit_is_written_in_one_place_and_read_everywhere_else():
+    """One home a number; any other module that names it takes it from there (no figure on its own right-hand side)."""
+    import ast
+    import importlib
+    from pathlib import Path
+
+    from djai.lean.producer import kick_choice, render_loud, score, standards, style_rules
+
+    peak, ceiling, attack = (standards.standard(name)[key] for name, key in (("peak_over_average", "low"), ("true_peak", "high"), ("attack", "low")))
+    copies = {("render_loud", "DROP_PEAK_OVER_AVERAGE_DB"): peak, ("render_loud", "LEAST_ATTACK_DB"): attack, ("devices_master", "CEILING_DBTP"): ceiling,
+              ("gate", "ATTACK_DB"): attack,
+              ("checks", "LOSS_WARN_DB"): render_loud.MOST_ATTACK_LOST_DB, ("checks", "SINGER_MOST"): score.SINGER_MOST,
+              ("delivery", "SINGER_MOST"): score.SINGER_MOST, ("checks", "OFF_GRID_S"): score.OFF_GRID_S, ("checks", "HOLE_BARS"): style_rules.HOLE_MOST,
+              ("gate", "HOLE_BARS"): style_rules.HOLE_MOST, ("bass_line", "ENOUGH_DB"): -importlib.import_module("djai.lean.producer.gate").BASS_DB,
+              ("checks", "BESIDE_DB"): kick_choice.BASS_UNDER_DB}
+    from djai.lean.producer import devices_master
+
+    assert devices_master.warn_lost_db() == render_loud.MOST_ATTACK_LOST_DB and not hasattr(devices_master, "WARN_LOST_DB")
+    wrong = []
+    for (name, constant), value in copies.items():
+        module = importlib.import_module(f"djai.lean.producer.{name}")
+        if getattr(module, constant, None) is None or abs(getattr(module, constant) - value) > 1e-9:
+            wrong.append((name, constant, getattr(module, constant, None), value))
+            continue
+        for node in ast.parse(Path(module.__file__).read_text()).body:
+            if isinstance(node, ast.Assign):
+                for target, source in ((t, node.value) for t in node.targets):
+                    pairs = zip(target.elts, source.elts) if isinstance(target, ast.Tuple) and isinstance(source, ast.Tuple) else [(target, source)]
+                    for left, right in pairs:
+                        if isinstance(left, ast.Name) and left.id == constant and any(
+                                isinstance(x, ast.Constant) and isinstance(x.value, (int, float)) for x in ast.walk(right)):
+                            wrong.append((name, constant, "written again as a figure"))
+    assert not wrong, wrong
