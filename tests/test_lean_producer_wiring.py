@@ -85,6 +85,7 @@ def test_a_tool_takes_all_its_neighbour_takes(name):
 def test_bass_line_true_is_played_and_kept_in_the_best_score(folder, tmp_path):
     """The run plays it, and best_score.json (which the delivery renders as it stands) holds the written tracks."""
     wish = score(bass_line=True)
+    wish["tracks"].append({"name": "voice", "part": "voice", "play": [{"take": [1, 11], "at": 1}, {"take": [1, 7], "at": 11}]})   # the song sings
     answer = json.dumps({"score": wish, "decisions": [{"what": "four on the floor", "because": "energy", "entries": []}],
                          "needs": [], "content": True})
     said = []
@@ -96,7 +97,7 @@ def test_bass_line_true_is_played_and_kept_in_the_best_score(folder, tmp_path):
 
     agent.make("remix it", folder, tmp_path / "out", model, order=False)
     best = json.loads((tmp_path / "out" / "best_score.json").read_text(encoding="utf-8"))
-    added = {t["name"] for t in best["tracks"]} - {"kick", "pad"}
+    added = {t["name"] for t in best["tracks"]} - {"kick", "pad", "voice"}
     assert added and "bass_line" not in best, said[-1][-1500:]
     mat = material.load(folder)
     heard = render.render(best, mat)

@@ -326,3 +326,24 @@ def test_the_bass_is_read_the_one_way_of_the_bass_tool_at_the_limits_read_on_rel
     monkeypatch.setattr(bass_line, "gap_db", lambda *a: db)
     got = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}["running_bass"]
     assert got.verdict == verdict and got.value.startswith(f"{db:.0f} dB"), got
+
+
+def test_a_figure_that_could_not_be_read_is_left_out_and_said(monkeypatch):
+    """A third octave that hardly sounds has no mono loss (None), and a figure may be missing in some windows or in all of them."""
+    from djai.lean.producer import passage
+
+    read, seen = passage.figures, []
+
+    def figures(x, rate):
+        got = read(x, rate)
+        seen.append(None)
+        got["mono_thirds_db"][0] = None
+        got["slope_db_oct"] = None                                     # in every window
+        if len(seen) % 2:
+            got["sub_db"] = None                                       # in some of them
+        return got
+    monkeypatch.setattr(passage, "figures", figures)
+    mix = gate.loud_figures(remix())
+    assert mix["slope_db_oct"] is None and isinstance(mix["sub_db"], float), mix
+    rows = {r.name: r for r in gate.judge(remix(), bpm=BPM, drop=DROPS[0] * BAR, ours=True)[0]}
+    assert rows["tone_slope"].verdict == gate.MISSING and "not known" in rows["tone_slope"].note, rows["tone_slope"]

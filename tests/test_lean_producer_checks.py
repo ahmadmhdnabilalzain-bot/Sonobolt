@@ -2004,3 +2004,15 @@ def test_a_drum_sounds_attack_is_learned_from_a_few_hits_not_all(monkeypatch):
     own = checks._new_hits(SimpleNamespace(tracks=lambda wanted: [track], role=lambda t: "snare", attack=r.attack, drum_hits=r.drum_hits, rate=RATE))
     assert len(r.drum_hits(track)) > 100 and sum(played) <= checks.ATTACK_HITS, played
     assert own - np.array(r.drum_hits(track)) == pytest.approx(0.012, abs=0.003)
+
+
+def test_a_section_the_form_leaves_without_bass_is_not_called_thin():
+    """A released remix has no bass before the singer comes in: ``why`` says so, and that section's low end is not judged."""
+    score = _score()
+    score["tracks"] = [t for t in score["tracks"] if t["name"] != "bass"]
+    got = lines(score, ("low_runs",))["low_runs"]
+    assert got.state == "fault" and "drop 2" in got.text, got
+    for s in score["sections"]:
+        s["why"] = "no bass here, as the released remix"
+    got = lines(score, ("low_runs",))["low_runs"]
+    assert got.state != "fault" and "missing" not in got.text, got
