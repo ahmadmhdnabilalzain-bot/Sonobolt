@@ -1,4 +1,4 @@
-"""Renders a score, runs the checks on it, and prints the faults, the kept lines and the drop times: no command does this yet.
+"""Renders a score, runs the checks on it, and prints the faults, the kept lines and the drop times, as one JSON file. (``play`` runs the checks too.)
 
     python checks_run.py SONG_FOLDER SCORE.json
 """
