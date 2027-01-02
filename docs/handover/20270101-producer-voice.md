@@ -271,7 +271,13 @@ reads, line by line: words over the rest (an index in the manner of ANSI S3.5, j
 fault, under 0.50 a remark), s sounds (rise over the song's: over 5 dB a remark, over 7 a fault; against the vowels over
 +1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing;
 dead starts and stops everywhere. It names the three worst places and whose hand mends each. The checks call
-`voice_out.measure(score, material, full)`.
+`voice_out.measure(score, material, full)`. `--over A B` (or `over_words`) names the backing track and third octave that
+cover the words between two remix bars.
+
+**Takes are laid with their fades outside the words** (`voice.laid`, used by the renderer's `_play_takes`): the song is read
+15 ms before a take and 45 ms past it where nothing else sounds there, and laid that much early; a take that starts in
+sound gets a 3 ms fade, else 12 ms in and 45 ms out. A one-bar piece is offered only with quiet round both cuts
+(`voice.cut_clean`).
 
 **Five released remixes** (the lead ran it on the lead's own machine, split by our splitter): lines 0.24 to 0.89 over the
 rest, stretches' middle 0.43 to 0.63; s sounds up to 7 dB over the song's and to +1.1 against the vowels; no dead edge.
@@ -280,7 +286,15 @@ The limits above come from these: few files, one splitter, limits and not laws.
 **Craft's full draft of song 66** (`draft-66-1eb49141.json` on the craft branch, code 1eb49141): 49 lines, words over the
 rest 0.79 in the middle (the song 0.63), no fault of words or s sounds, no echo, no breath. One fault: at remix bar 128
 (song bar 34.875, a one-bar piece of the drop) the voice starts or stops dead. Its three weakest lines still read 0.63 to
-0.67. Song 99's draft was not there yet. Nothing was listened to.
+0.67. Nothing was listened to.
+
+What covers the words there (read on the dry tracks, so the index differs a little): build 2 (remix bars 120 to 124), worst
+at 5 kHz, voice 2.8 dB under: the tight clap holds 42 % of what is lost (0.58 to 0.69 without), the music bed 30 %. The
+drop at bar 124, worst at 2 kHz, voice 7.9 dB under: the clap 67 % (0.62 to 0.81 without), the kick 20 %.
+
+**Afro house draft of song 99** (the singer's tracks only, so words over the beat are not read): a one-bar chop of song bar
+103.875, used 7 times, starts and ends mid-word and off the beat (dead starts and stops, cut through singing in drop 1);
+one line of s sounds up 6.5 dB (a remark). Craft's own 99 was not there yet.
 
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's
