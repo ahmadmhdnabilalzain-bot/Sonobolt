@@ -219,3 +219,27 @@ listener (its host refuses the placeholder key here).
   played twice (cuts the report records; one it does not record would not be seen); the laid beat has its own line.
 - dropped: a bootstrap "loose" reading failed its proof on made files (88.5 % at 8 ms spread, nothing read above).
 - not built: matching intro bars to the same bars later (no file has them after the entry).
+
+## The scan of the songs without building them (2 January)
+
+`tools/grid/scan_songs.py WORK NUMBERS` reads each song's count, map choice and the readings that need no render, on the
+final head (`src/` writes `16815e2a98d8`), two tempos off, and walks the other maps where a grid reading fails, as
+`map_retry` does. **Every scan line from before `140c0145` is void**: `tools/ops/final_run` puts the checkout's `src` first
+on the path, so those read the wrong engine. It now loads the tree's engine first, names it in its first line and stops on
+any other. Proof before use: 80 and 105 end on the map their finished sheets shipped on, 69 on the approved one.
+Not read: `grid_drift`, `tempo_tag`, `switch_timing`, and the sound faults. One song: 6 to 28 minutes, up to about 9 GB.
+
+## Not built: a third map where the map moves and the drummer does not (lead, 2 January)
+
+Measured on the first ten songs read: 8 end on a clean map. The two that do not (103, 114) are the two where gate B's
+`map_moves` (`3f418698`) speaks, and no `fitted` map was offered for either.
+
+| Song | Bar lines of the song the map moves (map ms / drummer ms) |
+|---|---|
+| 103 (`followed`) | 16 -68/-2, 26 +76/-21, 45 -130/+5, 81 +69/-20, 87 -63/+11, 145 -63/+18, 159 -76/+25, 206 -107/-11, 232 +97/-3 |
+| 114 (`followed_step`) | 68 +70/-4, 141 +66/-11, 184 +119/+11, 194 -83/-0 |
+
+**Proposed, for the next head:** one more candidate, the kept map with exactly those moves taken back (a line laid through
+the drummer's own hits over the moved bars), offered beside the others and judged by the same readings, never forced.
+103 and 114 are its first tests. Supposed, not shown: that taking the moves back cures their failing lines. Two songs are
+too few to say how common this is; the count over 30 songs comes first.
