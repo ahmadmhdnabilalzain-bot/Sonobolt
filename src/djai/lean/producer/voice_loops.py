@@ -40,7 +40,7 @@ TIE = 0.5                          # scores this near are no difference: the hoo
 WEIGHTS = {"comes back": 3.0, "hook": 2.5, "clean": 2.0, "steady": 1.5, "fits": 1.25, "on the beat": 1.0, "strong": 0.5}
 # recorded instruments that may answer the singer, the first one there is; never a synth lead
 ANSWERS = ("piano.house", "keys.house_piano", "piano.grand", "guitar.electric", "wind.flute", "mallet.marimba", "brass.stabs")
-BUILDS = (4, 8, 16)             # bars
+BUILDS = (8, 16)                # bars: a build is never shorter (the owner: "the buildup loop is very short")
 SHAPES = ("whole then halved", "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook",
           "chopped syllables", "held word", "build")
 PIECE = (1.3, 2.25)                # bars: the longest "one bar" piece of the released shapes; 2 where no shorter one exists
@@ -300,7 +300,7 @@ def _build(note: float, drop: float, bars: int, variant: int, name: str) -> dict
 def shapes(song, line: dict, drop: float = 33, material=None, bars: int = 8, variant: int = 0) -> dict:
     """``{shape: {"tracks": [...], "chops": {...}}}`` for a ``line`` of ``ranked``, into the drop at remix bar ``drop``. A shape
     that cannot be made of this line is left out. The fragments go into a score as they are: every track and chop name ends
-    in the drop's bar, so that two drops do not collide. ``bars`` (4, 8, 16) and ``variant`` (0, 1) are the build's."""
+    in the drop's bar, so that two drops do not collide. ``bars`` (8, 16) and ``variant`` (0, 1) are the build's."""
     if bars not in BUILDS:
         raise ValueError(f"a build is {', '.join(map(str, BUILDS))} bars, not {bars}")
     x, _, onsets = voice._kept(song, "voice")
@@ -396,7 +396,7 @@ def tool(material, line: int = 0, shape: str = "", drop: float = 33, bars: int =
     """The song's best lines for a drop, with reasons (no arguments); with line (1, 2, 3...) and shape ("whole then halved",
     "straight", "call and answer", "every 8 bars", "turn", "pickup", "answered by the hook", "chopped syllables", "held
     word", "build"): the tracks and chops to put into the score, drop at remix
-    bar drop; a build is bars (4, 8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
+    bar drop; a build is bars (8, 16) long and comes in variant 0 or 1 (give the second build the other one)."""
     found = ranked(material.song, material, n=max(int(line), 5))
     if not found:
         return "no line of this song can be looped: nobody breathes inside a singable length"
