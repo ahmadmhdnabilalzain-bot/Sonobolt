@@ -979,7 +979,7 @@ def test_unevenness_we_made_is_its_own_line(tmp_path, monkeypatch, found, state,
     monkeypatch.setattr(sheets.uneven, "read", lambda source, drums, file, rate, places: seen.extend(places) or found)
     line = _named(sheets.of_build(_with_the_recording(tmp_path)).lines)["uneven_by_us"]
     assert line.state == state and words in line.says, line
-    assert "moves smaller than about 15 ms are not seen where the playing itself is loose" in line.says
+    assert "a move under about 12 ms is never seen, and one under 30 ms can be missed where the playing is loose" in line.says
     assert line.bars == ((12,) if state == "fault" else ())
     number, song_bar, rec, out = seen[0]                                       # the intro is bars 1 to 8: the song from bar 9
     assert (number, song_bar, list(rec), list(out)) == (9, 8, [16.0, 16.5, 17.0, 17.5], [16.0, 16.5, 17.0, 17.5]) and len(seen) == 8

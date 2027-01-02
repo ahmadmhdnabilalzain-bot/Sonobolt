@@ -868,7 +868,7 @@ def _uneven(report: dict, mono: np.ndarray, rate: int, grid: tempo_grid.TempoGri
         ("the recording itself is not even in", found["uneven"]), (f"under {uneven.STRUCK} struck beats in", [u["bar"] for u in found["unknown"]])) if bars]
     told = (f"{judged} of {read} bars judged, the most {found['worst_ms']:.0f} ms" + (f"; not known: {'; '.join(rest)}" if rest else "")
             + (f"; {unread} bars not read (a beat of ours lies there, or no song bar is noted for them)" if unread else "")
-            + f"; moves smaller than about {1000 * uneven.EVEN_S:.0f} ms are not seen where the playing itself is loose")
+            + "; a move under about 12 ms is never seen, and one under 30 ms can be missed where the playing is loose")
     if found["verdict"] == "fault":
         says = "; ".join(f"bar {r['bar']} (song bar {r['song_bar']}) by {r['ms']:.0f} ms" + (f", around it {bar_mend.bar_names(r['around'])}" if r["around"] else "") for r in found["off"])
         return Line(head, "uneven_by_us", FAULT, f"we made it less even than it was played: {says}. {told}", how, found["worst_ms"], None, tuple(r["bar"] for r in found["off"]))
