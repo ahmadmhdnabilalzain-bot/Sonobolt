@@ -330,3 +330,44 @@ def test_no_drop_is_left_without_a_lead_of_the_song():
     assert track["part"] == "melody" and track["role"] == "lead" and "sound" not in track
     assert track["play"] == [{"take": [41, 45], "at": 17}, {"take": [41, 45], "at": 21}]
     assert "instruments alone" in said[0][1] and said[0][2] == [track["name"]]
+
+
+UNSURE = {**FIGURE, "state": "unsure", "agree": 0.4}
+
+
+def test_his_line_ends_where_he_stops_singing_not_where_its_take_does():
+    """Song 99: a line's take ran on after his last word, and the loop came in a bar late."""
+    line = take("voice", "voice", "voice", 5, 13, 17)                          # remix 17 to 25; he stops at song bar 10.9
+    made = score(line)
+    hook_part.write(song(figure=UNSURE, phrases=[(5.2, 8.0), (8.5, 10.9)]), plan(("drop", 17, 27, "none")), made)
+    looped = next(t for t in made["tracks"] if t["name"] == hook_part.SUNG)["play"]
+    assert looped[0] == {"take": [21, 23], "at": 23} and line["play"] == [{"take": [5, 13], "at": 17}]
+
+
+def test_a_piece_shorter_than_a_beat_is_not_written_after_the_loop():
+    made = score()
+    hook_part.write(song(figure=UNSURE), plan(("drop", 17, 19.2, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [21, 23], "at": 17}]
+
+
+def test_a_clean_passage_of_the_song_s_instruments_comes_before_a_pure_voice_loop_in_the_biggest_drop():
+    record = lambda use: [(41, 45, "melody")] if use == "record" else []
+    clean = lambda part, a, b: {"state": "ok"}
+    small = plan(("drop", 17, 21, "none"), ("break", 21, 33, "none"), ("drop", 33, 37, "none"))
+    small["sections"][2]["energy"] = 1.0
+    sung = tunes.Tune({"bars": 2, "from": 21, "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    made = score(take("voice", "voice", "voice", 53, 54, 33))                  # a bar of him looped by the form in the biggest
+    said = hook_part.write(song(figure=UNSURE, tunes={"sung": sung}, hook_places=record, take_drums=clean), small, made)
+    alone = next(t for t in made["tracks"] if t["name"] == hook_part.ALONE)
+    assert alone["play"] == [{"take": [41, 45], "at": 33}] and made["tracks"][0]["play"] == []
+    looped = next(t for t in made["tracks"] if t["name"] == hook_part.SUNG)
+    assert {q["at"] for q in looped["play"]} == {17, 19} and len(said) == 2         # the smaller drop keeps his loop
+    made = score()
+    said = hook_part.write(song(figure=UNSURE, tunes={"sung": sung}, hook_places=record,
+                                take_drums=lambda part, a, b: {"state": "unsure"}), plan(("drop", 17, 21, "none")), made)
+    assert made["tracks"][-1]["name"] == hook_part.SUNG and "no passage of the song's instruments reads clean" in said[0][1]
+
+
+def test_the_reason_the_notes_are_not_sure_is_the_test_that_failed():
+    figure = {**FIGURE, "state": "unsure", "agree": 0.71, "why": ["it comes back only 3 times"]}
+    assert "it comes back only 3 times" in hook_part.surely(song(figure=figure)) and "71%" not in hook_part.surely(song(figure=figure))
