@@ -90,10 +90,15 @@ def standard(name: str, style: str | None = None) -> dict:
     return row
 
 
-def third_range() -> tuple[list[float], list[float]]:
-    """Per third octave of ``passage.CENTRES``: the lowest and highest level the releases allow."""
-    slack = table()["tone"]["tolerance_db"]
-    return ([row[0] - slack for row in releases()["thirds_db"]], [row[2] + slack for row in releases()["thirds_db"]])
+def third_range(style: str | None = None) -> tuple[list[float], list[float]]:
+    """Per third octave of ``passage.CENTRES``: the lowest and highest level the releases allow. A dance ``style`` may hold
+    more at 50 and 63 Hz, as released remixes do (``standards.toml``, [tone])."""
+    tone = table()["tone"]
+    slack = tone["tolerance_db"]
+    low, high = [row[0] - slack for row in releases()["thirds_db"]], [row[2] + slack for row in releases()["thirds_db"]]
+    if style in tone["dance_styles"]:
+        high[:len(tone["dance_high_db"])] = tone["dance_high_db"]
+    return low, high
 
 
 # ------------------------------------------------------------------------------------------------ measuring a render
@@ -332,7 +337,7 @@ def measure(score: dict, rendered) -> dict:
         if drop["kind"] == "drop" and start >= n and drop.get("run", drop["name"]) == drop["name"]:
             drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
                                    - _low_db(rendered.mix[start - n:start], rendered.rate))
-    return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
+    return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks, "style": score.get("style"),
             "masked_bars": len(masked), "between_kicks_db": _between_drops(score, rendered, passages)}
 
 
@@ -378,8 +383,8 @@ def _fault(row: dict, where: str, value: float, **more) -> dict | None:
             "trouble": row.get("low_trouble" if off < 0 else "high_trouble"), "sure": row["sure"], **more}
 
 
-def _tone(p: dict) -> list[dict]:
-    low, high = third_range()
+def _tone(p: dict, style: str | None = None) -> list[dict]:
+    low, high = third_range(style)
     sure = table()["tone"]["sure"]
     out = []
     for region, (a, b) in REGIONS.items():
@@ -423,7 +428,7 @@ def judge(score: dict, got: dict) -> list[dict]:
     verses = [p for p in got["passages"] if p["kind"] == "verse" and any(roles[n] == "voice" for n in p["tracks"])]
     for p in drops:
         mix, where = p["mix"], p["name"]
-        out += _tone(p)
+        out += _tone(p, style)
         hold("slope", where, mix["slope_db_oct"])
         for name, key in (("low_mid", "low_mid_db"), ("sub", "sub_db"), ("peak_over_average", "peak_over_average_db"),
                           ("low_side", "low_side_db"), ("correlation", "correlation"), ("mono_loss", "mono_loss_db")):
@@ -468,7 +473,7 @@ def judge(score: dict, got: dict) -> list[dict]:
         hold("later_drop", p["name"], p.get("run_lufs", p["lufs"]) - whole[0].get("run_lufs", whole[0]["lufs"]))
     # loudness is an aim: under it with nothing else wrong is still worth another dB, as far as the floors let it
     aim = standard("loudness", style).get("aim")
-    if aim is not None and drops:
+    if aim is not None and drops and style not in standard("loudness").get("no_aim_remark", ()):
         top = max(drops, key=lambda p: p["lufs"])
         if standard("loudness", style)["low"] <= top["lufs"] < aim - REMARK_SLACK:
             off = top["lufs"] - aim

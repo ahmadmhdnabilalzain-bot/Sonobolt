@@ -537,6 +537,18 @@ def test_the_singer_s_own_hook_alone_is_delivered_and_said_so(tmp_path, song):
     assert seconds(got["folder"] / "3_melody_after.mp3") > 6
 
 
+def test_one_bar_out_of_key_is_refused_by_its_bars_though_most_of_the_remix_is_in(tmp_path, song, monkeypatch):
+    reader_says(monkeypatch, "E minor", "A minor")
+    wrong = score()
+    held = lambda *pitches: [[1, 1, 15, p, 0.7] for p in pitches]        # noqa: E731
+    wrong["tracks"][3]["play"] = [{"notes": held("A3", "C4", "E4"), "bars": 1, "from": 1, "to": 7},
+                                  {"notes": held("Eb4", "F#4", "Bb4"), "bars": 1, "from": 7, "to": 8},
+                                  {"notes": held("A3", "C4", "E4"), "bars": 1, "from": 8, "to": 17}]
+    got = delivery.make(a_run(tmp_path, song, wrong), studio=Stood())
+    why = next((w for w in got["why"] if w.startswith("notes in key")), "")
+    assert not got["ok"] and "bars 7-7 (pad" in why, got["why"]
+
+
 def test_new_notes_tuned_away_from_the_singer_are_refused(tmp_path, song):
     got = delivery.make(a_run(tmp_path, song, score(cents=45)), studio=Stood())
     assert not got["ok"] and any(w.startswith("tuning") and "cents from where the song is" in w for w in got["why"]), got["why"]

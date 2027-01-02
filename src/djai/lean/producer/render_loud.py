@@ -12,7 +12,7 @@ judgement, started from measures of one human remix; the figures of many release
 
 The gain into the limiter stops, and the mix stays under the asked loudness, before the limiter takes more than
 ``MOST_LIMITING_DB``, before a drop falls under ``DROP_PEAK_OVER_AVERAGE_DB`` (or 1 dB under what it had) or under
-``LEAST_ATTACK_DB`` of attack (or 0.5 dB under what it had), and before a quiet section loses more than
+``LEAST_ATTACK_DB`` of attack (or under what it had, where that is less), and before a quiet section loses more than
 ``MOST_FLATTENED_DB`` of peak over average. What a drop's attack loses is reported, and warned of over
 ``MOST_ATTACK_LOST_DB``. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
 said, not made up for.
@@ -105,7 +105,7 @@ def _attack(x: np.ndarray, clock: Clock, section: dict) -> float | None:
 
 def _least_attack(had: float) -> float:
     """The floor for a drop that went into the master with ``had`` dB of attack."""
-    return LEAST_ATTACK_DB if had >= LEAST_ATTACK_DB else had - 0.5
+    return min(LEAST_ATTACK_DB, had)            # what came in under the floor loses nothing more
 
 
 class _Before:

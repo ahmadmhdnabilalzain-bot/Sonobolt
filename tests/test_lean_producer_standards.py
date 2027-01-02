@@ -142,7 +142,7 @@ def test_a_round_that_is_no_better_is_taken_back():
         return _desk(copy.deepcopy(SCORE), m)
 
     got = engineer.improve(score, material, render_it=deaf)
-    assert got["notes"] == [] and got["score"] == SCORE and len(calls) <= 3
+    assert got["notes"] == [] and got["score"] == SCORE and len(calls) <= 4      # the floor's own step, then the round
 
 
 def test_the_master_is_not_asked_louder_when_the_limiter_is_already_at_work():
@@ -1275,7 +1275,7 @@ def test_kick_and_bass_give_way_to_each_other_in_time_then_one_of_them_by_3_db_a
 def test_a_refused_duck_leaves_the_one_cut():
     got, faults = _low_end(-10.0, -10.5)
     moves = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": {("tone", "low room")}})
-    assert [m[0] for m in moves] == [("tone", "50 to 100 Hz")]
+    assert [m[0][:2] for m in moves] == [("tone", "50 to 100 Hz")]
 
 
 @pytest.mark.parametrize("clear, kept", [(0.5, True), (0.4, False)])
@@ -1437,16 +1437,21 @@ def test_a_track_that_did_not_change_is_not_read_again(monkeypatch):
     assert 0 < len(read) <= len(first["passages"]), "the changed track, once for each passage it sounds in"
 
 
-def test_under_the_floor_of_peak_over_average_the_master_comes_down_first_and_alone():
-    got = _got([_drop("drop 1", -9.0, peaks=8.4), _drop("drop 2", -9.0, peaks=8.8)])
-    score = SECTIONED | {"master": {"lufs": -9.0}}
+def test_a_broken_floor_is_cured_first_by_clipping_the_drum_bus_less_and_only_then_by_the_master():
+    got = _got([_drop("drop 1", -9.0, peaks=8.4), _drop("drop 2", -9.0, peaks=9.5)])
+    score = SECTIONED | {"master": {"lufs": -9.0}, "buses": {"drums": {"tracks": ["kick"], "strip": [{"kind": "clip", "ceiling_db": -8.0}]},
+                                                             "music": {"tracks": ["pad"], "strip": [{"kind": "clip", "ceiling_db": -7.0}]}}}
     faults = standards.judge(score, got)
-    moves = engineer.floor_first(score, faults)
-    assert [m[0] for m in moves] == ["master"]
-    assert engineer.apply(score, moves)["master"]["lufs"] == -9.8, "by what is missing and a little"
-    assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)]))) == []
-    deep = standards.judge(score, _got([_drop("drop 1", -9.0, peaks=5.0)]))
-    assert engineer.apply(score, engineer.floor_first(score, deep))["master"]["lufs"] == -11.0, "2 dB a step at most"
+    moves = engineer.floor_first(score, faults, got["roles"])
+    changed = engineer.apply(score, moves)
+    assert changed["buses"]["drums"]["strip"][0]["ceiling_db"] == -5.0 and changed["buses"]["music"] == score["buses"]["music"]
+    assert changed["master"] == score["master"], "the gain is not where the peaks are lost"
+    bare = {k: v for k, v in score.items() if k != "buses"}
+    assert engineer.apply(bare, engineer.floor_first(bare, faults, got["roles"]))["master"]["lufs"] == -9.8, "no clip to ease"
+    assert engineer.floor_first(score, standards.judge(score, _got([_drop("drop 1", -9.0, peaks=9.2)])), got["roles"]) == []
+    weak = _got([_drop("drop 1", -9.0, hits=4.5)])
+    assert engineer.floor_first(score, standards.judge(score, weak), weak["roles"]), "the hits' floor too"
+
 
 
 def test_a_round_with_one_move_that_breaks_a_floor_keeps_the_other_three(monkeypatch):
@@ -1486,7 +1491,7 @@ def test_the_level_between_the_kicks_against_on_them_over_the_loudest_8_bars():
     assert any("between the kicks" in n for n in standards.notes(got))
 
 
-@pytest.mark.parametrize("style, value, said", [("house", -5.2, True), ("house", -3.0, False), ("afro_house", -1.8, True),
+@pytest.mark.parametrize("style, value, said", [("house", -5.2, True), ("house", -3.0, False), ("afro_house", -1.8, False),
                                                 ("future_rave", -3.5, True), ("reggaeton", -9.0, False)])
 def test_too_little_between_the_kicks_is_a_remark_by_the_style_s_own_figure(style, value, said):
     got = _got([_drop("drop 1", -9.0, between_kicks_db=value)])
@@ -1505,3 +1510,49 @@ def test_what_sustains_comes_up_ducked_under_the_kick_before_anything_else_is_ra
     tracks = {t["name"]: t for t in changed["tracks"]}
     assert tracks["pad"]["duck"] == {"by": "kick", "depth_db": 5.0, "beats": 0.5} and tracks["pad"]["moves"]["level"][1][1] == 1.5
     assert "moves" not in tracks["bass"] and "moves" not in tracks["voice"] and "master" not in changed or changed["master"] == SECTIONED["master"]
+
+
+@pytest.mark.parametrize("style, lufs, said", [("afro_house", -11.1, []), ("afro_house", -9.9, []), ("afro_house", -11.8, ["remark"]),
+                                               ("house", -11.1, ["remark"]), ("house", -9.9, ["remark"])])
+def test_afro_house_is_accepted_quieter_without_a_remark(style, lufs, said):
+    found = [f for f in standards.judge({"style": style}, _got([_drop("drop 1", lufs)])) if f["id"] == "loudness"]
+    assert ["remark" if f.get("remark") else "fault" for f in found] == said
+
+
+@pytest.mark.parametrize("clear, kept", [(0.62, True), (0.45, False)])
+def test_a_singer_far_over_the_drums_is_brought_down_while_his_words_stay_clear(monkeypatch, clear, kept):
+    monkeypatch.setattr(engineer, "cap_the_lead", lambda score, got: ({**score, "capped": True}, ["drop 1: voice -3 dB"]) if not score.get("capped") else (score, []))
+    monkeypatch.setattr(engineer, "figures", lambda score, got, rendered: {"singer clarity": clear if score.get("capped") else 0.8})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=_desk)
+    assert got["score"].get("capped", False) is kept, got["notes"]
+
+
+def test_a_mend_that_was_killed_goes_on_from_what_it_had_read(tmp_path):
+    material, seen = _material(harsh_db=12.0), []
+
+    def counted(s, m):
+        seen.append(1)
+        return _desk(s, m)
+
+    first = engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)
+    renders = len(seen)
+    assert renders > 1 and len(list(tmp_path.glob("*.json"))) >= 1
+    seen.clear()
+    again = engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)
+    assert again["score"] == first["score"] and again["notes"] == first["notes"] and again["table"] == first["table"]
+    assert len(seen) <= 1, "only what has to hear the audio"
+    for file in sorted(tmp_path.glob("*.json"))[1:]:                   # killed half way: the rest is rendered as before
+        file.unlink()
+    seen.clear()
+    assert engineer.mend(copy.deepcopy(SCORE), material, render_it=counted, kept=tmp_path)["score"] == first["score"]
+    assert 0 < len(seen) <= renders
+
+
+def test_where_the_cut_on_one_low_part_is_refused_the_other_low_part_is_offered():
+    got, faults = _low_end(-10.0, -10.5)
+    duck = {("tone", "low room")}
+    first = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": duck})
+    assert "kick" in first[0][2]
+    second = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": duck | {first[0][0]}})
+    assert second and second[0][0] != first[0][0]
+    assert engineer.apply(SECTIONED, second)["tracks"][1]["level"] < 0, "the bass, once the kick was refused"

@@ -15,8 +15,12 @@ tolerance_db = 3.0      # outside the releases' 10th to 90th percentile by more 
 sure = "medium"
 recordings = 243
 how = "producer/passage.py on each drop of the mix: third octaves against the passage's power"
-ours = "the 3 dB of room; one range for all styles"
+ours = "the 3 dB of room; one range for all styles but the top at 50 and 63 Hz of the dance styles"
 source = "releases-measured.json, p10 to p90 of 243 recordings, plus 3 dB"
+# the 243 are mostly pop: seven released club remixes, 68 loud 8 bar blocks (within 2 dB of each file's loudest), hold up to -4.1 dB
+# at 50 Hz and -2.8 dB at 63 Hz (producer/passage.py, read by the lead, 2 January 2027). Seven files: thin evidence.
+dance_styles = ["club", "house", "afro_house", "future_rave", "amapiano"]
+dance_high_db = [-4.1, -2.8]      # at passage.CENTRES[0] and [1], 50 and 63 Hz: the edge itself, no room added
 
 [[standard]]
 id = "slope"
@@ -73,6 +77,8 @@ scope = "drop"
 low = -11.0
 high = -5.9
 aim = -9.0
+by_style = {afro_house = [-11.5, -5.9]}
+no_aim_remark = ["afro_house"]               # the one Afro release read -11.1 in its loudest 8 bars: -9 to -11.5 passes
 low_remark = true
 sure = "medium"
 scale = 1.0
@@ -352,15 +358,15 @@ what = "the level between the kicks against on them"
 unit = "dB"
 scope = "drop"
 low = -99.0
-by_style = {house = [-4.0, 99.0], club = [-4.0, 99.0], afro_house = [-0.5, 99.0], future_rave = [-2.0, 99.0]}
-aim_by_style = {house = -2.5, club = -2.5, afro_house = 0.5, future_rave = -0.5}
+by_style = {house = [-4.0, 99.0], club = [-4.0, 99.0], future_rave = [-2.0, 99.0]}
+aim_by_style = {house = -2.5, club = -2.5, future_rave = -0.5}
 sure = "medium"
 scale = 1.0
 low_remark = true
 low_trouble = "small"
 recordings = 7
 how = "standards.between_kicks per 8-bar block of a drop (0.25 to 0.9 of a beat after each kick against its first 0.25), the middle block"
-ours = "the remark's edge under each style's aim; styles not named are only printed"
+ours = "the remark's edge under each style's aim; styles not named (Afro house among them) are only printed"
 source = "the lead's reading of seven releases on 2 January 2027 (one Afro house and one future rave among them, MP3)"
 
 # ------------------------------------------------------------------------------------------------ not known yet
