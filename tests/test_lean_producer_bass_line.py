@@ -630,3 +630,12 @@ def test_a_small_move_takes_one_render():
     flat = bass_line.written_out({**score, "bass_line": {"level": False}}, song)
     bass_line.levelled(flat, song, lambda s, m: calls.append(1) or made(bass_amp=0.1, mids=0.05))
     assert len(calls) == 1
+
+
+def test_the_second_render_holds_the_floors_too(monkeypatch):
+    read = {0.0: (-6.0, -8.0, 12.0, 9.4), 8.0: (-2.5, -6.0, 11.0, 8.6)}   # room, gaps, attack, peaks: at 0 and at +8 dB
+    monkeypatch.setattr(bass_line, "_readings", lambda score, rendered, section, kicks: read[rendered])
+    got = bass_line._corrected({}, 0.0, 8.0, {}, [], -3.0, 8.0)
+    assert got == pytest.approx(4.0, abs=0.01)          # the room asks 6.9; the peaks reach their floor of 9 at 4
+    read[8.0] = (-2.5, -6.0, 11.0, 9.2)
+    assert bass_line._corrected({}, 0.0, 8.0, {}, [], -3.0, 8.0) == pytest.approx(8 - 0.5 / (3.5 / 8), abs=0.01)

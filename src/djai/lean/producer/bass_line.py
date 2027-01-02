@@ -563,23 +563,30 @@ def _found(score: dict, rendered, section: dict, kicks: list[float], aim: float)
                 f"{got['attack_db']:g} dB, peaks {got['peak_over_average_db']:g} dB over average{held}")
 
 
-def _readings(score: dict, rendered, section: dict, kicks: list[float]) -> tuple[float, float]:
-    """``(room before the kicks, 35 to 62 Hz between them)`` of a section as it was rendered."""
+def _readings(score: dict, rendered, section: dict, kicks: list[float]) -> tuple[float, float, float, float]:
+    """``(room before the kicks, 35 to 62 Hz between them, kick attack, peaks over average)`` of a section as rendered."""
     a, b = rendered.at(section["from"]), min(rendered.at(section["to"]), len(rendered.mix))
     at = np.array([rendered.at(x) - a for x in kicks if section["from"] - 1e-6 <= x < section["to"]], int)
-    room = devices_room.before_kicks(np.asarray(rendered.mix, np.float64)[a:b], [(0, b - a)], at, rendered.rate)["under_120"]
-    return room, between_kicks({**score, "sections": [section]}, rendered).get(section["name"], TARGET_DB)
+    got = devices_room.before_kicks(np.asarray(rendered.mix, np.float64)[a:b], [(0, b - a)], at, rendered.rate)
+    gaps = between_kicks({**score, "sections": [section]}, rendered).get(section["name"], TARGET_DB)
+    return got["under_120"], gaps, got["attack_db"], got["peak_over_average_db"]
 
 
 def _corrected(score: dict, first, again, section: dict, kicks: list[float], aim: float, db: float) -> float:
     """The level a section needs, by what the two renders read (0 dB and ``db``): the straight line through them, followed to
-    the reading that needs more bass."""
+    the reading that needs more bass, and no higher than where the line takes the attack or the peaks under their floor."""
+    before, after = (_readings(score, x, section, kicks) for x in (first, again))
     needs = []
-    for before, after, wanted in zip(_readings(score, first, section, kicks), _readings(score, again, section, kicks), (aim, TARGET_DB)):
-        slope = (after - before) / db
+    for was, now, wanted in zip(before[:2], after[:2], (aim, TARGET_DB)):
+        slope = (now - was) / db
         slope = min(slope, 2.0) if slope >= 0.2 else FOLLOWS           # a reading that barely moved says nothing of its slope
-        needs.append(db + (wanted - after) / slope)
-    return float(np.clip(max(needs), -MOST_DOWN_DB, MOST_UP_DB))
+        needs.append(db + (wanted - now) / slope)
+    level = float(np.clip(max(needs), -MOST_DOWN_DB, MOST_UP_DB))
+    for was, now, floor in zip(before[2:], after[2:], (ATTACK_FLOOR_DB, CREST_FLOOR_DB)):
+        floor = min(floor, was)
+        if db > 0 and now < floor:
+            level = min(level, db * (was - floor) / (was - now))
+    return level
 
 
 def _moved(score: dict, points: list) -> dict:
