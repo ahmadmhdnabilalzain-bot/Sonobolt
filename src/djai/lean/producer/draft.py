@@ -277,12 +277,23 @@ def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -
                                  ("style", f"{sound}: the first the style lists")), [name])
 
 
-def _chords_alone(score: dict, plan: dict, up_db: float) -> None:
-    """In a drop with no take of the recording the chords carry the middle alone: they stand ``up_db`` higher there."""
+def _chords_alone(score: dict, plan: dict, up_db: float, pad: str | None = None, said: _Said | None = None) -> None:
+    """In a drop with no take of the recording the middle is ours: the chords stand ``up_db`` higher there, and ``pad``
+    holds the score's chords under them."""
     alone = [(s["from"], s["to"]) for s in plan["sections"] if s["kind"] == "drop" and not s.get("takes") and "chords" in s["plays"]]
     if alone and any(t["name"] == "chords" for t in score["tracks"]):
         if not engineer._section_level(score, "chords", alone, up_db):
             engineer._level(score, "chords", up_db)
+        plays = []
+        for a, b in alone if pad and said is not None and sound_registry.sounds()[pad].ready() else []:
+            for bar in range(int(a), int(b)):
+                here = [name for where, name in score.get("chords") or [] if where <= bar]
+                if here:
+                    notes = [[1, 1, 16, pitch, 0.7] for pitch in pattern_tools.voice_chord(here[-1], "spread")]
+                    plays.append({"notes": notes, "bars": 1, "from": bar, "to": bar + 1})
+        if plays:
+            name = said.add({"name": "pad under the chords", "sound": pad, "role": "chords", "play": plays})
+            said.chose("pad where nothing of the song plays", "tone_sets", f"{pad}: holds the chords", [name])
 
 
 def _wanted(material, table) -> dict:
@@ -540,7 +551,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes, tones["lead"])
     _something_leads(said, material, table, plan, score)
-    _chords_alone(score, plan, tones["chords_db_alone"])
+    _chords_alone(score, plan, tones["chords_db_alone"], tones["pad_alone"], said)
     _voice_sends(said, table)
     _playable(said)
     for name in ("hook doubling", "pad under him", "hook on an instrument", "sung hook again"):

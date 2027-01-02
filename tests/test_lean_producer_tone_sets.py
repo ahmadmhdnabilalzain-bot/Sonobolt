@@ -82,3 +82,19 @@ def test_chords_come_up_in_a_drop_where_nothing_of_the_recording_plays():
     draft._chords_alone(score, plan, 4.0)
     held = score["tracks"][0]["moves"]["level"]
     assert [p[1] for p in held if p[0] == 9] == [4.0] and all(p[1] == 0 for p in held if p[0] in (17, 25))
+
+
+def test_a_drop_with_nothing_of_the_recording_gets_a_filling_pad_and_a_narrower_lead():
+    from djai.lean.producer import draft
+
+    for style in styles.names():
+        got = tone_sets.choose(style, card(3))
+        assert got["pad_alone"] in tone_sets.FILLING_PADS and 0 < got["lead_width"] <= tone_sets.LEAD_WIDTH
+    assert tone_sets.choose("house", card(3))["chords_db_alone"] > tone_sets.choose("club", card(3))["chords_db_alone"]
+    said = draft._Said()
+    said.add({"name": "chords", "sound": "keys.organ", "role": "chords", "play": []})
+    score = {"tracks": said.tracks, "chords": [[1, "Am"], [11, "F"]]}
+    plan = {"sections": [{"name": "a", "kind": "drop", "from": 9, "to": 13, "takes": [], "plays": ["chords"]}]}
+    draft._chords_alone(score, plan, 4.0, "pad.atmos", said)
+    pad = next(t for t in score["tracks"] if t["sound"] == "pad.atmos")
+    assert [p["from"] for p in pad["play"]] == [9, 10, 11, 12] and pad["play"][0]["notes"] != pad["play"][2]["notes"]
