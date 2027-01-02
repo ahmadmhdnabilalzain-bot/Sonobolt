@@ -687,7 +687,7 @@ def test_the_amapiano_draft_has_the_styles_shaker_on_the_sets_sound(recorded):  
     chosen = drum_sets.choose("amapiano", drum_sets.card(song()))
     got = drafted("amapiano")
     shaker = track(got["score"], "shaker")
-    rows = {p.pattern for p in styles.style("amapiano").drums if p.sound.endswith("shaker") and not p.fill}
+    rows = {p.pattern for p in styles.style("amapiano").drums if "shaker" in p.sound and not p.fill}
     assert shaker["sound"] == chosen["sounds"]["shaker"] and {c["pattern"] for c in shaker["play"]} <= rows
     assert playable(got["score"], song()) == []
     assert track(drafted("house")["score"], "shaker") is None

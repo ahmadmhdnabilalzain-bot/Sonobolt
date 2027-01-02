@@ -303,7 +303,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
     shake = _ready(drums["sounds"]["shaker"]) if "shaker" in drums["sounds"] else None
     rows = []
     for s in beat if shake else []:         # a style whose shaker is its signature: its own row, on the set's shaker
-        found = [p for p in table.patterns("hats", s["energy"]) if p.sound.endswith("shaker")]
+        found = [p for p in table.patterns("hats", s["energy"]) if "shaker" in p.sound]
         if found and {"hats", "percussion"} & set(s["plays"]):
             rows.append({"pattern": found[drums["groove_seed"] % len(found)].pattern, "from": s["from"], "to": s["to"]})
     if rows:
@@ -697,8 +697,8 @@ def _playable(said: _Said) -> None:
 def draft(material, style: str, form: str | None = None, variant: str | None = None, bpm: float | None = None, seed: int = 0,
           kick=None, offers=None, groove=None, mix=None, without=()) -> dict:
     """``{"score", "choices", "not_known"}``; ``kick``, ``offers``, ``groove`` and ``mix`` stand for those tools (the
-    defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError``
-    when there is no such style or form."""
+    defaults: the studio's own); ``without``: claps not to take (the engineer names one it cannot hold). ``ValueError`` when
+    there is no such style or form."""
     said = _Said()
     if variant is None:                                 # the style tool's pick of its own kinds, where it has any
         try:
