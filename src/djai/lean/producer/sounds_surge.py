@@ -14,7 +14,6 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from . import surge_door as door
-from . import synth_dsp
 from . import surge_fx as fx
 from .sound_registry import Event, Param, Sound, register
 
@@ -148,7 +147,6 @@ def _params(glide: bool = False, **more) -> dict:
 # ---- the sounds -------------------------------------------------------------------------------------------------------
 
 def _club_lead(events, rate, v):
-    events = synth_dsp.played(events)
     move = _touch(0.12)
     y = _play([
         _layer(_saw(1, 7, 0.2), _saw(2, 5, 0.14, 0.7, octave=1), _filter(46, 16), _envelope("Amp", QUICK, -1, 0.85, -3.2),
@@ -167,7 +165,6 @@ def _club_lead(events, rate, v):
 
 
 def _pop_pluck(events, rate, v):
-    events = synth_dsp.played(events)
     move = _touch(0.3)
     y = _play([
         _layer(_saw(1, 3, 0.09), _saw(2, 2, 0.06, 0.45, octave=1), _filter(-21, 58, 0.15), _envelope("Amp", QUICK, -0.9, 0.0, -2.6),
