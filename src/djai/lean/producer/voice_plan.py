@@ -2,6 +2,7 @@
 
 ``share``       THE way the kept share is counted, for the planner and for the checks alike
 ``song_lines``  every line of the song between two pauses, with what speaks for and against it
+``choose``      for a form that asks a length: which lines go so that the singing fits the bars it has
 ``plans``       two or three vocal plans: lines by section, lines left out and why, the loops of the builds and drops
 ``check``       what is wrong with a plan; under ``KEEP`` of the singing it is refused
 ``tool``        the agent's one tool: the reading and the plans, or one plan as score fragments
@@ -9,6 +10,15 @@
 **The share** is sung time heard in the remix against sung time of the song, a line that comes back counted once: the
 lines that sound alike are one group, a group weighs as long as it is first sung, and it counts as heard as far as the
 most-heard of its places is. Lines keep their own order within a section; only loops repeat.
+
+**Where it goes.** The lines keep the song's order through the whole remix. A line of the song's chorus is sung on the
+first drop (or later in a section of its own kind "chorus"); the others make the verses. The later drops are another
+thing than the first: one sung bar, one free (``call and answer``), as released remixes do, over 8 bars where a radio cut
+needs the room. Lines that follow each other
+in the song are one take, so no bars are lost to rounding. Where a radio cut cannot fit so, every drop sings.
+
+**Length.** Plan A has every line and is as long as the song asks. B and C are radio cuts: at most ``RADIO_S`` seconds;
+where ``KEEP`` of the singing cannot fit that, the plan says how many bars it needs.
 
 **Tempo.** ``speed`` = (remix bpm / song bpm) / stretch. The reading (half, own or double) is the one nearest the singer's
 own speed, faster counting double: words cannot be spread when a song is made faster (every phrase must end before the
@@ -19,6 +29,7 @@ alike, which a spoken or rapped line gives little to judge by. Nothing here has 
 """
 from __future__ import annotations
 
+import functools
 import json
 import math
 
@@ -30,9 +41,11 @@ KEEP = 0.7                       # of the sung time, at the least (the owner: 70
 LINE_BARS = (1.0, 4.0)           # a line is put together of pauses' pieces until it is this long
 REST_BARS = 1.0                  # a silence this long ends a line whatever its length
 EDGE_BARS = 0.5                  # of the pause on either side that goes with a line
+RADIO_S = 240                    # the longest a radio cut may last
 ALIKE = 0.55                     # of the moments either sings, both on the same pitch
 FAST, SLOW = 0.15, 0.15          # a voice this much off its own speed is still sung whole
 DEFAULT_FORM = (("intro", 8), ("verse", 0), ("build", 8), ("drop", 16), ("verse", 0), ("build", 8), ("drop", 16), ("outro", 8))
+RADIO_FORM = (("intro", 4), ("verse", 0), ("build", 8), ("drop", 16), ("verse", 0), ("build", 8), ("drop", 16), ("outro", 4))
 
 
 def _bar(song, frame: float) -> float:
@@ -72,7 +85,7 @@ def song_lines(song) -> list[dict]:
         return cache["_producer_plan_lines"]
     x = voice._kept(song, "voice")[0]
     sung = _sung(song)
-    cuts = voice.cut_points(song)
+    cuts = voice.breaks(song, LINE_BARS[1])
     ends = [1 + (len(x) - song.beat0) / (4 * 60.0 * voice.RATE / song.bpm)]
     marks = [min(1.0, sung[0][0] if sung else 1.0), *cuts, *ends]
     pieces = [(a, b, _inside(sung, a, b)) for a, b in zip(marks, marks[1:]) if _inside(sung, a, b)]
@@ -167,36 +180,180 @@ def _slot(line: dict, stretch: float) -> tuple[float, int]:
     return (line["from"] - down) * stretch, max(math.ceil((line["sung"][-1][1] - down) * stretch - 0.1), 1)
 
 
-def _verses(kept: list[dict], stretch: float, count: int) -> list[list[dict]]:
-    """``kept`` in its order in ``count`` runs of about the same length."""
-    need = [_slot(line, stretch)[1] for line in kept]
-    total, out, at = sum(need), [[] for _ in range(count)], 0
-    for line, bars in zip(kept, need):
-        out[min(int((at + bars / 2) * count / max(total, 1)), count - 1)].append(line)
-        at += bars
+def _chorus_of(material) -> list[tuple[float, float]]:
+    return [(s["from"], s["to"]) for s in getattr(material, "sections", None) or [] if s.get("kind") == "chorus"]
+
+
+def _in_chorus(line: dict, chorus: list) -> bool:
+    middle = (line["start"] + line["sung"][-1][1]) / 2
+    return any(a <= middle < b for a, b in chorus)
+
+
+def _takes(kept: list[dict], chorus: list) -> list[dict]:
+    """``kept`` as takes: lines that meet in the song, both in its chorus or both not, are one, of 8 bars at the most."""
+    out: list[dict] = []
+    for line in kept:
+        hook = _in_chorus(line, chorus)
+        last = out[-1] if out else None
+        if last and last["hook"] == hook and line["no"] == last["lines"][-1] + 1 and line["from"] - last["to"] < 0.25 \
+                and line["to"] - last["from"] <= 8.5:
+            last.update(to=line["to"], sung=last["sung"] + line["sung"], lines=[*last["lines"], line["no"]])
+        else:
+            out.append({"from": line["from"], "to": line["to"], "start": line["start"], "sung": list(line["sung"]),
+                        "lines": [line["no"]], "hook": hook})
     return out
 
 
-def _plan(name: str, idea: str, song, reading: dict, kept: list[dict], left: list[tuple[dict, str]], loops: list[dict], form) -> dict:
-    stretch = reading["stretch"]
-    runs = _verses(kept, stretch, max(sum(kind == "verse" for kind, _ in form), 1))
-    sections, at, verse, drop, build = [], 1, 0, 0, 0
-    for kind, bars in form:
+def _lay(takes: list[dict], stretch: float, form) -> list[tuple[str, int, list[dict]]]:
+    """``(kind, bars, takes)`` of every section: the form's, with the takes laid in the song's order; sections that no
+    take and no loop needs stay as the form has them."""
+    rows = [[kind, bars, []] for kind, bars in form]
+    at = 0                                                              # the section the singing has reached
+    room = {"verse": 24, "drop": 16, "chorus": 16}
+    need = [_slot(t, stretch)[1] for t in takes]
+    whole = sum(n for t, n in zip(takes, need) if not t["hook"])
+    verses = max(sum(kind == "verse" for kind, _ in form), 1)
+    share_out = min(room["verse"], 8 * math.ceil(whole / verses / 8)) if whole else 8
+
+    def used(row) -> int:
+        return sum(_slot(t, stretch)[1] for t in row[2])
+
+    for take, bars in zip(takes, need):
+        want = "drop" if take["hook"] else "verse"
+        limit = room["drop"] if take["hook"] else share_out
+        j = at
+        open_ = set(_singing_drops(rows, False))
+        while j < len(rows) and not (j in open_ and rows[j][0] in ((want, "chorus") if take["hook"] else (want,))
+                                     and (not rows[j][2] or used(rows[j]) + bars <= limit)):
+            j += 1
+        if j == len(rows):                                              # the form has no place left: one more before the outro
+            j = next((k for k in range(len(rows) - 1, -1, -1) if rows[k][0] != "outro"), len(rows) - 1) + 1
+            rows.insert(j, ["chorus" if take["hook"] else "verse", 0, []])
+        rows[j][2].append(take)
+        at = j
+    out = []
+    for kind, bars, mine in rows:
+        if mine:
+            bars = max(bars, 8 * math.ceil(sum(_slot(t, stretch)[1] for t in mine) / 8), 8)
+        elif kind in ("verse", "chorus"):
+            continue                                                     # nothing to sing: the section is not there
+        out.append((kind, bars, mine))
+    return out
+
+
+def _singing_drops(rows: list, every: bool) -> list[int]:
+    """The sections of the form that takes may go into: a drop after the first, and the build into it, only when
+    ``every`` (so that nothing comes between a build and its drop)."""
+    later = [k for k, row in enumerate(rows) if row[0] == "drop"][1:]
+    shut = [] if every else [*later, *(k - 1 for k in later if k and rows[k - 1][0] == "build")]
+    return [k for k, row in enumerate(rows) if row[0] not in ("intro", "outro") and k not in shut]
+
+
+def _pour(takes: list[dict], stretch: float, form, step: int = 4, every: bool = False) -> list[tuple[str, int, list[dict]]]:
+    """A radio cut's layout: the takes poured in the song's order through verse, build and drop alike, a chorus line
+    starting the next drop. No bar of a verse, build or drop is spent twice: a build or drop that sings loops nothing."""
+    rows = [[kind, bars, []] for kind, bars in form]
+    places = _singing_drops(rows, every)
+    need = [_slot(t, stretch)[1] for t in takes]
+    verse = min(24, max(8, step * math.ceil((sum(need) - 48) / 2 / step)))                  # what builds and drops do not hold
+
+    def room(row) -> int:
+        return {"verse": verse, "chorus": 16}.get(row[0], row[1])
+
+    at = 0
+    for take, bars in zip(takes, need):
+        row = rows[places[at]]
+        if take["hook"] and row[0] != "drop" and (row[2] or row[0] == "build"):
+            at = next((k for k in range(at, len(places)) if rows[places[k]][0] == "drop"), at)
+        while True:
+            row = rows[places[at]]
+            used = sum(_slot(t, stretch)[1] for t in row[2])
+            if used + bars <= room(row) or (not row[2] and row[0] != "build"):
+                break
+            if at + 1 == len(places):                                                       # one more before the outro
+                here = places[at] + 1
+                rows.insert(here, ["chorus" if take["hook"] else "verse", 0, []])
+                places = [k for k in places if k < here] + [here] + [k + 1 for k in places if k >= here]
+            at += 1
+        rows[places[at]][2].append(take)
+    out = []
+    for kind, bars, mine in rows:
+        if mine:
+            bars = max(bars if kind in ("build", "drop") else 0, step * math.ceil(sum(_slot(t, stretch)[1] for t in mine) / step), 8)
+        elif kind in ("verse", "chorus"):
+            continue
+        out.append((kind, bars, mine))
+    return out
+
+
+def _plan(name: str, idea: str, material, reading: dict, kept: list[dict], left: list[tuple[dict, str]], loops: list[dict], form,
+          lay=_lay) -> dict:
+    song, stretch = material.song, reading["stretch"]
+    sections, at, drop, build = [], 1, 0, 0
+    for kind, bars, takes in lay(_takes(kept, _chorus_of(material)), stretch, form):
         row = {"kind": kind, "from": at}
-        if kind == "verse":
-            row["lines"] = [line["no"] for line in runs[verse]]
-            bars = max(bars, 8 * math.ceil(sum(_slot(line, stretch)[1] for line in runs[verse]) / 8), 8)
-            verse += 1
-        elif kind in ("build", "drop") and loops:
-            # the drop sings the best line; the second build loops another one
-            row["loop"] = loops[(build if kind == "build" else 0) % len(loops)]
-            build, drop = build + (kind == "build"), drop + (kind == "drop")
+        if takes:
+            row["lines"] = [no for take in takes for no in take["lines"]]
+            row["takes"] = [[take["from"], take["to"]] for take in takes]
+        if kind == "drop":
+            if not takes and loops:
+                row["loop"] = loops[drop % len(loops)]                   # each drop has its own
+                row["shape"] = "call and answer" if drop else "whole then halved"
+                if drop:
+                    row["pieces"] = [[p["from"], p["to"]] for p in voice_loops.pieces(song, row["loop"], material=material)]
+            drop += 1
+        elif kind == "build" and not takes and loops:
+            row["loop"] = loops[(build + 1) % len(loops)]                # never the loop of the drop it leads to
+            build += 1
         row["to"] = at = at + bars
         sections.append(row)
     plan = {"name": name, "idea": idea, "stretch": stretch, "speed": reading["speed"], "words": reading["words"],
             "sections": sections, "left_out": [{"line": line["no"], "why": why} for line, why in left]}
     plan["share"] = round(share(song, [r for r, _ in ranges_of(song, plan)]), 2)
+    plan["bars"] = at - 1
     return plan
+
+
+def _seconds(plan: dict, bpm: float) -> float:
+    return plan["bars"] * 240 / bpm
+
+
+def choose(material, bars: float, bpm: float, stretch: float | None = None) -> dict:
+    """Which lines go so that the singing fits ``bars`` remix bars (a form asks the length, this says what is sung):
+    ``{"lines": [numbers, in order], "takes": [[from, to] song bars], "left_out": [numbers], "bars": what they need,
+    "share": ...}``. Never under ``KEEP``: then ``bars`` in the answer is over what was asked."""
+    song = material.song
+    lines = song_lines(song)
+    for line in lines:
+        line["again"] = sum(other["same_as"] == line["no"] for other in lines)
+    stretch = stretch or readings(song, bpm)[0]["stretch"]
+    chorus = _chorus_of(material)
+    kept = [line for line in lines if line["same_as"] is None]
+
+    def need(some: list[dict]) -> int:
+        return sum(_slot(t, stretch)[1] for t in _takes(some, chorus))
+
+    def kept_share(some: list[dict]) -> float:
+        return share(song, [(line["from"], line["to"]) for line in some])
+
+    while need(kept) > bars:
+        now, size = kept_share(kept), need(kept)
+        best = None
+        for line in kept:
+            fewer = [other for other in kept if other is not line]
+            left = kept_share(fewer)
+            if left < KEEP:
+                continue
+            saved = size - need(fewer)
+            price = (now - left) * (1 + 0.2 * max(_worth(line), -2)) / max(saved, 0.25)      # least lost per bar saved
+            if best is None or price < best[0]:
+                best = (price, fewer)
+        if best is None:
+            break
+        kept = best[1]
+    return {"lines": [line["no"] for line in kept], "takes": [[t["from"], t["to"]] for t in _takes(kept, chorus)],
+            "left_out": [line["no"] for line in lines if line["same_as"] is None and line not in kept], "bars": need(kept),
+            "share": round(kept_share(kept), 2)}
 
 
 def ranges_of(song, plan: dict) -> list[tuple[tuple[float, float], str]]:
@@ -206,7 +363,9 @@ def ranges_of(song, plan: dict) -> list[tuple[tuple[float, float], str]]:
     for section in plan["sections"]:
         out += [((lines[no]["from"], lines[no]["to"]), section["kind"]) for no in section.get("lines", [])]
         if loop := section.get("loop"):
-            if section["kind"] == "drop":
+            if section.get("pieces"):
+                out += [((a, b), "drop") for a, b in section["pieces"]]
+            elif section["kind"] == "drop":
                 out.append(((loop["from"], loop["to"]), "drop"))
             else:
                 out.append(((loop["start"], min(loop["start"] + 1, loop["to"])), "build"))
@@ -237,12 +396,12 @@ def _loops(material, n: int = 3) -> list[dict]:
             out.append((found, run))
         if len(out) == n:
             break
-    return [{k: found[k] for k in ("from", "to", "start", "why")} for found, _ in out]
+    return [{k: found.get(k, "") for k in ("from", "to", "start", "why", "words")} for found, _ in out]
 
 
-def plans(material, bpm: float, form=DEFAULT_FORM) -> list[dict]:
-    """Two or three vocal plans for a remix at ``bpm``, each holding; ``form``: ``[(kind, bars)]``, a verse's bars 0 to
-    let its lines say."""
+def plans(material, bpm: float, form=None) -> list[dict]:
+    """Two or three vocal plans for a remix at ``bpm``, each holding; ``form``: ``[(kind, bars)]`` instead of the usual
+    one, a verse's bars 0 to let its lines say."""
     song = material.song
     lines = song_lines(song)
     for line in lines:
@@ -252,33 +411,53 @@ def plans(material, bpm: float, form=DEFAULT_FORM) -> list[dict]:
     loops = _loops(material)
     ways = readings(song, bpm)
     best = ways[0]
-    out = []
+    radio, longest = form or RADIO_FORM, RADIO_S * bpm / 240
+    out = [_plan("A", "the whole song: every line once", material, best, first, repeats, loops, form or DEFAULT_FORM)]
 
-    def without(target: float, reading: dict) -> tuple[list[dict], list]:
-        """The first places of every line, the least worth left out while the share stays over ``target``."""
-        kept, left = list(first), []
-        looped = [(loop["from"], loop["to"]) for loop in loops[:1]]
-        for line in sorted(first, key=_worth):
-            fewer = [other for other in kept if other is not line]
-            if share(song, [(o["from"], o["to"]) for o in fewer] + looped) < target:
-                continue
-            kept = fewer
-            why = _weakness(line)
-            if reading["speed"] > 1 + FAST:
-                why.append(f"the words would run {reading['speed'] - 1:.0%} fast")
-            left.append((line, ", ".join(why) or "to make room: the least of what is left"))
-        return kept, sorted(left, key=lambda pair: pair[0]["no"])
+    def cut(name: str, idea: str, reading: dict, least: float, short: bool = False) -> dict:
+        """A radio cut: the most singing that fits ``RADIO_S``, down to ``least`` of it; ``short``: no more than ``least``."""
+        most = 0 if short else max(longest - sum(bars for kind, bars in radio if kind in ("intro", "outro")), 16)
+        drops = [k for k, (kind, _) in enumerate(radio) if kind == "drop"][1:]
+        halved = [(kind, 8 if k in drops else bars) for k, (kind, bars) in enumerate(radio)]
+        # a second drop without words; where that is too long, one of 8 bars; only then does every drop sing
+        for lay, shape in ((_pour, radio), (_pour, halved), (functools.partial(_pour, every=True), radio)):
+            room = most
+            while True:
+                chosen = choose(material, room, bpm, reading["stretch"])
+                kept = [line for line in first if line["no"] in chosen["lines"]]
+                left = []
+                for line in first:
+                    if line["no"] not in chosen["lines"]:
+                        why = _weakness(line)
+                        if reading["speed"] > 1 + FAST:
+                            why.append(f"the words would run {reading['speed'] - 1:.0%} fast")
+                        left.append((line, ", ".join(why) or "to make room: the least for the bars it takes"))
+                made = _plan(name, idea, material, reading, kept, left + repeats, loops, shape, lay=lay)
+                if made["bars"] <= longest and made["share"] >= least:
+                    return made
+                if chosen["bars"] > room or room <= 8:
+                    break
+                room -= 4
+        return made
 
-    out.append(_plan("A", "the whole story: every line once", song, best, first, repeats, loops, form))
-    kept, left = without(0.78, best)
-    out.append(_plan("B", "tighter: the weakest lines go", song, best, kept, left + repeats, loops, form))
+    out.append(cut("B", "radio, the usual choice: as much singing as fits", best, KEEP))
     other = next((w for w in ways[1:] if w["speed"] <= 1.3), None)
     reading = other if best["speed"] > 1 + FAST and other else best
-    kept, left = without(KEEP, reading)
-    idea = (f"{'half' if reading['stretch'] == 2 else 'double' if reading['stretch'] == 0.5 else 'own'} reading, as few lines as the owner allows"
-            if reading is not best else "the fewest lines allowed: most room for the new rhythm")
-    out.append(_plan("C", idea, song, reading, kept, left + repeats, loops, form))
+    idea = (f"short radio, {'half' if reading['stretch'] == 2 else 'double' if reading['stretch'] == 0.5 else 'own'} reading, as few lines as "
+            "the owner allows" if reading is not best else "short radio: the fewest lines allowed, most room for the new rhythm")
+    third = cut("C", idea, reading, KEEP, short=True)
+    if third["bars"] < out[1]["bars"] or third["stretch"] != out[1]["stretch"]:              # a third plan only if it is another
+        out.append(third)
+    for plan in out[1:]:
+        if plan["bars"] > longest:
+            sung = sum(s["to"] - s["from"] for s in plan["sections"] if s.get("lines"))
+            plan["too_long"] = (f"{_clock(_seconds(plan, bpm))}, not under {_clock(RADIO_S)}: keeping {plan['share']:.0%} of this song's "
+                                f"singing takes {sung} bars of sung sections beside {plan['bars'] - sung} without words")
     return [plan for plan in out if not check(plan, song)]
+
+
+def _clock(seconds: float) -> str:
+    return f"{int(seconds) // 60}:{int(seconds) % 60:02d}"
 
 
 def fragments(material, plan: dict) -> dict:
@@ -290,18 +469,20 @@ def fragments(material, plan: dict) -> dict:
     for row in plan["sections"]:
         count[row["kind"]] = count.get(row["kind"], 0) + 1
         sections.append({"name": f"{row['kind']} {count[row['kind']]}", "kind": row["kind"], "from": row["from"], "to": row["to"],
-                         "energy": {"intro": 0.4, "verse": 0.6, "build": 0.75, "drop": 0.95, "outro": 0.4}.get(row["kind"], 0.6)})
+                         "energy": {"intro": 0.4, "verse": 0.6, "chorus": 0.75, "build": 0.75, "drop": 0.95, "outro": 0.4}.get(row["kind"], 0.6)})
         at = row["from"]
-        for no in row.get("lines", []):
-            lead, bars = _slot(lines[no], stretch)
-            take = {"take": [lines[no]["from"], lines[no]["to"]], "at": round(max(at + lead, 1), 3), "fade": [0.05, 0.25]}
+        for a, b in row.get("takes", []):
+            mine = [lines[no] for no in row["lines"] if a - 1e-6 <= lines[no]["from"] < b]
+            lead, bars = _slot({"from": a, "start": mine[0]["start"], "sung": mine[-1]["sung"]}, stretch)
+            take = {"take": [a, b], "at": round(max(at + lead, 1), 3), "fade": [0.05, 0.25]}
             takes.append({**take, **({"stretch": stretch} if stretch != 1 else {})})
             at += bars
         if loop := row.get("loop"):
             made = voice_loops.shapes(song, loop, drop=row["to"] if row["kind"] == "build" else row["from"], material=material,
                                       bars=max((b for b in voice_loops.BUILDS if b <= row["to"] - row["from"]), default=4),
                                       variant=(count[row["kind"]] - 1) % 2)
-            part = made.get("build" if row["kind"] == "build" else "whole then halved")
+            shape = "build" if row["kind"] == "build" else row.get("shape", "whole then halved")
+            part = made.get(shape) or made.get("whole then halved")
             if not part:
                 continue
             tag = f"{row['kind'][0]}{count[row['kind']]}"
@@ -336,12 +517,16 @@ def tool(material, bpm: float = 0, plan: str = "") -> str:
     for p in made:
         where = " | ".join(f"{s['kind']} {s['from']}-{s['to']}"
                            + (f" lines {','.join(map(str, s['lines']))}" if s.get("lines") else "")
-                           + (f" loop of song bar {s['loop']['start']:g}" if s.get("loop") else "") for s in p["sections"])
+                           + (f" {s['shape']}" if s.get("shape") else "")
+                           + (f" loop of song bar {s['loop']['start']:g}" + (f" \"{s['loop']['words'][:30]}\"" if s['loop'].get('words') else "")
+                              if s.get("loop") else "") for s in p["sections"])
         gone: dict[str, list] = {}
         for row in p["left_out"]:
             if not row["why"].startswith("repeats"):
                 gone.setdefault(row["why"], []).append(row["line"])
-        out.append(f"PLAN {p['name']} ({p['idea']}), stretch {p['stretch']}, keeps {p['share']:.0%}: {where}. Left out besides repeats: "
-                   + ("; ".join(f"{','.join(map(str, no))} ({why})" for why, no in gone.items()) or "nothing"))
+        out.append(f"PLAN {p['name']} ({p['idea']}), stretch {p['stretch']}, keeps {p['share']:.0%}, {p['bars']} bars "
+                   f"({_clock(_seconds(p, bpm))}): {where}. Left out besides repeats: "
+                   + ("; ".join(f"{','.join(map(str, no))} ({why})" for why, no in gone.items()) or "nothing")
+                   + (f". TOO LONG for radio: {p['too_long']}" if p.get("too_long") else ""))
     out.append("Ask again with bpm and plan to get its score fragments.")
     return "\n".join(out)

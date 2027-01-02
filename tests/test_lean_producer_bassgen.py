@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from scipy.signal import butter, resample_poly, sosfiltfilt
 
-from djai.lean.producer import sound_registry
+from djai.lean.producer import bass_gen, sound_registry
 from djai.lean.producer.sound_registry import Event
 
 RATE = 44100
@@ -160,3 +160,24 @@ def test_a_slid_strike_steps_no_harder_than_the_first(name):
     window = slice(int(0.299 * RATE), int(0.36 * RATE))
     first, again = np.abs(np.diff(alone[window])).max(), np.abs(np.diff(slid[window])).max()
     assert again < 1.25 * first, (round(float(first), 3), round(float(again), 3))
+
+
+@pytest.mark.parametrize("family", [f.name for f in bass_gen.FAMILIES])
+def test_no_family_goes_far_over_full_scale(family):
+    from djai.lean.producer import yardstick
+
+    assert yardstick.measure(sound_registry.sounds()[f"bass.{family}"])["peak"] <= 2.0       # the yardstick faults over 3
+
+
+@pytest.mark.parametrize("family", [f.name for f in bass_gen.FAMILIES])
+def test_no_family_is_boxy_beside_the_released_drop_bass(family):
+    from djai.lean.producer import bass_judge
+    from djai.lean.producer.drum_judge import CENTRES
+
+    def shares(q):
+        power = 10 ** (np.array(q["thirds_db"]) / 10)
+        at = np.array(CENTRES)
+        return [10 * np.log10(power[(at >= a) & (at <= b)].sum() / power.sum()) for a, b in ((126, 317), (400, 635))]
+
+    (body, box), (wanted, most) = shares(bass_judge.judge(f"bass.{family}")[0]), shares(bass_judge.reference())
+    assert abs(body - wanted) <= 3 and box <= most + 3

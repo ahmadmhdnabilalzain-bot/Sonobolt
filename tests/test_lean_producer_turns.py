@@ -79,3 +79,17 @@ def test_the_producer_asks_with_one_tool():
 def test_fewer_than_two_sections_have_no_border():
     assert turns.turns(SECTIONS[:1])["turns"] == []
     assert turns.bare_borders({"sections": SECTIONS[:1], "tracks": []}) == []
+
+
+def test_long_singing_breathes_and_a_long_drop_turns_half_way():
+    made = turns.turns(SECTIONS + [{"name": "long", "kind": "verse", "from": 121, "to": 193}],
+                       [[121.0, 192.0]])
+    assert made["bass_out"] == [64, 152, 184]                # the drop of 16 at its 8th bar, the long verse every 32 bars
+    points = made["bass_highpass"]
+    assert points == [p for bar in (64, 152, 184) for p in ([bar, 20], [bar, 250, "hold"], [bar + 1, 20, "hold"])]
+    voice = {"name": "bass", "sound": "bass.sub", "moves": {"highpass": points},
+             "play": [{"notes": [[1, 1, 16, "A1"]], "bars": 1, "from": 1, "to": 193}]}
+    whole = {"bpm": 124, "bars": 192, "key": "A minor", "tracks": [voice],
+             "sections": [{"name": "all", "kind": "verse", "from": 1, "to": 193, "energy": 0.5}]}
+    assert score.check(whole) == []
+    assert turns.turns(SECTIONS, SUNG)["bass_out"] == [64]    # no sung stretch here is 32 bars long
