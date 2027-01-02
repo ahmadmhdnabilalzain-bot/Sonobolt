@@ -28,7 +28,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import butter, sosfilt
 
-from . import packs, sound_registry, sounds_hits, sounds_instruments
+from . import drum_maker, packs, sound_registry, sounds_hits, sounds_instruments
 from .sound_registry import Event, Param, Sound
 
 PEAK = 10 ** (-1 / 20)
@@ -71,7 +71,7 @@ def files_of(name: str) -> dict[int, list[str]]:
 
 
 @lru_cache(maxsize=256)
-def _load(path: str, rate: int, cents: int, scrape: bool = False) -> np.ndarray:
+def _load(path: str, rate: int, cents: int, scrape: bool = False, safe: bool = True, one_side: bool = False) -> np.ndarray:
     """A file as ``(frames, 2)`` at ``rate``, moved by ``cents``, narrow under 150 Hz, cut of the silence before it (-34 dB
     under its peak). A ``scrape`` is cut as the one-shots are, to 12 ms before its steepest rise: its first ridges are so
     quiet that the stroke would be heard, and timed, after the beat."""
@@ -95,13 +95,20 @@ def _load(path: str, rate: int, cents: int, scrape: bool = False) -> np.ndarray:
     into, out = min(len(x), rate // 2000), min(len(x), rate // 50)
     x[:into] *= np.linspace(0.0, 1.0, into)[:, None]
     x[len(x) - out:] *= np.linspace(1.0, 0.0, out)[:, None]
+    if safe and one_side:                           # the other microphone's late ring would come to the front of a cure
+        x = np.repeat(x[:, :1], 2, axis=1) * np.sqrt(float(np.sum(x ** 2)) / max(2 * float(np.sum(x[:, 0] ** 2)), 1e-12))
+    elif safe:
+        x = drum_maker.mono_safe(x, rate)           # what cancels in mono is narrowed; after the fades, at the same level
     return x.astype(np.float32)
+
+
+ONE_SIDE = ("latin.timbale_high",)            # cured for mono by taking the left channel, which strikes on time
 
 
 @lru_cache(maxsize=64)
 def _layer_gain(paths: tuple[str, ...], scrape: bool) -> float:
     """One gain for a velocity layer: its middle take is brought to -1 dBFS peak."""
-    return float(PEAK / max(np.median([np.abs(_load(p, 44100, 0, scrape)).max() for p in paths]), 1e-6))
+    return float(PEAK / max(np.median([np.abs(_load(p, 44100, 0, scrape, safe=False)).max() for p in paths]), 1e-6))
 
 
 def shell(take: int, rate: int, cents: int = 0) -> np.ndarray:
@@ -138,7 +145,7 @@ def _recording(name: str, velocity: float, nth: int, rate: int, cents: int, fold
     pack = packs.packs()[RECORDED[name][0]]
     paths = tuple(str(pack.path(f, folder)) for f in layers[i])
     scrape = name.startswith("latin.guiro")
-    return _load(paths[nth % len(paths)], rate, cents, scrape), _layer_gain(paths, scrape)
+    return _load(paths[nth % len(paths)], rate, cents, scrape, one_side=name in ONE_SIDE), _layer_gain(paths, scrape)
 
 
 def make(events: Sequence[Event], rate: int, values: dict, *, name: str, folder: str | Path | None = None) -> np.ndarray:

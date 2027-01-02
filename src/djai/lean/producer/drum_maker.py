@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 import numpy as np
+from scipy.fft import next_fast_len
 from scipy.ndimage import uniform_filter1d
 from scipy.signal import butter, fftconvolve, firwin, hilbert, resample_poly, sosfilt, sosfiltfilt
 
@@ -223,6 +224,90 @@ def vary(recorded: np.ndarray, values: dict, rate: int, rng: np.random.Generator
         x[-fall:] *= (0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fall)))[:, None] if x.ndim == 2 else (
             0.5 + 0.5 * np.cos(np.linspace(0, np.pi, fall)))
     return x
+
+
+MONO_DB = 0.7           # what a third octave may lose folded to mono, with room under the rule's 1 dB
+_THIRDS = 50 * 2 ** (np.arange(-1, 26) / 3)                                          # Hz: 40 to 16 k, the ends held
+
+
+def mono_safe(x: np.ndarray, rate: int) -> np.ndarray:
+    """``(frames, 2)`` that loses no more than ``MONO_DB`` of any third octave folded to mono: in a third that cancels, the
+    quieter channel is drawn toward the louder one until it holds, and the third keeps its level. The rest is not touched;
+    a hit that holds everywhere comes back as it is."""
+    y = np.asarray(x, np.float64)
+    for _ in range(4):                  # the gains run over one third into the next, so what they leave is looked at again
+        n = next_fast_len(len(y) + rate // 5)
+        spec = np.fft.rfft(y, n, axis=0)
+        hz = np.fft.rfftfreq(n, 1 / rate)
+        take, gain = np.ones((len(_THIRDS), 2)), np.ones(len(_THIRDS))        # how much of its own each channel keeps
+        r = 10 ** (MONO_DB / 10)
+        for k, c in enumerate(_THIRDS):
+            left, right = spec[(hz >= c * 2 ** (-1 / 6)) & (hz < c * 2 ** (1 / 6))].T
+            louder = int(np.vdot(right, right).real > np.vdot(left, left).real)
+            base, other = (right, left) if louder else (left, right)
+            part = other - base                                  # the quieter channel is base + a * part
+            b, cross, e = np.vdot(base, base).real, np.vdot(base, part).real, np.vdot(part, part).real
+            over = r - 1                                         # both channels <= r * their sum, solved for a
+            a = 1.0 if e <= 0 else min(1.0, (over * cross + np.sqrt((over * cross) ** 2 + e * (2 - r) * over * b)) / (e * (2 - r) / 2))
+            now = b + a * cross + a * a * e / 2
+            both = b + cross + e / 2
+            take[k, 1 - louder] = a
+            gain[k] = np.sqrt(both / now) if now > 0 else 1.0
+        if take.min() >= 1.0 - 1e-9:
+            break
+        at = np.log(np.maximum(hz, 1.0))
+        keep_left, keep_right, g = (np.interp(at, np.log(_THIRDS), v) for v in (take[:, 0], take[:, 1], gain))
+        left, right = spec[:, 0], spec[:, 1]
+        cured = np.stack((right + keep_left * (left - right), left + keep_right * (right - left)), axis=1) * g[:, None]
+        cured = np.fft.irfft(cured, n, axis=0)[:len(y)]
+        into = min(len(y), rate // 1000)              # the filter rings a little ahead: nothing changes on the first sample
+        cured[:into] = y[:into] + (cured[:into] - y[:into]) * np.linspace(0.0, 1.0, into)[:, None]
+        size = float(np.sum(cured ** 2))              # the level as a whole is kept to the sample, blended gains or not
+        y = cured * np.sqrt(float(np.sum(y ** 2)) / size) if size > 0 else cured
+    return _no_new_peak(y, np.asarray(x, np.float64)).astype(np.asarray(x).dtype)
+
+
+def _no_new_peak(y: np.ndarray, was: np.ndarray) -> np.ndarray:
+    """``y`` with no sample over the highest of ``was``: the few tips a cure put there are rounded, both channels alike."""
+    ceiling = float(np.abs(was).max()) if was.size else 0.0
+    size = np.abs(y).max(axis=1) if y.size else np.zeros(0)
+    if ceiling <= 0 or not size.size or size.max() <= ceiling:
+        return y
+    knee = 0.8 * ceiling
+    held = np.where(size > knee, knee + (ceiling - knee) * np.tanh((size - knee) / (ceiling - knee)), size)
+    y = y * (held / np.maximum(size, 1e-12))[:, None]
+    return y * min(np.sqrt(float(np.sum(was ** 2)) / float(np.sum(y ** 2))), ceiling / float(np.abs(y).max()))
+
+
+CREST_DB = 15.0         # the most a clap's or snare's highest sample stands over its own first 100 ms; recorded ones 7 to 22
+
+
+def tame(x: np.ndarray, rate: int) -> np.ndarray:
+    """``x`` with the tips rounded that stand more than ``CREST_DB`` over the hit's first 100 ms: a few samples of noise
+    bursts, or a stray one in a recording, that fill a mix's peaks and are not heard as level. Both channels get one gain, the
+    level as a whole is kept; a hit with no such tips comes back as it is."""
+    y = np.asarray(x, np.float64)
+    changed = False
+    for _ in range(4):                  # a large tip lifts the average it is held against, so it is looked at again
+        size = np.abs(y).max(axis=1) if y.ndim == 2 else np.abs(y)
+        peak = float(size.max()) if size.size else 0.0
+        if peak <= 0:
+            break
+        first = int(np.argmax(size > 0.01 * peak))
+        head = y[first: first + rate // 10]
+        head = head.mean(axis=1) if head.ndim == 2 else head
+        ceiling = float(np.sqrt(np.mean(np.square(head)))) * 10 ** (CREST_DB / 20)
+        if ceiling <= 0 or peak <= ceiling * 10 ** (0.5 / 20):
+            break
+        knee = 0.7 * ceiling
+        held = np.where(size > knee, knee + (ceiling - knee) * np.tanh((size - knee) / (ceiling - knee)), size)
+        gain = held / np.maximum(size, 1e-12)
+        y = y * (gain[:, None] if y.ndim == 2 else gain)
+        changed = True
+    if not changed:
+        return x
+    y *= np.sqrt(float(np.sum(np.square(np.asarray(x, np.float64)))) / float(np.sum(y ** 2)))    # the level is kept
+    return y.astype(np.asarray(x).dtype)
 
 
 def widen(one: np.ndarray, other: np.ndarray, width: float, rate: int) -> np.ndarray:
