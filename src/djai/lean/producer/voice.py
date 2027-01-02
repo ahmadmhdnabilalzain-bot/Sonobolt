@@ -42,6 +42,7 @@ WHOLE = 0.15            # a voice this much off its own speed is still stretched
 NEAR = 0.10             # past that its phrases run at most this much off their own speed (more only where they must fit)
 PAD_S = 0.25            # heard beyond both ends, so that the stretcher has something to lean on
 EDGE_S = 0.005          # a take never starts or stops with a step
+FADE_IN_S, FADE_OUT_S = 0.012, 0.045     # of a take of a voice: in just before its consonant, out over the word's end
 MOST_CUT_S = 0.45       # no end of a take ever silences more of the voice than this
 FITS = ("auto", "whole", "phrases", "lines")
 PAUSE_DB = 24.0         # a pause to cut in: this far under the loud level, where a breath still lies
@@ -565,7 +566,6 @@ def _cut_points(song, part: str, least: float) -> list[float]:
         if row := in_breath(at):                              # before it, so that it goes with what it leads into
             at = row[2] if row[2] >= first else min(row[3], last)
         out.append(round((at - song.beat0) / (4 * beat) + 1, 3))
-    found[part, least] = tuple(out)
     return out
 
 
@@ -760,7 +760,39 @@ def take(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
                 if moved is not None and _s(0.006) <= abs(moved) <= min(_s(0.06), start):
                     start += int(moved)
         out = _slice(made, start, start + n)
-    return fade_edges(out, *(max(_s(EDGE_S), int(round(beats * 60.0 * RATE / bpm))) for beats in fade))
+    least = (FADE_IN_S, FADE_OUT_S) if voiced else (EDGE_S, EDGE_S)
+    return fade_edges(out, *(max(_s(own), int(round(beats * 60.0 * RATE / bpm))) for own, beats in zip(least, fade)))
+
+
+def hard_edges(singer: np.ndarray) -> list[int]:
+    """Frames where the voice begins or ends from or to silence within 5 ms."""
+    step = _s(0.005)
+    level = _blocks(singer.mean(axis=1), step)
+    if not (level > 1e-5).any():
+        return []
+    loud = float(np.percentile(level[level > 1e-5], 95))
+    on, off = level > loud * 10 ** (-24 / 20), level < loud * 10 ** (-50 / 20)
+    return [int(k * step) for k in range(1, len(level)) if (on[k] and off[k - 1]) or (off[k] and on[k - 1])]
+
+
+def through_singing(quiet: np.ndarray, at: int) -> bool:
+    """Does a cut at frame ``at`` of the song go through singing: sound both just before it and just after it? A take may
+    begin on a word's first sound or end where one stops. ``quiet``: ``voice.hush`` of the song's voice."""
+    sides = (quiet[max(at + a, 0) // _s(0.01):max(at + b, 0) // _s(0.01) + 1] for a, b in ((-_s(0.05), -_s(0.015)),
+                                                                                 (_s(0.015), _s(0.05))))
+    return all(len(side) and not side.any() for side in sides)
+
+
+def cut_clean(song, a: float, b: float) -> bool:
+    """Can song bars ``a`` to ``b`` of the voice be played alone: quiet from 10 ms before their start to 5 ms after it, so
+    that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off?"""
+    level = song.__dict__.get("_producer_fine")
+    if level is None:
+        level = song.__dict__["_producer_fine"] = _blocks(_kept(song, "voice")[0].mean(axis=1), _s(0.005))
+    loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
+    step, lo, hi = _s(0.005), int(round(song.at(a))), int(round(song.at(b)))
+    sides = (level[max(lo - _s(0.01), 0) // step:(lo + _s(0.005)) // step], level[max(hi - _s(0.03), 0) // step:hi // step])
+    return all((side < loud * 10 ** (-PAUSE_DB / 20)).all() for side in sides)
 
 
 # ---------------------------------------------------------------- the cut that plays

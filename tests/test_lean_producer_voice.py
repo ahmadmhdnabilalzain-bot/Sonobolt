@@ -333,3 +333,14 @@ def test_the_two_channels_are_averaged_to_the_same_bits_without_the_slow_way():
     x = np.random.default_rng(0).normal(0, 0.3, (5000, 2)).astype(np.float32)
     assert np.array_equal(voice._mono(x), x.mean(axis=1)) and voice._mono(x).dtype == np.float32
     assert np.array_equal(voice._mono(x[:, :1]), x[:, 0])
+
+
+def test_every_take_of_a_voice_fades_in_and_out_and_a_piece_is_cut_at_word_edges():
+    s = song(bpm=120, bars=6, notes=[(2, 1, 2.0, 262), (3, 1, 3.0, 294)])
+    out = voice.take(s, "voice", 2.0, 3.0, 120)                               # cut on the note's first sample
+    assert np.abs(out[:44]).max() < 0.01 * np.abs(out).max() and np.abs(out[-44:]).max() < 0.01 * np.abs(out).max()
+    played = voice.take(s, "voice", 1.75, 2.75, 120)
+    ends = (4410, 4410 + len(played))
+    assert not [e for e in voice.hard_edges(np.pad(played, ((4410, 4410), (0, 0)))) if min(abs(e - x) for x in ends) < 2205]
+    assert voice.cut_clean(s, 1.75, 2.75) and not voice.cut_clean(s, 2.25, 2.75) and not voice.cut_clean(s, 1.75, 3.25)
+

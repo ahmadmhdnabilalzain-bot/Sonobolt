@@ -262,6 +262,26 @@ in the remix, each repeated line counted once however often it is sung.
 Every drop has its own build of 8 bars or more, and the first drop holds a line of the hook or chorus in all eight plans
 (the tool says so if one does not). The breath and syllable finders miss soft ones, and none of this says how it sounds.
 
+## What comes out of the whole chain (`voice_out`)
+    python -m djai.lean.producer.voice_out SONG_FOLDER SCORE.json
+    python -m djai.lean.producer.voice_out --finished MIX --voice VOICE [--rest PART ...] [--original-voice V --original-rest PART ...] [--places P.json]
+
+Plays the remix's singer alone and the rest at the finished mix's levels (or reads a released file's split parts) and
+reads, line by line: words over the rest (an index in the manner of ANSI S3.5, judged over a verse or chorus: under 0.43 a
+fault, under 0.50 a remark), s sounds (rise over the song's: over 5 dB a remark, over 7 a fault; against the vowels over
++1.5 dB a fault), and with a score also echo under a first word, cut or doubled breaths and drop takes cut through singing;
+dead starts and stops everywhere. It names the three worst places and whose hand mends each. The checks call
+`voice_out.measure(score, material, full)`.
+
+**Five released remixes** (the lead ran it on the lead's own machine, split by our splitter): lines 0.24 to 0.89 over the
+rest, stretches' middle 0.43 to 0.63; s sounds up to 7 dB over the song's and to +1.1 against the vowels; no dead edge.
+The limits above come from these: few files, one splitter, limits and not laws.
+
+**Craft's full draft of song 66** (`draft-66-1eb49141.json` on the craft branch, code 1eb49141): 49 lines, words over the
+rest 0.79 in the middle (the song 0.63), no fault of words or s sounds, no echo, no breath. One fault: at remix bar 128
+(song bar 34.875, a one-bar piece of the drop) the voice starts or stops dead. Its three weakest lines still read 0.63 to
+0.67. Song 99's draft was not there yet. Nothing was listened to.
+
 **Lines outside this part's files:** `agent.py` (the agent builder's wrappers on train 2) calls `voice_plan.tool` and
 `voice_loops.tool`; `render.py` passes the remix's
 tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
