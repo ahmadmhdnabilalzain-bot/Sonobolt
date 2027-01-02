@@ -430,11 +430,26 @@ def test_under_silent_drums_a_confirmed_slide_goes_on_at_the_pace_the_drums_show
     assert np.allclose(late[:10], truth, atol=1e-6)
 
 
-def test_a_slide_does_not_begin_before_the_recording_does():
+@pytest.mark.parametrize("silent_bars, carried", [
+    ({}, 0),                                                            # sound, and it agrees: back to the first bar
+    ({0: {"notes": 150.0, "tracker": 150.0}, 1: {"notes": 150.0, "tracker": 150.0}}, 2),   # bars 1-2 say something else: held from bar 3
+    ({0: {}, 1: {}, 2: {}}, 3),                                          # silence: held from where there is sound
+])
+def test_a_slide_goes_back_over_silent_drums_only_as_far_as_a_second_witness_goes(silent_bars, carried):
     truth = sliding_truth()
-    late = bar_mend.bar_shifts(tracker_seen(truth), 0.5, struck_of(truth, first=4), floor=-0.8)   # bar 1 would lie 1.0 before
-    assert np.allclose(late[:5], truth[4], atol=1e-6)                                          # held from the first struck bar
-    assert np.allclose(late[4:10], truth[4:], atol=1e-6)
+    seen = tracker_seen(truth)
+    for i, lags in silent_bars.items():
+        seen[i] = {"bar": i + 1, "state": "disputed" if lags else "not judged", "off_ms": 0.0, "lags_ms": lags}
+    late = bar_mend.bar_shifts(seen, 0.5, struck_of(truth, first=6))
+    assert np.allclose(late[carried:10], truth[carried:], atol=1e-6)
+    assert np.allclose(late[:carried], truth[carried], atol=1e-6)
+
+
+def test_one_bar_in_four_without_a_second_witness_does_not_stop_the_slide():
+    truth = sliding_truth()
+    seen = tracker_seen(truth)
+    seen[3] = {"bar": 4, "state": "not judged", "off_ms": 0.0, "lags_ms": {}}
+    assert np.allclose(bar_mend.bar_shifts(seen, 0.5, struck_of(truth, first=6))[:10], truth, atol=1e-6)
 
 
 def test_one_right_bar_where_a_slide_crosses_the_beat_is_no_line():
@@ -468,3 +483,33 @@ def test_every_bar_of_a_long_slide_lands_on_the_grid():
         near = hits[(hits >= 4 * bar - 0.5) & (hits < 4 * bar + 3.5)]
         off = near - np.round(near)
         assert abs(float(np.median(off[np.abs(off) < 0.2]))) * BEAT < 0.008, f"bar {bar + 1}"
+
+
+def silent_run_in(second: str, bars: int = 32, slid: int = 12, step: float = 0.05, mute: int = 4):
+    """``sliding_in`` with no drums in its first ``mute`` bars. ``second``: what the other parts play there: ``"agreeing"`` notes on the song's own
+    beats, ``"disagreeing"`` notes on the steady map's, or ``"nothing"``."""
+    steady = 1.0 + np.arange(4 * bars) * BEAT
+    played = steady - step * np.clip(slid - np.arange(4 * bars) / 4, 0.0, None)
+    mix, stems = song(played)
+    first = int((played[4 * mute] - 0.05) * RATE)
+    mix[:first] = stems["drums"][:first] = 0.0
+    t = np.arange(int(0.12 * RATE)) / RATE
+    note = np.repeat((0.6 * np.sin(2 * np.pi * 220 * t) * np.exp(-t / 0.04)).astype(np.float32)[:, None], 2, axis=1)
+    for at in {"agreeing": played, "disagreeing": steady, "nothing": []}[second][: 4 * mute]:
+        k = int(at * RATE)
+        stems["other"][k : k + len(note)] += note
+        mix[k : k + len(note)] += note
+
+    def build(nudges):
+        return ot.remake(mix, stems, tracked(steady), tracked(steady)[::4], RATE, nudges=nudges, clock=True, one_line=True)
+    return build
+
+
+@pytest.mark.skipif(shutil.which("rubberband") is None, reason="needs rubberband")
+@pytest.mark.parametrize("second, goes_on", [("agreeing", True), ("disagreeing", False), ("nothing", False)])
+def test_a_slide_runs_back_under_silent_drums_only_with_a_second_witness(second, goes_on):
+    fixed = bar_mend.mend(silent_run_in(second), checked, keep_source=True, rounds=1)
+    assert fixed.report["bar_check"]["mended_rounds"] == 1
+    long = np.diff(np.asarray(fixed.report["source_s"])[::4])[:12]           # seconds of the recording in each bar of the file
+    assert np.all(long[5:11] > 2.035)                                         # where the drums strike the slide is followed
+    assert (abs(float(np.mean(long[1:3] - long[7:9]))) < 0.015) is goes_on    # and under silent drums only with a witness

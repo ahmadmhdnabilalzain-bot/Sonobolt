@@ -54,6 +54,7 @@ SLIDE_LINE = 4                # bars right in a row: the line a slide comes to
 SIDE_OK = 3                   # bars right in a row that show a line beside a correction
 SLIDE_HIT = 0.2               # beats: a drum hit this near the beat the slide leads to is that beat's hit
 SLIDE_HITS = 2                # of them in a bar say where the bar lies; the tracker does not
+WITNESS_S = 0.030             # a second witness this near the slide carries it over silent drums
 
 Nudge = tuple[np.ndarray, np.ndarray]
 
@@ -77,10 +78,15 @@ def _reading(v: dict, beat_s: float) -> float:
     return 0.0 if v["state"] == "ok" else np.nan
 
 
-def _by_hits(late: np.ndarray, line: float, pace: float, struck: np.ndarray, floor: float) -> np.ndarray:
+def _witnessed(v: dict, late: float, beat_s: float) -> bool:
+    """Do the note onsets of the other parts, or the beat tracker, read this bar where the slide puts it?"""
+    return any(abs((v["lags_ms"][n] / 1000 / beat_s - late + 0.5) % 1.0 - 0.5) <= WITNESS_S / beat_s for n in ("notes", "tracker") if n in v.get("lags_ms", {}))
+
+
+def _by_hits(late: np.ndarray, line: float, pace: float, struck: np.ndarray, verdicts: list[dict], beat_s: float) -> np.ndarray:
     """A slide's beats late, read from the drums where they strike (``struck``: beats of the file): the tracker only says which beat is meant.
     Between struck bars, and from the last to the line, the map runs straight. Before the first struck bar it goes on at the pace the struck bars
-    show, unless that begins before the recording does (``floor``): then it is held."""
+    show only as far as a second witness reads it there too, in three of every four bars; from there on it is held."""
     found = np.full(len(late), np.nan)
     for i in range(len(late)):
         off = (struck[(struck >= BEATS * i - 0.5) & (struck < BEATS * (i + 1) - 0.5)] - late[i] + 0.5) % 1.0 - 0.5
@@ -99,31 +105,40 @@ def _by_hits(late: np.ndarray, line: float, pace: float, struck: np.ndarray, flo
         paces = np.diff(values) / np.diff(places)
         step = float(np.median(paces[:SLIDE_BARS])) if len(known) > 1 else pace
         back = values[0] - step * (first - np.arange(first))
-        out[:first] = back if back[0] >= floor else values[0]
+        agreed = [_witnessed(v, b, beat_s) for v, b in zip(verdicts, back)] + [True] * 3      # the struck bars after them agree
+        carried = first
+        for i in range(first - 1, -1, -1):
+            if sum(agreed[i : i + 4]) < 3:
+                break
+            if agreed[i]:
+                carried = i
+        out[:first] = np.where(np.arange(first) >= carried, back, back[carried] if carried < first else values[0])
     return out
 
 
-def _slide_in(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None, floor: float = -np.inf) -> np.ndarray | None:
+def _slide_in(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None) -> np.ndarray | None:
     """A song that runs in at another pace: from its first bars the readings climb by about the same step a bar, past half a beat, and come
     to a line of right bars. The beats late of every bar before that line, each read as the one its neighbour's pace leads to and never each
     against 0. None where no such slide is."""
     x = np.array([_reading(v, beat_s) for v in verdicts])
-    steps = (np.diff(x) + 0.5) % 1.0 - 0.5
+    known = np.flatnonzero(~np.isnan(x))
+    gaps = np.diff(known)
+    steps = ((np.diff(x[known]) + 0.5) % 1.0 - 0.5) / gaps                  # the climb a bar, over a bar or two that nothing reads
     core: list[float] = []
-    for first in range(min(3, len(steps))):          # the very first bars of a file are the likeliest to read oddly
+    begun = end = 0
+    for first in range(min(SLIDE_BARS, len(steps))):      # the first bars may read oddly, or hold what does not slide
         run: list[float] = []
-        for step in steps[first:]:
-            if not (abs(step - np.median(run)) <= SLIDE_SAME if run else SLIDE_PACE[0] <= abs(step) <= SLIDE_PACE[1]):
+        for gap, step in zip(gaps[first:], steps[first:]):
+            if gap > 3 or not (abs(step - np.median(run)) <= SLIDE_SAME if run else SLIDE_PACE[0] <= abs(step) <= SLIDE_PACE[1]):
                 break
             run.append(float(step))
-        if len(run) > len(core):
-            core, begun = run, first
-    if len(core) < SLIDE_BARS - 1:
+        if run and known[first + len(run)] - known[first] > end - begun:
+            core, begun, end = run, int(known[first]), int(known[first + len(run)])
+    if end - begun < SLIDE_BARS - 1 or begun > SLIDE_BARS:
         return None
     pace = float(np.median(core))
-    if not SLIDE_PACE[0] <= abs(pace) <= SLIDE_PACE[1] or abs(pace) * len(core) <= 0.5:
+    if not SLIDE_PACE[0] <= abs(pace) <= SLIDE_PACE[1] or abs(pace) * (end - begun) <= 0.5:
         return None
-    end = begun + len(core)
     line = next((a for a in range(end + 1, min(end + 2 * SLIDE_BARS, len(verdicts)))
                  if abs(x[a]) <= SLIDE_PACE[1] and all(v["state"] == "ok" for v in verdicts[a : a + SLIDE_LINE])), None)
     if line is None:
@@ -135,13 +150,13 @@ def _slide_in(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = N
             ahead = late[i] = float(x[i] + np.round(ahead - pace - x[i]))
     known = np.flatnonzero(~np.isnan(late))
     late = np.interp(np.arange(line), known, late[known])
-    return late if struck is None else _by_hits(late, float(x[line]), pace, struck, floor)
+    return late if struck is None else _by_hits(late, float(x[line]), pace, struck, verdicts, beat_s)
 
 
-def _slides(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None, floor: float = -np.inf) -> list[tuple[slice, int, np.ndarray]]:
+def _slides(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None) -> list[tuple[slice, int, np.ndarray]]:
     """The slide at the start of the song and the one at its end: ``(bars, the first bar of the line beside them, beats late)``."""
     n, found = len(verdicts), []
-    if (late := _slide_in(verdicts, beat_s, struck, floor)) is not None:
+    if (late := _slide_in(verdicts, beat_s, struck)) is not None:
         found.append((slice(0, len(late)), len(late), late))
     # the song's end read backwards: its bars turned round, each hit at the same place in its bar
     back = None if struck is None else np.sort(struck + BEATS * (n - 1 - 2 * np.floor((struck + 0.5) / BEATS)))
@@ -150,15 +165,14 @@ def _slides(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = Non
     return found
 
 
-def bar_shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None, floor: float = -np.inf) -> np.ndarray:
+def bar_shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None) -> np.ndarray:
     """Beats each bar sits late (0 where it is not moved). A distance is only known to a whole beat: it is read as the
     one nearest the neighbouring bar, starting from a bar that is right, so a slow drift past half a beat is followed.
-    ``struck``: where the drums of the file strike, in its beats; a slide takes its place from them. ``floor``: the
-    beats late at which the map would reach the recording's first sample."""
-    return _shifts(verdicts, beat_s, struck, floor)[0]
+    ``struck``: where the drums of the file strike, in its beats; a slide takes its place from them."""
+    return _shifts(verdicts, beat_s, struck)[0]
 
 
-def _shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None, floor: float = -np.inf) -> tuple[np.ndarray, list[int]]:
+def _shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = None) -> tuple[np.ndarray, list[int]]:
     n = len(verdicts)
     late = np.zeros(n)
     off = [_to_move(v) for v in verdicts]
@@ -182,7 +196,7 @@ def _shifts(verdicts: list[dict], beat_s: float, struck: np.ndarray | None = Non
         if 0 < len(between) <= BRIDGE_BARS and "ok" not in between and abs(late[a] - late[b]) <= BRIDGE_BEATS:
             late[a + 1 : b] = np.interp(np.arange(a + 1, b), (a, b), (late[a], late[b]))
             off[a + 1 : b] = [True] * len(between)
-    for bars, line, slid in _slides(verdicts, beat_s, struck, floor):
+    for bars, line, slid in _slides(verdicts, beat_s, struck):
         late[bars] = slid
         late[line] = 1e-9                   # the ease ends on the line: no step there
         off[bars], off[line] = [True] * len(slid), False
@@ -218,8 +232,7 @@ def _leave_offbeat_weight(verdicts: list[dict], off: list[bool], late: np.ndarra
 def nudge(verdicts: list[dict], source_s: list[float], beat_s: float, struck: np.ndarray | None = None) -> Nudge:
     """``(source times, beats late)`` for ``remake``: each beat of a run of moved bars gets the distance read between
     the middles of its bars; every other beat stays."""
-    floor = -float(source_s[0]) / (source_s[1] - source_s[0]) if len(source_s) > 1 and source_s[1] > source_s[0] else -np.inf
-    late = bar_shifts(verdicts, beat_s, struck, floor)
+    late = bar_shifts(verdicts, beat_s, struck)
     per_beat = np.zeros(BEATS * len(late))
     moved = np.flatnonzero(late)
     runs = np.split(moved, np.flatnonzero(np.diff(moved) > 1) + 1) if len(moved) else []
