@@ -23,8 +23,8 @@ from . import score as score_rules
 
 FILE = Path(__file__).parent / "forms.toml"
 JOBS = {"mix-in": "intro", "intro": "intro", "hook": "chorus", "verse": "verse", "ride": "chorus", "build": "build",
-        "drop-chops": "drop", "drop-sung": "drop", "drop-hook": "drop", "break": "break", "mix-out": "outro", "outro": "outro"}
-VOICES = ("none", "verses", "more", "hook-lines", "chops", "loop")
+        "drop-chops": "drop", "drop-sung": "drop", "drop-hook": "drop", "turn": "drop", "break": "break", "mix-out": "outro", "outro": "outro"}
+VOICES = ("none", "verses", "more", "hook-lines", "hook-bar", "every-second", "chops", "loop")
 LENGTHS = ("radio", "full", "extended")
 PLAYS = (*score_rules.ROLES, "chops")
 LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 48
@@ -361,6 +361,14 @@ def _sing(song: _Song, sections: list[Section]) -> tuple[list[list[dict]], bool]
             b = min(a + s.bars - _frac(a), z)
             a, b, at = song.edges(a, b, first + _frac(a), first, last)
             takes.append(_take("voice", a, b, at))
+        elif voice == "hook-bar" and song.loop is not None:         # one bar of the hook at each seventh bar, as a turn
+            a = song.loop
+            takes += [_take("voice", a, a + 1, at + _frac(a)) for at in ([first] if s.bars == 1 else range(first + 6, last, 8))]
+        elif voice == "every-second" and song.chorus:               # the chorus's bars one at a time, on every second bar
+            a, z = song.chorus[chorus_at % len(song.chorus)]
+            chorus_at += 1
+            size = max(1, int(z - math.floor(a)))
+            takes += [_take("voice", math.floor(a) + k % size, math.floor(a) + k % size + 1, first + 1 + 2 * k) for k in range(s.bars // 2)]
         elif voice in ("chops", "loop") and song.loop is not None:
             a = song.loop
             if voice == "chops":
@@ -499,7 +507,8 @@ def tool(material, name: str = "", length: str = "", bpm: float = 0) -> str:
     kept = "" if p["kept"] is None else f", keeps {p['kept']:.0%} of the distinct lines"
     out = [f"FORM \"{name}\", {p['length']}: {p['bars']} bars, {p['seconds'] // 60}:{p['seconds'] % 60:02d} at {p['bpm']:g} BPM{kept}"]
     out.append('The bass: write "bass_line": true in the score (the song\'s own line, lighter under the singer than in the drops; '
-               "where it leaves before a drop is yours to choose, and a second build chooses differently).")
+               "where it leaves before a drop is yours to choose, and a second build chooses differently; in a sung part longer than "
+               "32 bars the releases drop it for one bar every 32).")
     out += [f"note: {x}" for x in p["notes"]]
     for s in p["sections"]:
         head = f"bars {s['from']}-{s['to']} {s['name']} (kind {s['kind']}, energy {s['energy']:g}): {', '.join(s['plays'])}"

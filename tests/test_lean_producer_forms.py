@@ -316,3 +316,47 @@ def test_an_unsure_stretch_with_no_clean_place_stays_and_says_so():
     plan = forms.plan(HELD, drummed(unsure=[(9, 120)]))
     verse = next(s for s in plan["sections"] if s["job"] == "verse")
     assert [t for t in verse["takes"] if t["part"] != "voice"] and any("listen" in line for line in verse["instead"])
+
+
+# ---------------------------------------------------------------- shapes read from seven released remixes: forms, not laws
+SUNG_FIRST, HOOK_BAR = "sung drop, then played drop", "one hook bar in the drop"
+
+
+def drops(plan):
+    return [s for s in plan["sections"] if s["kind"] == "drop"]
+
+
+def sung(section):
+    return [t for t in section["takes"] if t["part"] == "voice"]
+
+
+def test_the_released_shapes_are_forms_that_say_how_many_showed_them():
+    for name in (SUNG_FIRST, HOOK_BAR):
+        made = forms.form(name)
+        assert "seven released remixes" in made.source and " of " in made.words, name
+        assert made.sections[0].bars >= 16 and made.sections[-1].bars >= 16          # a long way in and out
+        assert all("no bass" in s.why for s in made.sections if s.job == "build"), name
+
+
+def test_the_singer_sings_on_over_the_first_drop_and_the_second_is_played():
+    first, second = drops(forms.plan(SUNG_FIRST, song()))
+    assert "kick" in first["plays"] and sum(t["take"][1] - t["take"][0] for t in sung(first)) >= 8
+    assert not sung(second) and second["takes"]
+
+
+def test_a_drop_holds_one_hook_bar_at_its_seventh_and_then_a_sung_bar_every_second():
+    plan = forms.plan(HOOK_BAR, song())
+    quiet = [s for s in drops(plan) if s["voice"] == "hook-bar" and s["to"] - s["from"] == 8]
+    turns = [s for s in drops(plan) if s["job"] == "turn"]
+    every = [s for s in drops(plan) if s["voice"] == "every-second"]
+    assert quiet and all([(t["at"], t["take"][1] - t["take"][0]) for t in sung(s)] == [(s["from"] + 6, 1)] for s in quiet)
+    assert turns and all([t["at"] for t in sung(s)] == [s["from"]] and "bass" not in s["plays"] for s in turns)
+    assert every
+    for s in every:
+        assert [t["at"] - s["from"] for t in sung(s)] == [1, 3, 5, 7]
+        bars = [t["take"][0] for t in sung(s)]
+        assert bars == list(range(bars[0], bars[0] + 4))                              # the chorus in its own order
+
+
+def test_the_club_style_offers_the_released_shapes():
+    assert {SUNG_FIRST, HOOK_BAR} <= set(styles.style("club").forms)
