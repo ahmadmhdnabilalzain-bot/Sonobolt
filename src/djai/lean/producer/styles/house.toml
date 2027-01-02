@@ -1,6 +1,9 @@
 name = "house"
 title = "Vocal house: a pop song remixed as piano, tech, slap or deep house"
-forms = ["built drops", "sung drop, then played drop", "one hook bar in the drop"]
+# in order: nearest first to example set 1 (16 bars of DJ intro, the first drop 23 bars on); every one builds before each drop.
+# tests/test_lean_producer_style_house.py recomputes the order from the forms themselves: no place in it is chosen by hand.
+forms = ["one hook bar in the drop", "long mix", "sung drop, then played drop", "short and contrasted", "verses held back",
+         "built drops", "sung long, short drops"]
 words = """
 A pop song over four on the floor with the voice in front and the song's own hook kept. Choose ONE variant for the whole remix
 and take its patterns, basses, tempo and arrangement: they carry its variant. What has none fits all four.
