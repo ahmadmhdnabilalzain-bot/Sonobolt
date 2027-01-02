@@ -109,6 +109,39 @@ def test_the_loop_is_taken_only_from_bars_he_surely_sings_in(monkeypatch):
     assert made["tracks"] == [] and "no bar of his singing is sure enough to loop" in said[0][1]
 
 
+def test_the_loop_is_not_cut_into_a_word_where_another_place_is_not(monkeypatch):
+    sung = tunes.Tune({"bars": 1, "from": 21, "where": [21, 29], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    read = {21: {"start": "through", "end": "gap", "fade": [0.0, 0.0]},
+            29: {"start": "faded", "end": "fall", "fade": [0.125, 0.0]}}
+    monkeypatch.setattr(hook_part, "cuts", lambda material, a, b: read[a])
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    made = score()
+    said = hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [29, 30], "at": 17, "fade": [0.125, 0.0]},
+                                          {"take": [29, 30], "at": 18, "fade": [0.125, 0.0]}]
+    assert "cut into" not in said[0][1]
+    read[29] = {"start": "silent", "end": "through", "fade": [0.0, 0.0]}           # no place is clean: one still leads
+    made = score()
+    said = hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 19, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [21, 22], "at": 17}, {"take": [21, 22], "at": 18}]
+    assert "cut into" in said[0][1]
+
+
+def test_the_last_piece_of_a_loop_ends_where_no_word_is_cut(monkeypatch):
+    sung = tunes.Tune({"bars": 4, "from": 33, "where": [33], "notes": [[1, 1, 4, "D4"]], "part": "voice"})
+    monkeypatch.setattr(hook_part, "cuts", lambda material, a, b: {"start": "silent", "fade": [0.0, 0.0],
+                                                                   "end": "gap" if b in (35, 37) else "through"})
+    unsure = {**FIGURE, "state": "unsure", "agree": 0.4}
+    made = score()
+    hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 24.25, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [33, 37], "at": 17}, {"take": [33, 35], "at": 21}]
+    monkeypatch.setattr(hook_part, "cuts", lambda material, a, b: {"start": "silent", "fade": [0.0, 0.0],
+                                                                   "end": "gap" if b == 37 else "through"})
+    made = score()
+    hook_part.write(song(figure=unsure, tunes={"sung": sung}), plan(("drop", 17, 24.25, "none")), made)
+    assert made["tracks"][-1]["play"] == [{"take": [33, 37], "at": 17}]           # nothing clean to end on: left out
+
+
 def test_without_a_sung_hook_the_best_voice_loop_stands_and_without_that_a_sentence():
     loops = [{"bar": 30.25, "bars": 1, "strength": 0.9, "clean_start": True, "clean_end": True}]
     unsure = {**FIGURE, "state": "unsure", "agree": 0.4}

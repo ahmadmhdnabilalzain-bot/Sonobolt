@@ -323,20 +323,24 @@ def _play_alone(score: dict, track: dict, material, drop: dict) -> np.ndarray:
     return heard_many(score, [one], material, drop)[track["name"]]
 
 
-def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *, play_alone=None) -> dict:
+def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *, play_alone=None,
+               aim: float | None = None) -> dict:
     """``{"drop", "from", "to", "leader", "share_db", "want_db", "moves", "after_db", "thin", "fault", "double", "unsure",
     "steps", "say"}`` for one drop. ``steps``: ``[{"step": "level"|"band"|"partner", "share_db"}]`` in the order taken; every
     move names its step. ``parts``: ``{track name: its audio in this drop, before the buses}``. ``moves``: ``{"track", "bell":
     {"hz", "db", "q"}}``, ``{"track", "level_db"}`` (added in this drop) and ``{"add": track}`` (the second instrument,
-    also named in ``double``). ``play_alone(track)``: a second instrument's audio in the drop (rendered when not given)."""
+    also named in ``double``). ``play_alone(track)``: a second instrument's audio in the drop (rendered when not given).
+    ``aim``: where the lead is to be put where that is over the floor: it is raised that far, and under the floor only are
+    drums cut or anything added."""
     name, first, end = str(drop.get("name") or drop.get("kind")), drop["from"], drop["to"]
+    top = WANT_DB if aim is None else max(aim, WANT_DB)
     tracks = {t["name"]: t for t in score.get("tracks") or [] if t["name"] in parts}
     groups: dict = {}
     for track_name, track in tracks.items():
         x = _both(parts[track_name])
         if np.any(np.abs(x) > 1e-5):                       # a track that is silent here is no part of this drop
             groups.setdefault(_group(track), {})[track_name] = x
-    answer = {"drop": name, "from": first, "to": end, "leader": None, "share_db": None, "want_db": WANT_DB, "moves": [],
+    answer = {"drop": name, "from": first, "to": end, "leader": None, "share_db": None, "want_db": top, "moves": [],
               "after_db": None, "thin": False, "fault": False, "double": None, "unsure": False, "steps": [], "say": ""}
     sums = {g: sum(found.values()) for g, found in groups.items()}
     power = {g: _above(x, rate) for g, x in sums.items()}
@@ -359,7 +363,10 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         answer["steps"] = [{"step": "level", "share_db": answer["after_db"]}]
         return answer | {"say": f"{name}: the lead stood {share:+.1f} dB over the drums, and the drums are the energy: "
                                 f"brought down {down:g} dB to {share - down:+.1f}."}
-    if share >= low - 0.05:
+    voice = power.get("voice", 0)
+    held_back = "the singer sings here" if voice > power["lead"] * 10 ** (-SINGS_DB / 10) else None
+    enough = low if aim is None or held_back else top                    # under this the lead is turned up
+    if share >= enough - 0.05:
         return answer | {"say": f"{name}: the lead stands {share:+.1f} dB over the drums: nothing to do."
                                 + (f" The style's rules let it stand alone above {high:g} dB." if share > high else "")}
     lead = dict(groups["lead"])
@@ -369,8 +376,6 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
 
     takes = [n for n in lead if tracks[n].get("part") in ("melody", "music")]
     answer["unsure"] = bool(takes) and not _sure(material)
-    voice = power.get("voice", 0)
-    held_back = "the singer sings here" if voice > power["lead"] * 10 ** (-SINGS_DB / 10) else None
     of_all = _db(power["lead"], float(np.mean(total ** 2)))
     answer["thin"] = of_all < THIN_DB
     layers: list = []                     # what came in beside the lead tracks
@@ -400,7 +405,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
         mine = _band_power(total, rate, *band)
         covers = [n for g in ("drums", "chords") for n, x in groups.get(g, {}).items()
                   if mine > 0 and _db(_band_power(x, rate, *band), mine) > -COVER_DB]
-        if covers:
+        if covers and (aim is None or now < low - 0.05):
             for depth in CUT_STEPS_DB:
                 bell = rbj("bell", centre, BELL_Q, -depth, rate)[None]
                 cut = {n: sosfilt(bell, x, axis=0) if n in covers else x for n, x in groups.get("drums", {}).items()}
@@ -410,7 +415,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
             answer["moves"] += [{"step": "level", "track": n, "bell": {"hz": centre, "db": -depth, "q": BELL_Q}} for n in covers]
             words.append(f"{depth:g} dB out of {', '.join(covers)} at {centre:g} Hz")
         now = measure()
-        if up_too and now < low and (want := WANT_DB - now) > 0:
+        if up_too and now < (low if aim is None else top - 0.05) and (want := top - now) > 0:
             for n in lead:
                 held = _level_now(tracks[n], first) - float(tracks[n].get("level", 0.0))
                 up = round(float(np.ceil(min(want, max(RAISE_MOST_DB - held, 0.0)) * 10 - 1e-9) / 10), 1)
@@ -496,7 +501,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
             banded = bool(takes) and band_double()
             if not takes and now < low:
                 partner()
-        if now < low and not levelled:
+        if now < (low if aim is None else top - 0.05) and not levelled:
             level()
         if now < low and not takes:                        # a lead with notes that stays short: another sound
             swap()
@@ -519,7 +524,7 @@ def lead_level(score: dict, parts: dict, rate: int, drop: dict, material=None, *
     return answer | {"say": say}
 
 
-def for_render(score: dict, rendered, material=None, *, play_alone=None) -> list[dict]:
+def for_render(score: dict, rendered, material=None, *, play_alone=None, aim: float | None = None) -> list[dict]:
     """One answer per drop of a finished render."""
     out = []
     for kind, name, a, b in standards.sections(score, rendered):
@@ -527,7 +532,7 @@ def for_render(score: dict, rendered, material=None, *, play_alone=None) -> list
             continue
         drop = next(s for s in score["sections"] if s["kind"] == "drop" and (s.get("name") or s["kind"]) == name)
         parts = {n: x[a:b] for n, x in rendered.tracks.items()}
-        out.append(lead_level(score, parts, rendered.rate, drop, material, play_alone=play_alone))
+        out.append(lead_level(score, parts, rendered.rate, drop, material, play_alone=play_alone, aim=aim))
     return out
 
 

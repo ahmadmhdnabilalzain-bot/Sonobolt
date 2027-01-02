@@ -322,3 +322,14 @@ def test_the_made_lead_this_song_gets_is_tried_first(monkeypatch):
                                                                "from": 5, "to": 9}]}
     found = ll._partners(score, score["tracks"][:1], DROP, types.SimpleNamespace(figure=None, tunes={}))
     assert [t["sound"] for t in found][:2] == ["synth.reed_loud", "synth.pluck_bright"]
+
+
+def test_with_an_aim_a_lead_over_the_floor_is_raised_to_it_and_nothing_else_is_touched(partner):
+    """The draft aims over the floor, for what later steps take. Over the floor no drum is cut and nothing is added."""
+    score, parts = made(3.5)                                              # the drums cover the lead's band
+    got = ll.lead_level(score, parts, R, DROP, aim=4.5, **partner)
+    assert [(m["step"], m["track"]) for m in got["moves"]] == [("level", "hook")] and not got["fault"] and got["want_db"] == 4.5
+    assert got["moves"][0]["level_db"] == pytest.approx(1.0, abs=0.11)
+    assert ll.lead_level(*made(4.6), R, DROP, aim=4.5)["moves"] == []
+    sung = made(3.5, voice=0.5)
+    assert ll.lead_level(*sung, R, DROP, aim=4.5)["moves"] == []          # the singer sings: what stands is enough

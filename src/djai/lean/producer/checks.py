@@ -1690,6 +1690,14 @@ def _the_songs_own(score: dict, material, bar: float, pc: int, cache: dict) -> b
     return bool(heard[(pc - moved) % 12] >= THERE_SHARE * heard.sum() > 0)
 
 
+def key_pcs(material, move: float = 0, signature=render_parts.signature) -> set | None:
+    """The pitch classes of the song's key moved ``move`` semitones (a minor key with its raised seventh); None for a maqam
+    or where no key is read. The notes here and the draft's chords are held against these."""
+    if getattr(material, "maqam", None) or (sig := signature(getattr(material, "key", None))) is None:
+        return None
+    return {(sig + move + s) % 12 for s in (*MAJOR_STEPS, *([8] if "min" in material.key.lower() else []))}
+
+
 def key_reading(score: dict, material, studio=None, move: float | None = None) -> dict | None:
     """The one reading of the new pitched notes against the song's key, for the delivery and the score check alike; None where
     the key is not read or the song is in a maqam. ``studio``: the delivery's (left out, the renderer's own); ``move``: how far
@@ -1701,7 +1709,7 @@ def key_reading(score: dict, material, studio=None, move: float | None = None) -
     from .delivery import NOTES_IN_KEY          # the limit the delivery refuses by
 
     signature = studio.signature if studio else render_parts.signature
-    if getattr(material, "maqam", None) or (sig := signature(getattr(material, "key", None))) is None:
+    if key_pcs(material, 0, signature) is None:
         return None
     notes_of = studio.notes_of if studio else render_parts.notes_of
     sounds = studio.sounds() if studio else sound_registry.sounds()
@@ -1710,7 +1718,7 @@ def key_reading(score: dict, material, studio=None, move: float | None = None) -
         moves = sorted({p.get("pitch", 0) for t in score["tracks"] if t.get("part") in VOICE_PARTS for p in t.get("play") or []
                         if "take" in p}, key=abs)
         move = moves[0] if moves else 0
-    scale = {(sig + move + s) % 12 for s in (*MAJOR_STEPS, *([8] if "min" in material.key.lower() else []))}
+    scale = key_pcs(material, move, signature)
     bar_s, cache, notes = 240.0 / float(score["bpm"]), {}, []
     for track in score["tracks"]:
         sound = sounds.get(track.get("sound"))
