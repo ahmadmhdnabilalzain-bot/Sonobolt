@@ -133,7 +133,7 @@ def test_the_producer_gets_a_whole_build_from_one_tool():
 
 @pytest.mark.parametrize("kind", sorted(set(bu.KINDS) - set(bu.QUIET)))
 def test_a_bed_runs_into_the_drop_lower_in_the_hole_and_the_body_stops_there(kind):
-    built = made(kind)
+    built = made(kind, style="house")          # a style with no one-layer rule: the bed and the body both play
     drop = built["drop_at"]
     hole = drop - (0.25 if kind in bu.LONG else 1)                     # a long climb stops for one beat, not a bar
     bed = next(t for t in built["tracks"] if t["name"].endswith(" bed"))
@@ -301,7 +301,7 @@ def test_the_song_s_chords_are_moved_to_the_build_s_bars():
 @pytest.mark.parametrize("bars", (8, 16))
 def test_a_build_too_long_to_be_shown_comes_in_pieces_that_lose_nothing(bars):
     every_bar = [[9 + k, c] for k, c in enumerate(["Am", "F", "C", "G"] * 4)]
-    ask = {"from_bar": 9, "bars": bars, "kind": "chord_pulse", "chords": every_bar}
+    ask = {"from_bar": 9, "bars": bars, "kind": "chord_pulse", "chords": every_bar, "style": "house"}      # bed and pulse
 
     def shown(**more):
         said = agent.look(None, [{"tool": "build_up", "args": {**ask, **more}}])
@@ -318,7 +318,7 @@ def test_a_build_too_long_to_be_shown_comes_in_pieces_that_lose_nothing(bars):
                 tracks[track["name"]]["play"] += track["play"]
             else:
                 tracks[track["name"]] = track
-    assert list(tracks.values()) == bu.build("chord_pulse", 9, bars, chords=every_bar)["tracks"]
+    assert list(tracks.values()) == bu.build("chord_pulse", 9, bars, "house", chords=every_bar)["tracks"]
     with pytest.raises(ValueError, match="piece"):
         pattern_tools.build_up(**ask, piece=first["of"] + 1)
 
@@ -548,8 +548,8 @@ def test_a_third_build_may_take_the_low_end_as_an_earlier_one_did_but_not_its_ki
 
 def test_the_wide_rising_instruments_are_held_narrow_enough_for_mono():
     """Measured on a render: at their own width the pitched riser lost 1.2 dB and the swell 2.2 dB of a third octave."""
-    swell = next(t for t in made("swell")["tracks"] if t["name"].endswith("swell"))
-    tone = next(t for t in made("hand_drums")["tracks"] if t["name"].endswith("riser tone"))
+    swell = next(t for t in made("swell", style="house")["tracks"] if t["name"].endswith("swell"))
+    tone = next(t for t in made("hand_drums", style="house")["tracks"] if t["name"].endswith("riser tone"))
     assert max(p[1] for p in swell["moves"]["width"]) <= 0.6 and max(p[1] for p in tone["moves"]["width"]) <= 0.7
 
 
