@@ -1107,3 +1107,20 @@ def test_the_masters_own_attack_floor_takes_nothing_from_a_mix_that_came_in_unde
     soft, hard = (dm._Hits(mix(strength), 18.0, 9.0, 5.0, rate) for strength in (0.03, 1.0))
     assert 0 < soft.before < 5.0 and soft.attack_floor == soft.before
     assert hard.before > 5.0 and hard.attack_floor == 5.0
+
+
+def test_a_drafts_last_act_keeps_its_final_scores_tracks_for_who_comes_next(tmp_path, monkeypatch):
+    """The engineer reads the file and renders it: the tracks of exactly that reading are made before the draft ends."""
+    drafting = importlib.import_module("djai.lean.producer.draft")
+    score_given = {"bpm": BPM, "bars": BARS, "tracks": []}
+    monkeypatch.setattr(drafting, "_load", lambda folder: SONG)
+    monkeypatch.setattr(drafting, "draft", lambda *a, **k: {"score": score_given, "choices": [], "not_known": []})
+    monkeypatch.setattr(drafting.scores, "check", lambda *a: [])
+    monkeypatch.setattr(drafting.agent, "read_score", lambda path, material: {"read from": Path(path).name})
+    made = []
+    monkeypatch.setattr(renderer, "render", lambda score, material, **k: made.append((score, material, k)))
+    out = tmp_path / "score.json"
+    assert drafting.main(["song", "--style", "club", "--out", str(out)]) == 0
+    assert made == [({"read from": "score.json"}, SONG, {"tracks_only": True})]
+    monkeypatch.setattr(renderer, "render", lambda *a, **k: (_ for _ in ()).throw(RenderError("track 'x': no such sound")))
+    assert drafting.main(["song", "--style", "club", "--out", str(out)]) == 0          # the draft is written either way

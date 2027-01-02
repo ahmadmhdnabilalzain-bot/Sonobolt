@@ -1002,7 +1002,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--out", required=True, type=Path)
     a = ap.parse_args(sys.argv[1:] if argv is None else argv)
     try:
-        got = draft(_load(a.folder), a.style, a.form, a.variant, a.bpm, a.seed, without=[x for x in a.without.split(",") if x])
+        material = _load(a.folder)
+        got = draft(material, a.style, a.form, a.variant, a.bpm, a.seed, without=[x for x in a.without.split(",") if x])
     except ValueError as exc:
         print(exc)
         return 1
@@ -1010,7 +1011,20 @@ def main(argv: list[str] | None = None) -> int:
     a.out.with_suffix(".choices.txt").write_text(told(got), encoding="utf-8")
     wrong = scores.check(agent.written_out({k: v for k, v in got["score"].items() if k != "bass_line"}), None)
     print(told(got) + ("" if not wrong else "CANNOT BE PLAYED: " + "; ".join(wrong)))
+    if not wrong:
+        _keep_tracks(a.out, material)
     return int(bool(wrong))
+
+
+def _keep_tracks(out: Path, material) -> None:
+    """The last act of a draft: the tracks of its final score, read as the engineer reads it, made into the store the next
+    render looks in, so that nothing of them is made twice. No mix or master; a draft that cannot be rendered stays written."""
+    from . import render
+
+    try:
+        render.render(agent.read_score(out, material), material, tracks_only=True)
+    except Exception as exc:  # noqa: BLE001 - the engineer says what is wrong with it when he renders
+        print(f"the draft's tracks were not made ahead: {type(exc).__name__}: {exc}")
 
 
 if __name__ == "__main__":
