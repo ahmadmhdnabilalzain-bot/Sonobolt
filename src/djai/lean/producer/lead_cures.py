@@ -6,7 +6,7 @@ from __future__ import annotations
 import copy
 import math
 
-from . import instrument_fit, lead_level, recorded, score as sc
+from . import instrument_fit, recorded, score as sc
 
 LOOP_BARS = 2
 
@@ -40,6 +40,8 @@ def _plays_in(track: dict, drop: dict) -> bool:
 
 def _lifted(score: dict, material, drops: list) -> dict | None:
     """``lead_level`` read again on this render: its lifts, boosts, swaps and partners; no cut, nothing lowered."""
+    from . import lead_level            # deferred: it imports the engineer, which offers this module
+
     names = {s.get("name") or s["kind"] for s in drops}
     new = score
     for answer in lead_level.for_render(score, _render(score, material), material):

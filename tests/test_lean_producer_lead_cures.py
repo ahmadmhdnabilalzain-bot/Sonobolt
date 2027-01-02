@@ -1,4 +1,7 @@
 """A lead that is too quiet is never cured by taking away: a lift, then another instrument, then the looped singer."""
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 from djai.lean.producer import engineer, lead_cures, lead_level, score as sc
@@ -54,3 +57,8 @@ def test_the_loop_never_lands_on_bars_the_singer_already_sings():
     assert [p["at"] for p in loop["play"]] == [25, 27, 29, 31]
     score["tracks"][2]["play"].append({"take": [17, 25], "at": 25})
     assert lead_cures._looped(score, [score["sections"][1]]) is None
+
+
+def test_the_module_can_be_the_first_one_imported():
+    run = subprocess.run([sys.executable, "-c", "import djai.lean.producer.lead_cures"], capture_output=True, text=True, env=os.environ)
+    assert run.returncode == 0, run.stderr[-400:]
