@@ -53,15 +53,16 @@ def test_the_agent_can_call_it():
 
 
 def test_of_what_the_checks_say_only_the_faults_are_kept_not_what_is_worth_a_look():
-    text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 4.6 dB from bar 5, before "
-            "the hole; the beat's lows stop at once in bar 11 instead of leaving step by step.")
-    assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts"]
+    text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 12 dB inside the build at bar 5; "
+            "the beat's lows stop at once in bar 11 instead of leaving step by step.")
+    assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts", "the level falls 12 dB inside the build at bar 5"]
 
 
 def test_a_build_is_refused_for_falling_inside_itself_or_standing_too_near_its_drop():
     assert fit.shape_faults([-20, -20, -21, -22, -21, -20, -19, -27], jump=4.0) == []          # the last bar is the hole
-    said = fit.shape_faults([-20, -20, -24, -21, -21, -20, -19, -27], jump=2.0)
-    assert any("falls 4" in x for x in said) and any("2 dB under its drop" in x for x in said)
+    assert fit.shape_faults([-20, -20, -27, -21, -21, -20, -19, -27], jump=4.0) == []          # 7 dB: releases waver so
+    said = fit.shape_faults([-20, -20, -32, -21, -21, -20, -19, -27], jump=2.0)
+    assert any("falls 12" in x for x in said) and any("2 dB under its drop" in x for x in said)
 
 
 def test_leaving_kinds_out_does_not_make_the_first_build_the_quiet_one():

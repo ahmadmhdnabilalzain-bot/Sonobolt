@@ -383,6 +383,10 @@ def main(argv: list[str] | None = None) -> int:
           + (f"The best score is turn {made['best']}: {args.out / 'best_score.json'}" if made["best"] else "No score was played."))
     if got := made.get("delivery"):
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
+    if left := made.get("left_out"):
+        print("left out so that it passes: " + "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in left))
+    if said := made.get("customer"):
+        print(f"for the customer: {said}")
     if made.get("ask"):
         print("left to a person:\n" + "\n".join(f"- step {n}: {words}" for n, words in made["ask"]))
     if taste := made.get("taste"):

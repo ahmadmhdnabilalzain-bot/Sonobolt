@@ -113,6 +113,7 @@ KINDS = ("intro", "verse", "pre", "chorus", "build", "drop", "break", "bridge", 
 ROLES = ("kick", "snare", "hats", "percussion", "bass", "chords", "lead", "texture", "voice", "song", "fx")
 PARTS = ("voice", "lead", "backing", "music", "melody", "drums", "bass")
 MOVES = {"level": (-60, 12), "lowpass": (40, 20000), "highpass": (10, 12000), "pan": (-1, 1), "room": (-60, 6), "hall": (-60, 6), "echo": (-60, 6), "width": (0, 1.5)}
+TRACK_LEVEL, SECTION_LEVEL = (-40, 12), (-24, 0)        # a track's or bus's "level", and a section's own
 SHAPES = ("linear", "scurve", "slow", "fast", "hold")
 BUS_MOVES = ("level", "highpass", "lowpass", "width")          # what can move on a whole bus
 FX_SPAN, FX_AT = ("riser", "snare_roll", "downlifter", "silence"), ("impact", "crash", "reverse")
@@ -210,7 +211,7 @@ def _sections(score: dict, bars: int) -> list[str]:
             out.append(f"{said}: kind is one of {', '.join(KINDS)}")
         if not _number(s.get("energy"), 0, 1):
             out.append(f"{said}: energy is a number from 0 to 1")
-        if not _number(s.get("level", 0), -24, 0):
+        if not _number(s.get("level", 0), *SECTION_LEVEL):
             out.append(f"{said}: level is -24 to 0, dB under the loudest 8 bars")
         elif s.get("kind") == "chorus" and s.get("level", -9) > CHORUS_UNDER and not str(s.get("why") or "").strip():
             out.append(f"{said}: a sung chorus stays {-CHORUS_UNDER} dB or more under the drop; say \"why\" it may come nearer")
@@ -418,7 +419,7 @@ def _track(track: dict, names: list[str], score: dict, bars: int, song: dict | N
                     if k not in sound.params or not _number(v, sound.params[k].low, sound.params[k].high)]
     if "role" in track and track["role"] not in ROLES:
         out.append(f"role is one of {', '.join(ROLES)}")
-    for key, low, high in (("level", -40, 12), ("pan", -1, 1), ("swing", 0, 0.6), ("groove", 0, 1), ("nudge_ms", -30, 30)):
+    for key, low, high in (("level", *TRACK_LEVEL), ("pan", -1, 1), ("swing", 0, 0.6), ("groove", 0, 1), ("nudge_ms", -30, 30)):
         if not _number(track.get(key, 0), low, high):
             out.append(f"{key} is {low} to {high}")
     if "choke" in track and not (isinstance(track["choke"], str) and track["choke"]):
@@ -456,7 +457,7 @@ def _buses(buses: dict, names: list[str], bars: int) -> list[str]:
     for name, bus in buses.items():
         said = f"bus {name!r}"
         out += [f"{said}: {wrong}" for wrong in _unknown("a bus", bus) + _strip(bus, tuple(names)) + _bus_moves(bus.get("moves", {}), bars)]
-        if not _number(bus.get("level", 0), -40, 12):
+        if not _number(bus.get("level", 0), *TRACK_LEVEL):
             out.append(f"{said}: level is -40 to 12")
         for track in bus.get("tracks") or [None]:
             if track not in names:
