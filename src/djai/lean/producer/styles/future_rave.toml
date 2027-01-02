@@ -58,6 +58,13 @@ hand_drums = 0.3
 moods = ["festival", "dark", "energetic", "rave", "night", "epic"]
 against = ["calm", "intimate", "quiet", "warm", "wedding", "relaxed"]
 
+# ---- rules ----
+# lead_alone: lead_level leaves a loud lead as it is. The lead's figure (1 January): the released remixes' parts from 500 Hz up in
+# the loud 8-bar blocks put the future rave music 19.6 dB and the voice 11.7 dB over the drums (set 6, one block, our splitter);
+# the drums have no hats there, so a lead 11 to 15 dB over them is the style, not a fault. Keep it under +20.
+[rules]
+lead_alone = true
+
 # ---- drums (every pattern is our own; S0: 16 strokes a bar in the drop, strokes only in the last bar of a build) ----
 [[drums]]
 role = "kick"
