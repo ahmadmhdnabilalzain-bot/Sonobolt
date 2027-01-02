@@ -244,6 +244,9 @@ def number_beats(beats: np.ndarray, period: float, strength, wanders: bool = Fal
     used to tell an off-beat run from a real one. Returns (numbers, times, info)."""
     beats = np.unique(np.asarray(beats, float))
     runs = _steady_runs(beats, period, wanders)
+    if wanders and (usual := _steady_runs(beats, period)):
+        # a stretch only a wandering song counts fills a gap: counted from one side only, nothing confirms its count
+        runs = [r for r in runs if r[1] > usual[0][0] and r[0] < usual[-1][1]]
     info = {"runs": len(runs), "offbeat_runs": 0, "uncounted_gaps": 0}
     if not runs:
         k = np.round((beats - beats[0]) / period).astype(int)

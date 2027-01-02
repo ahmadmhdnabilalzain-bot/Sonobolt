@@ -412,6 +412,22 @@ def test_a_stretch_a_few_percent_off_the_songs_tempo_is_counted_though_its_beats
     assert len(ot.number_beats(beats, 0.433, weight)[1]) < len(beats)
 
 
+@pytest.mark.parametrize("side", ["before", "after"])
+def test_the_wandering_count_fills_gaps_and_neither_starts_nor_ends_the_count(side):
+    """The same uneven stretch with a stretch every song counts on one side only: nothing on the other side confirms its
+    count, so the song is numbered as ever and what lies there is drawn as before."""
+    uneven = [0.40, 0.42, 0.44, 0.42] * 8
+    steps = uneven + [0.433] * 60 if side == "before" else [0.433] * 60 + uneven
+    beats = np.concatenate(([0.0], np.cumsum(steps)))
+
+    def weight(ts):
+        return np.ones(len(ts))
+    usual = ot.number_beats(beats, 0.433, weight)
+    assert len(usual[1]) < len(beats)
+    k, t, _ = ot.number_beats(beats, 0.433, weight, wanders=True)
+    assert np.array_equal(t, usual[1]) and np.array_equal(k, usual[0])
+
+
 def test_no_key_frame_is_written_on_the_first_sample(monkeypatch):
     """A pin on frame 0 makes Rubber Band move the whole piece (22 ms on a real drum stem), so a time that rounds there is left out."""
     pins = []
