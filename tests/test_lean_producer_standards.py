@@ -1190,3 +1190,11 @@ def test_a_drop_that_carries_on_from_a_drop_asks_for_no_bass_out_in_the_middle_o
                                      report={"tracks": {"kick": {"role": "kick"}}})
     got = {p["name"]: p for p in standards.measure(score, rendered)["passages"]}
     assert "bass_out_db" in got["drop 1"] and "bass_out_db" not in got["drop 1b"]
+
+
+def test_a_round_may_not_buy_its_figures_with_the_drop_s_loudness():
+    drops = lambda *v: {"passages": [{"kind": "drop", "lufs": x} for x in v] + [{"kind": "verse", "lufs": -6.0}]}
+    assert engineer.cost_of_loudness(drops(-10.3, -10.4), drops(-11.2, -11.4), []) == pytest.approx(0.9)
+    assert engineer.cost_of_loudness(drops(-10.3), drops(-10.7), []) == 0.0, "half a unit is let pass"
+    broken = [{"id": "attack", "severity": 1.0, "off": -2.0}]
+    assert engineer.cost_of_loudness(drops(-10.3), drops(-11.2), broken) == 0.0, "the start broke a floor: loudness gives way to the hits"

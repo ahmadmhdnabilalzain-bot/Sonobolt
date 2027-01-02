@@ -507,6 +507,7 @@ FLOORS = ("attack", "peak_over_average", "limiting", "true_peak")       # no gai
 CALMER = (("lead", "leader", "under"), ("tone",))                               # what is left out after a broken floor, and next
 PEAKS = ("soften", "density", "bus")                                    # the moves on the drums' peaks: before the lead
 LOUD = ("master", "clip", "density")                                    # the loudness moves: the first to give way
+LOUDNESS_LOST_LU = 0.5                  # what the rounds together may take off the loudest drop: no more
 
 
 def _floors_broken(before: list, after: list) -> list:
@@ -514,6 +515,17 @@ def _floors_broken(before: list, after: list) -> list:
     was = {(f["id"], f["where"]): abs(f.get("off", 0.0)) for f in before if f["id"] in FLOORS and not f.get("remark")}
     return [f for f in after if f["id"] in FLOORS and not f.get("remark") and f["severity"] > 0
             and abs(f["off"]) > was.get((f["id"], f["where"]), 0.0) + 0.1]
+
+
+def cost_of_loudness(start_got: dict, got: dict, start_faults: list) -> float:
+    """By how much the loudest drop fell under the start's, where that is more than ``LOUDNESS_LOST_LU`` and the start broke no
+    floor (where it did, loudness gives way to the hits); else 0."""
+    loudest = [max((p["lufs"] for p in g["passages"] if p["kind"] == "drop" and p.get("lufs") is not None), default=None)
+               for g in (start_got, got)]
+    if None in loudest or any(f["id"] in FLOORS and f["severity"] > 0 and not f.get("remark") for f in start_faults):
+        return 0.0
+    lost = loudest[0] - loudest[1]
+    return lost if lost > LOUDNESS_LOST_LU else 0.0
 
 
 def _kind(key) -> str:
@@ -853,6 +865,7 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         cleaned = [*cleaned, f"master lufs {asked:g} -> {aim:g}: the loudness rule asks no more than this, whatever a score or a style says"]
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
+    start_got = got
     start, first_faults, history = copy.deepcopy(score), faults, [score]      # to keep the style's balance at the end
     if held := _hold_the_ask(score, got):
         told.append(held)
@@ -933,6 +946,12 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
                 if calm < len(CALMER):        # proposed anew, without what lifts, then without what colours
                     calm += 1
                     told += [f"not kept: a round that would have broken a floor ({', '.join(sorted({f['id'] for f in broken}))})"]
+                    break
+                continue
+            if lost := cost_of_loudness(start_got, new_got, first_faults):
+                if calm < len(CALMER):
+                    calm += 1
+                    told += [f"not kept: a round that would have cost the loudest drop {lost:.1f} LU"]
                     break
                 continue
             weight = standards.penalty(new_faults)
