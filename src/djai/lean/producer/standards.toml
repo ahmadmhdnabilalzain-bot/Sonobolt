@@ -378,6 +378,20 @@ how = "at the top 0.1 percent of the tracks summed, each drum track's part of th
 ours = "the third and the 8 dB (the lead: more than about a third, well under the mix); no release measured, their parts are split and not per drum"
 source = "the lead's rule of 1 January 2027, from song 99 where a clap 14 dB under the mix made 47 percent of the peaks"
 
+[[standard]]
+id = "later_drop"
+what = "a later drop against the first"
+unit = "dB"
+scope = "song"
+low = -0.3
+sure = "medium"
+scale = 1.0
+low_trouble = "the drop is weaker than the break"
+recordings = 0
+how = "loudness of each later drop less loudness of the first"
+ours = "the 0.3 dB of slack"
+source = "the lead's rule of 1 January 2027: the second drop may be fuller and wider, never quieter"
+
 # ------------------------------------------------------------------------------------------------ examples, no pass mark
 [[example]]
 what = "kick bodies of released remixes"

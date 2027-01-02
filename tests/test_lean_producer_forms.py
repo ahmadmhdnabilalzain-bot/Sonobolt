@@ -236,3 +236,9 @@ def test_the_tool_lists_the_forms_and_fits_one():
     assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text and '"bass_line": true' in text
     with pytest.raises(ValueError, match="no form"):
         forms.tool(song(), name="polka")
+
+
+def test_a_bar_a_hair_short_of_whole_is_the_whole_bar():
+    """Sums of sixteenths come out a hair under: the take must not lose a bar by it."""
+    got = forms._take("music", 98.062, 98.062 + (168 - 167.062), 167.9999999999)
+    assert got["take"] == [98.062, 99] and got["at"] == 168
