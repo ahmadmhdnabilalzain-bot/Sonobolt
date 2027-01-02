@@ -67,6 +67,8 @@ LONG_TOOLS = {"style": 30_000, "vocal_plan": 16_000, "improve": 16_000, "form": 
               "draft": 60_000}                                                               # read whole
 TASTE = {"verdict": "not judged", "why": "no listener is trusted to judge a remix: it failed its exam"}
 RULE_REFUSALS = 4                                  # scores said back for the style's rules (never rendered); then the run ends
+BODY_HZ = (300, 1000)                              # where a drop too thin is a missing part, not a fault of the mix
+NO_BODY = "Where it is too little between 300 and 1000 Hz, the drop has no body there: add or change the chord part."
 TONE_BANDS = 4                                     # of a tone fault's third octaves whose filling parts are named
 ENGINEER_ENTRIES = 6                               # of the engineer's entries for what was found, brought to the next turn
 FOUND_ENTRIES = 12                                 # of a search of the pool
@@ -890,6 +892,10 @@ def _played(material, tools: Studio, s: dict, folder: Path, audio: str, bars=Non
     lines += [{"name": "style_rules", "state": "fault", "bar": None, "text": x} for x in broken]
     if not bars:
         _filled(rendered, s, lines)
+    for line in lines:                  # a thin body is a missing part (the lead, 2 January): his to write, no mix move mends it
+        if line["name"] == "tone" and line["state"] == "fault" and any(
+                BODY_HZ[0] <= int(hz) <= BODY_HZ[1] for hz in re.findall(r"too little at (\d+) Hz", line["text"])):
+            line["text"] += f" {NO_BODY}"
     if bars:
         x = np.asarray(rendered.mix, np.float32)
         lines.append({"name": "level of these bars", "state": "ok", "bar": None, "text":

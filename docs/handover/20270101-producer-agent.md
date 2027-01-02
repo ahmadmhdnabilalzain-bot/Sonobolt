@@ -231,7 +231,8 @@ material, the style rules, and the looking tools (the draft and the build propos
 checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
 once more on the gate's reading, another instrument on the hook, the looped singer) and keeps the first with no fault
 (`result["cured"]`). **Not yet written** (asked of production). A tone fault sent back names the parts that fill its third
-octaves in the drop, measured from the played tracks.
+octaves in the drop, measured from the played tracks; too little between 300 and 1000 Hz is also said to be a missing chord
+part (the lead, 2 January).
 
 ## Three songs through the whole loop, 2 January 2027 (stand-in thinking, real studio, nothing paid)
 The lead's test: 100 (afro house), 99 (house), 66 (house). All three refused to deliver, with a customer sentence and every

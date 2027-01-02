@@ -2136,3 +2136,12 @@ def test_the_build_lengths_offered_are_the_voice_loops_own(monkeypatch):
     _stand_in(monkeypatch, voice_loops=SimpleNamespace(BUILDS=(8, 16), tool=lambda *a, **k: ""))
     (line,) = [x for x in agent.protocol().split("\n") if x.startswith("- loops:")]
     assert "8 or 16" in line and "4, 8" not in line and "{" not in line
+
+
+@pytest.mark.parametrize(("hz", "said"), [(800, True), (300, True), (1000, True), (252, False), (10159, False)])
+def test_a_drop_too_thin_between_300_and_1000_hz_is_called_a_missing_chord_part(tmp_path, hz, said):
+    studio = Studio()
+    studio.check = lambda r, s, m: [Line("tone", "fault", 1, f"drop: too little at {hz} Hz, -40 dB where releases hold -20")]
+    model = Model(hand_in(remix()), hand_in(remix(name="b"), content=True))
+    run(tmp_path, model, studio, turns=2)
+    assert ("the drop has no body there: add or change the chord part" in model.asked[1][1]) is said
