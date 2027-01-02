@@ -237,6 +237,14 @@ def _turn(number: int, sound: str) -> str:
     return hashlib.sha256(f"{number}:{sound}".encode()).hexdigest()
 
 
+def _named(score: dict) -> list[str]:
+    """The sounds the style, as this score's variant plays it, wants on a drop's chords before any other (``chords.first``)."""
+    try:
+        return list(styles.style(score.get("style"), score.get("variant")).chords.get("first") or [])
+    except (KeyError, ValueError):
+        return []
+
+
 def _candidates(score: dict, material, number: int) -> list[str]:
     recorded, made = BODIES.get(score.get("style"), BODIES["club"])
     known = sound_registry.sounds()
@@ -250,9 +258,10 @@ def _candidates(score: dict, material, number: int) -> list[str]:
     def usable(names):
         return [n for n in names if n in known and known[n].kind == "notes" and known[n].ready()]
 
-    real = sorted(usable(recorded), key=lambda n: _turn(number, n))
-    ours = sorted(usable(made), key=lambda n: (n != pick, _turn(number, n)))
-    return real[:RECORDED_TRIED] + ours[:MADE_TRIED]
+    named = sorted(usable(_named(score)), key=lambda n: _turn(number, n))
+    real = sorted(usable(n for n in recorded if n not in named), key=lambda n: _turn(number, n))
+    ours = sorted(usable(n for n in made if n not in named), key=lambda n: (n != pick, _turn(number, n)))
+    return named + real[:max(RECORDED_TRIED - len(named), 0)] + ours[:MADE_TRIED]
 
 
 def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, mix=None, play=None, like: tuple | None = None) -> dict:
@@ -381,8 +390,10 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
                 "sound": sound_name, "register": register}
 
     found, order = [], _candidates(score, material, number)
-    if like:                                            # one remix, one chord sound: the other drop's first
-        order = [like[0], *(n for n in order if n != like[0])]
+    named = _named(score)
+    if like:                                            # one remix, one chord sound: the other drop's first, after the variant's own
+        ahead = [n for n in order if n in named and like[0] not in named]
+        order = [*ahead, like[0], *(n for n in order if n != like[0] and n not in ahead)]
     for at, sound_name in enumerate(order):
         if (sound_name, REGISTERS[0]) not in made and (sound_name, REGISTERS[1]) not in made:
             listen([sound_name] if like and at == 0 else order[at:])
@@ -394,6 +405,9 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         if not one:
             continue
         found.append(one)
+        if sound_name in named and one["excess"] <= CLOSE_ENOUGH_DB:   # the variant's own sound does the job: the others are not asked
+            found = [one]
+            break
         if like and sound_name == like[0] and one["excess"] <= NEAR_DB:
             found = [one]
             break

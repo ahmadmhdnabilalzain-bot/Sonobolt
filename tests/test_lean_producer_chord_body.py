@@ -13,6 +13,7 @@ SECONDS = BARS * 4 * 60 / 124
 CENTRES = np.array(passage.CENTRES)
 MID = (CENTRES > 380) & (CENTRES < 1060)
 ALLOWS = cb._Singer.allows
+CANDIDATES = cb._candidates
 CHORDS = [[1, "Am7"], [3, "Fmaj7"], [5, "Dm7"], [7, "G"]]
 DROP = {"name": "drop 1", "kind": "drop", "from": 1, "to": 1 + BARS, "energy": 0.95}
 
@@ -252,3 +253,24 @@ def test_in_the_finished_mix_the_part_is_turned_down_until_the_singer_holds_or_t
     loud[0] = 100.0
     gone = cb._held(score(), got, stems, RATE)
     assert gone["add"] is None and "taken out" in gone["say"]
+
+
+def test_piano_house_tries_its_pianos_first_and_keeps_one_that_closes_the_hole(stub, monkeypatch):
+    play, _ = stub
+    for sound in sound_registry.sounds().values():                              # a machine without the packs must order them too
+        monkeypatch.setattr(type(sound), "ready", lambda self: True)
+    pianos = {"keys.house_piano", "piano.house"}
+    for number in range(12):
+        order = CANDIDATES(score(variant="piano"), Song(number), number)
+        assert set(order[:2]) == pianos and len(order) == len(set(order)) > 2
+    assert any(set(CANDIDATES(score(), Song(n), n)[:2]) != pianos for n in range(12))       # no variant: the song's order
+
+    bright = shaped(np.where(MID, median(), np.where(CENTRES > 4000, median() + 8, -60.0)), seed=3)
+
+    def by_sound(track, companions):                                            # the pianos fill the hole but are no "body"
+        return bright if track["sound"] in pianos else body(0.7)
+
+    parts = {"voice": holed()}
+    assert cb.choose(score(), Song(), DROP, parts, play=by_sound)["sound"] == "keys.organ"
+    got = cb.choose(score(variant="piano"), Song(), DROP, parts, play=by_sound)
+    assert got["sound"] in pianos and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
