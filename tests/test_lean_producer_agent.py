@@ -2252,3 +2252,26 @@ def test_a_run_killed_after_the_ears_answered_does_not_send_the_song_to_be_heard
         run(tmp_path, model, hear=ears)
     run(tmp_path, model, hear=ears)
     assert sorted(heard) == ["know", "meet"]
+
+
+def _ready(monkeypatch, gone=()):
+    ran = []
+    ready = SimpleNamespace(parser=lambda sub: sub.add_parser("ready").add_argument("folder"), run=lambda args: ran.append(args.folder) or 1,
+                            stops=lambda args: list(gone))
+    _stand_in(monkeypatch, ready=ready)
+    return ran
+
+
+def test_the_ready_check_of_the_ears_is_a_command_and_the_gate_of_make(command, tmp_path, capsys, monkeypatch):
+    ran = _ready(monkeypatch, ["no grid: build the folder again"])
+    assert command.main(["ready", "07"]) == 1 and ran == ["07"]
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 2
+    assert "producer: missing: no grid: build the folder again" in capsys.readouterr().err
+
+
+def test_a_long_version_that_failed_is_said_for_the_person_who_hands_over(command, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(agent, "make", lambda *a, **k: {"done": True, "stopped": "signed", "turns": [], "usd": 0.0, "best": 1,
+                                                          "delivery": {"ok": True, "folder": "d", "extended": "failed: no room"}})
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
+    assert "The long version could not be made: no room The remix is delivered and complete" in capsys.readouterr().out
