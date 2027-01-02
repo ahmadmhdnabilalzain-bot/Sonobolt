@@ -603,3 +603,23 @@ def test_tracks_that_differ_only_in_when_they_play_are_one_track(monkeypatch):
     assert len(set(names)) == len(names) and "kick" in names
     assert {n for c in got["choices"] for n in c.get("tracks", [])} <= set(names)
     assert playable(got["score"], song()) == []
+
+
+@pytest.mark.parametrize("listed", [True, False])            # a style file that names no form is no error
+@pytest.mark.parametrize("style", styles.names())
+def test_no_style_needs_a_form_to_be_named(monkeypatch, style, listed):
+    if not listed:
+        real = styles.style
+        monkeypatch.setattr(draft.styles, "style", lambda name, variant=None: replace(real(name, variant), forms=()))
+    got = draft.draft(song(), style, kick=kick, offers=proposer([]))
+    assert playable(got["score"], song()) == []
+    assert [x for x in got["choices"] if x["what"] == "form"]
+
+
+def test_until_the_style_tool_has_form_for_the_form_that_follows_the_song_is_taken(monkeypatch):
+    assert styles.style("club").forms[0] != "long mix"
+    monkeypatch.delattr(draft.styles, "form_for", raising=False)
+    monkeypatch.setattr(draft.styles, "_form_for", lambda table, material, bpm, mood: "long mix")
+    got = draft.draft(song(), "club", kick=kick, offers=proposer([]))
+    line = next(x for x in got["choices"] if x["what"] == "form")
+    assert line["tool"] == "styles" and line["answer"].startswith("long mix: ")

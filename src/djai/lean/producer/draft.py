@@ -517,8 +517,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     if form is None and hasattr(styles, "form_for"):    # the style tool picks and says why
         picked = styles.form_for(material, table, bpm)
         form, by, why = picked["name"], "styles", picked["why"]
-    form = form or (table.forms[0] if table.forms else None)
-    if form is None:                                    # the style names none: the studio's own pick, as its "suits" tool takes it
+    if form is None:                                    # no "form_for" yet: the form that follows the song, as "suits" takes it
         form, by = styles._form_for(table, material, bpm, []), "styles"
     try:
         plan = forms.plan(form, material, "full", bpm)
