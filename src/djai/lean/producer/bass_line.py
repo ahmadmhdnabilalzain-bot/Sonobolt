@@ -577,14 +577,15 @@ def _readings(score: dict, rendered, section: dict, kicks: list[float]) -> tuple
 
 
 def _corrected(score: dict, first, again, section: dict, kicks: list[float], aim: float, db: float) -> float:
-    """The level a section needs, by what the two renders read (0 dB and ``db``): the straight line through them, followed to
-    the reading that needs more bass, and no higher than where the line takes the attack or the peaks under their floor."""
+    """The level a section needs, by what the two renders read (0 dB and ``db``): where a reading falls short, or stands more
+    than ``SPARE_DB`` over, the straight line through them is followed to it; the reading that needs more bass decides; and
+    no higher than where the line takes the attack or the peaks under their floor."""
     before, after = (_readings(score, x, section, kicks) for x in (first, again))
     needs = []
     for was, now, wanted in zip(before[:2], after[:2], (aim, TARGET_DB)):
         slope = (now - was) / db
         slope = min(slope, 2.0) if slope >= 0.2 else FOLLOWS           # a reading that barely moved says nothing of its slope
-        needs.append(db + (wanted - now) / slope)
+        needs.append(db if 0 <= now - wanted <= SPARE_DB else db + (wanted - now) / slope)
     level = float(np.clip(max(needs), -MOST_DOWN_DB, MOST_UP_DB))
     for was, now, floor in zip(before[2:], after[2:], (ATTACK_FLOOR_DB, CREST_FLOOR_DB)):
         floor = min(floor, was)
@@ -695,6 +696,7 @@ ATTACK_FLOOR_DB, CREST_FLOOR_DB = render_loud.LEAST_ATTACK_DB, 9.0      # the ba
 BESIDE_HZ = (36.0, 141.0)                   # with the kick: the bass at most ``kick_choice.BASS_UNDER_DB`` under it there
 FOLLOWS = 0.85                    # without the parts: a whole section's reading moves this far for 1 dB of bass
 CHECK_DB = 4.0                    # a move this large is rendered again: the master answers it, which the parts cannot tell
+SPARE_DB = 2.0                    # a reading this little over its aim on the second render is left alone
 MOST_UP_DB, MOST_DOWN_DB = 12.0, 12.0
 CLAPS_DB, SINGER_DB = -10.0, -15.0  # without a kick: where other drums play; the singer alone (released sung parts: -15)
 A_BEAT = 2                        # strokes a bar that make a beat, as the checks count
