@@ -72,7 +72,7 @@ def test_enough_variants_of_every_layer():
     assert len([p for p in loops if p.role == "snare"]) >= 4
     assert len([p for p in loops if p.role == "hats"]) >= 4
     assert len([p for p in loops if p.name.startswith("shaker")]) >= 4
-    assert len([p for p in loops if p.sound == "perc" and "shaker" not in p.want and p.name != "tambourine"]) >= 4
+    assert len([p for p in loops if p.sound.startswith("perc.")]) >= 4                  # hand drums besides the shakers
     assert len([p for p in STYLE.drums if p.fill and "timbale" in p.name]) >= 4
 
 
@@ -113,3 +113,49 @@ def test_the_worked_example_keeps_the_style_rules():
     # style_rules counts a chop as the singer and holds the song's instruments 8 to 10 dB under it too; reported to its owner
     the["tracks"] = [t for t in the["tracks"] if not t.get("sound", "").startswith("chop.")]
     assert style_rules.faults(the, song) == []
+
+
+def test_the_draft_puts_cuts_only_between_the_singers_takes():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    takes = [{"take": [9, 10], "at": 79.875}, {"take": [9, 10], "at": 81.875}]
+    assert draft.free_step(takes, 80) == 15                       # the take before ends on its 15th sixteenth
+    assert draft.free_step(takes, 82) == 15
+    assert draft.free_step(takes, 79) == 11                       # the take starts on the 15th
+    assert draft.free_step([{"take": [1, 5], "at": 1}], 2) is None
+
+
+def test_the_draft_level_rows_hold_and_the_later_section_wins():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    rows = draft.level_rows([(87, 93, 0.0), (93, 103, -3.0)])
+    at = [r[0] for r in rows]
+    assert at == sorted(set(at))
+    assert dict((r[0], r[1]) for r in rows)[93] == -3.0 and rows[-1][:2] == [103, 0]
+
+
+def test_the_draft_takes_a_fast_song_to_moombahton():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    assert draft.variant_for(124) == ("moombahton", 112.0)
+    assert draft.variant_for(94)[0] == "pop"
+
+
+def test_the_song_chooses_and_chooses_the_same_each_time():
+    from types import SimpleNamespace
+
+    from djai.lean.producer import reggaeton_draft as draft
+
+    def song(bpm, key, chords, steps):
+        tune = {"bars": 1, "notes": [[1, step, 1, "A4", 0.8] for step in range(1, steps + 1)]}
+        return SimpleNamespace(bpm=bpm, bars=96, key=key, cents=0, chords=[[i + 1, c] for i, c in enumerate(chords)],
+                               parts=["drums"], tunes={"riff": tune})          # no audio: the number made from the song decides
+
+    style = styles.style("reggaeton", "moombahton")
+    songs = [song(124, "G minor", ["Gm", "Eb"], 3), song(122, "D minor", ["Dm", "Bb"], 9), song(118, "A minor", ["Am", "F"], 4),
+             song(126, "C major", ["C", "G"], 4), *(song(120 + i, "E minor", ["Em", "C"], 4) for i in range(6))]
+    got = [draft.song_choice(m, style) for m in songs]
+    assert draft.song_choice(songs[0], style) == got[0]
+    for one in ("shaker", "hand drums", "lead", "chords", "loud snare"):
+        assert len({str(g[one]) for g in got}) > 1, one
+    assert got[1]["bass"] == "halves" and got[0]["bass"] == "tresillo"        # a busy hook gets the sparser bass

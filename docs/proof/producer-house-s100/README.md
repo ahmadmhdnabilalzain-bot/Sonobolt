@@ -1,58 +1,34 @@
-# The house form on store song 100, from the tools only (2 January 2027)
+# The house form on store song 100, from the `draft` tool (2 January 2027)
 
-No paid model, and no level, move, bar or note chosen by hand except the one constant named below. **Measured. Nobody has
-heard it.** The audio is not in Git. Built on train 2 (`27082ea9`) with daw-survey's build tool (`f1af25e7`) and the checks
-builder's gate (`382374ec`) laid on top.
+No paid model. The score is the `draft` tool's own, then the mix engineer. **Measured. Nobody has heard it.** The audio is not
+in Git. Built on train 3 (`838538d0`) with the newer heads of `production`, `checks`, `daw-survey`, `style-club` and `craft`
+laid on top, and the house style of this branch.
 
-- `assemble.py`: the only new code. It passes one tool's answer to the next; what it had to decide for lack of a tool is the
-  list below.
-- `score.json`: what it wrote, after the mix engineer (`engineer.improve`, three rounds kept). The bass is the flag
-  `"bass_line": true`, not notes; writing it out gives the rendered score exactly.
-- `checks.json`: the check lines of the render.
+- `run_draft.py`: the run. `score.json`: what `draft(…, "house", variant="piano")` wrote, before the engineer; it holds no
+  bass notes. `tools.txt`: the draft's choices, what it did not know, and the engineer's changes (rerunning them gives the
+  rendered mix). `checks.json`: the check lines.
 
 ## What came out
-160 bars at 124 BPM (5:10); the drop is the song's recorded instrumental figure; **73 % of the distinct lines**
-(`voice_plan.share`). **Gate: 0 faults**, 1 not measured (`lead_share`, no splitter). Checks: 46 ok, 12 unsure, 2 fault,
-2 not measured.
+144 bars at 124 BPM; form "built drops" (the style's first). **Gate: 1 fault (`build`)**, 1 not measured. Checks: 47 ok,
+8 unsure, **5 fault**, 2 not measured. Loudest 8 bars -9.1 LUFS, attack 6.1 and 6.0 dB, peak over average 10.0 dB.
+**60 % of the distinct lines** by `voice_plan.share`, under the 70 % rule, while the form tool believed it kept 70 %.
 
-| | Song 100 | Wanted |
-|---|--:|---|
-| Loudest 8 bars, LUFS | -9.0 | about -9 |
-| Attack of the hits in the drops, dB | 6.8, 6.9 | 5 or more |
-| Peak over average, dB | 9.7 | 9 or more |
-| Four bars before each drop, dB under it | -5, -5 | 3 or more, mostly 4 to 7 |
-| Bars right before the drop without low end | 8, 0 | |
-| The two builds apart in the sound picture, dB | 5.1 | 2.5 or more |
+## The faults, each with its owner
+| Fault | What | Owner |
+|---|---|---|
+| `builds`, `gaps`, the gate's `build` | The second build is empty: 3.6 s of dead air in bar 111, nothing grows, the level falls 15 dB | daw-survey (the proposer offered 1 build of 2; others refused by `old_drums_trace`) and craft (`draft` leaves the section empty) |
+| `lead_share` | Drops 3 and 4: the lead stands 0 dB over the drums, 3 needed | production (engineer / `lead_level`) |
+| `tone` | Drop 2: 63 Hz boomy by a little | production (engineer) |
+| `vocal_space` | The first verse has no echo or hall on the voice | craft (`draft` writes no sends) |
+| not a check fault: 60 % of lines | `forms` counts kept lines differently from `share` | style-club and voice |
 
-The builds are two kinds the build tool's proposer offered as passing on this song: a tom roll with the bass out for all
-8 bars, then the music opening wide with no beat. The gate reads no bar without low end before drop 2: the bass tool keeps
-writing the line through it whatever shape the build tool chose.
+## Where I had to step in by hand
+1. **The build proposer** was given a song bar that leaves room for 8 bars: as drafted it read past the song's end and gave no
+   build at all (`track 'b5 bed': take [129, 137]: the song has 133 bars`). Sent to daw-survey.
+2. The draft was written out (`agent.written_out`) before the engineer: its command line takes a written score.
+3. I asked for the `piano` variant; no tool chooses the variant.
+4. The gate was told the two drops that follow builds; given all four drop sections it judged two continuing drops as new ones.
 
-## What the tools cannot do
-### No tool does it, so `assemble.py` decides
-1. **Write a score from a style and a form.** Nothing does; this is the whole of `assemble.py`.
-2. Lay a style's own arrangement with the form tool (`forms.plan` reads only `forms.toml`).
-3. Say at what tempo to take the song in a style (a private function of `styles` is called).
-4. Give the chords of the remix's bars from the takes of the plan.
-5. Choose among a style's patterns beyond their energy range: the first that fits is taken every time.
-6. Put the song's own swing on the new drums: the style's usual swing is written.
-7. Say which song bar lies under a build.
-8. **Write how far a build lies under its drop.** The desk's 2.5 dB leaves it short of the gate's 3 (the first run failed the
-   gate on this), so the constant -5 dB is written.
-9. Write the style's sends and echoes on the voice, so `vocal_space` faults.
-
-### Two tools that do not fit each other
-10. The build lowered as the released ones are now reads as out of order to `energy_curve`, which compares the written
-    energy (0.75) with measured strength. That fault stays.
-11. `"bass_line"` has no place for the kick chooser's bass level, and does not follow the build tool's shape of the low end.
-12. The engineer's strips put **saturation and a clipper on the recorded hook** (the lead role's usual chain, written out
-    with its own EQ), which the club rules forbid on a recording. No check of the house style catches it.
-
-### What is still doubtful in the result
-13. Takes that start inside a word (renderer warnings) and one that starts two beats off the song's bar lines (`voice_time`).
-14. The new instruments rub against 32 % of the singer's held notes, mostly the written bass line (`pitch_clash`, fault at 35).
-15. The song's split has a silent drum part (`stems`): nothing says whether the split failed or the song has no drums.
-
-## The first run, for the record
-On train 2 at `826751e5`, before the newer build tool and desk: loudest 8 bars -11.6 LUFS (the gate's one fault), 6 check
-faults, both builds keeping their lows and the second drop the same as the first.
+## Earlier runs, for the record
+With my own glue script (`assemble.py`, in this folder's history): train 2 at `826751e5`, -11.6 LUFS and 6 check faults; train 2
+at `27082ea9` with one hand-set constant, gate 0 faults and 2 check faults (`energy_curve`, `vocal_space`).

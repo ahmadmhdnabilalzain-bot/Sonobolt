@@ -26,7 +26,13 @@ call was made, no call to the ears, nothing was spent, nothing has been accepted
   new kind, and then `remix.flac` and `best_score.json` are its.
 * **Neither version clean** (the light-mended score and the full mend both fault): once a run he is sent back with both
   faults and what each mend did, with one score more than `--turns`. **Nothing with a fault is delivered**: where no version
-  is clean in the end there is no `delivery/`, the result says which faults, and the work so far stays in `remix.flac`. Checks are always read on the mended file. His version is dropped when it breaks
+  is clean in the end there is no `delivery/`, the result says which faults, and the work so far stays in `remix.flac`.
+* **Taking away, before giving up** (the lead, 2 January; no thinking): `engineer.take_away(score, material, fault lines)
+  -> {"score", "out": [{"track", "from", "to", "why"}]}` mutes the part behind each fault in its bars (never the singer, beat
+  or bass; no section emptied; a drop keeps its lead or hook: the engineer's to keep). The loop renders and checks it and keeps
+  it only with no fault left; the result's `left_out` and `delivery/LEFT_OUT.txt` name what went. Production's
+  `producer/take_away.py` (27746380) is the mute; the loop was tried with a stand-in. When it fails too: `customer` holds one plain sentence,
+  `delivery.why` every fault with its bar and what was tried. Checks are always read on the mended file. His version is dropped when it breaks
   the form or a rule or cannot be measured.
 - Words that were not read are said so (`material.words_between`), and `sung`, `gaps` and `answer` then refuse.
 - After a run the **delivery** is made by `delivery.make` (DJAI-700); it refuses with its reasons in `delivery_refused.json`.
@@ -206,6 +212,20 @@ render and checks 147 s); full mend on the kept score 390 s plus render and chec
 the kept render). Both mends changed the score and met every one of their own marks. The delivery passed all 13 checks. The
 full mend traded a brightness fault for `voice_masked` (the engineer's own measure said the singer was not masked): under the
 rule above it would now not be taken. `limiter` still faulted the withdrawn 1 dB of attack.
+
+**The base score (2 January):** the `draft` tool's score is also kept in `out/base.json`; he may hand it in changed with
+`"on_base": true` (merged as a rehearsal's way is) instead of writing it whole, and a rehearsal before his first score starts
+from it. Tried with a stand-in. `reggaeton_draft` is not a second tool (its builder's word, until the two are compared).
+
+**Before any render (the lead, 2 January):** a new score is read by `checks.from_score(score, material)` (the score and the
+takes' own audio, no render; to be written by checks, asked 2 January; old drums by material's `take_clean.judge`). Its
+faults are said back with their bars, costing no score and no render, twice a run at most; then it is played as it is.
+
+**Memory (2 January):** on song 99 one producer process held 12.4 GB and was killed; the lead's aim is 6 GB at the peak.
+`make` now runs each heavy stage in a process of its own (`python -m djai.lean.producer stage REQUEST RESPONSE`): a play
+(render, files, checks, the desk's report), the engineer's mend, and the delivery. A stage that dies stops the run with its
+exit code, and the next start redoes that stage without asking or paying again. Still in the main process: the song's
+material, the style rules, and the looking tools (the draft and the build proposer render there).
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

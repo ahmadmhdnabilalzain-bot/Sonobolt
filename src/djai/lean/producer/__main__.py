@@ -347,7 +347,13 @@ def main(argv: list[str] | None = None) -> int:
             p.add_argument("--cap-usd", type=float, default=CAP_USD, help=f"the most the whole run may cost (default {CAP_USD:g})")
             p.add_argument("--ears-cap-usd", type=float, default=EARS_CAP_USD,
                            help=f"how much of it the ears may use (default {EARS_CAP_USD:g})")
+    p = sub.add_parser("stage")                     # one heavy stage of a make, in a process of its own (``agent._spawn``)
+    p.add_argument("request", type=Path)
+    p.add_argument("response", type=Path)
     args = ap.parse_args(argv)
+    if args.what == "stage":
+        agent.run_stage(args.request, args.response)
+        return 0
     try:
         if args.what == "make" and (gone := missing(args.folder, args.out, args.style, args.hear)):
             sys.stderr.write("".join(f"producer: missing: {line}\n" for line in gone) + "producer: nothing was asked or paid.\n")
@@ -374,7 +380,7 @@ def main(argv: list[str] | None = None) -> int:
         print(note, flush=True)
     try:
         made = agent.make(args.task, args.folder, args.out, ask, hear, style=args.style, turns=args.turns, cap_usd=args.cap_usd,
-                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source})
+                          model=model, usd_per_m=prices, told={1: args.rights, 4: args.source}, apart=True)
     except Exception as exc:  # noqa: BLE001 - everything done is on disk; say why it stopped and how to go on
         print(f"producer: the run stopped: {type(exc).__name__}: {exc}\nEverything so far is in {args.out}; "
               "the same command goes on from there.", file=sys.stderr)
@@ -383,6 +389,10 @@ def main(argv: list[str] | None = None) -> int:
           + (f"The best score is turn {made['best']}: {args.out / 'best_score.json'}" if made["best"] else "No score was played."))
     if got := made.get("delivery"):
         print(f"delivery: {got.get('folder')}" if got.get("ok") else f"delivery not made: {'; '.join(map(str, got.get('why') or []))}")
+    if left := made.get("left_out"):
+        print("left out so that it passes: " + "; ".join(f"{x['track']}, bars {x['from']:g} to {x['to']:g} ({x['why']})" for x in left))
+    if said := made.get("customer"):
+        print(f"for the customer: {said}")
     if made.get("ask"):
         print("left to a person:\n" + "\n".join(f"- step {n}: {words}" for n, words in made["ask"]))
     if taste := made.get("taste"):

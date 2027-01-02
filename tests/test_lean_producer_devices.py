@@ -620,7 +620,7 @@ def test_every_device_says_in_one_sentence_what_it_did():
             assert one.said().startswith(one.kind), kind
 
 
-def test_the_room_before_a_kick_is_read_band_by_band(tmp_path):
+def test_the_room_before_a_kick_is_read_band_by_band(tmp_path, monkeypatch):
     import soundfile as sf
 
     from djai.lean.producer import devices_room
@@ -633,9 +633,10 @@ def test_the_room_before_a_kick_is_read_band_by_band(tmp_path):
     a, b = devices_room.before_kicks(beat(0.001) + holed, spans, frames), devices_room.before_kicks(beat(0.001) + held, spans, frames)
     assert a["kicks"] == b["kicks"] >= 20 and a["attack_db"] > b["attack_db"] + 6
     assert a["120_to_2000"] < -15 and abs(b["120_to_2000"]) < 1.5 and abs(b["under_120"] - a["under_120"]) < 1.5
-    filled = beat(0.001) + held
     song_ = np.concatenate((noise(16.0, 0.005), beat(0.001, 16.0) + sine(700, 16.0, 0.1)))       # 8 quiet bars, then 8
     sf.write(tmp_path / "a.wav", song_, RATE, subtype="FLOAT")
+    beats = np.arange(64) * 0.5 + 1000 / RATE                                                    # where beat() puts them
+    monkeypatch.setattr("djai.lean.grid.estimate_beats", lambda path: (beats, beats[::4]))       # no beat model on the test machine
     got = devices_room.read_file(str(tmp_path / "a.wav"), 120)
     assert got["drops"] >= 1 and got["attack_db"] == pytest.approx(b["attack_db"], abs=1.5) and -40 < got["lufs"] < 0
 

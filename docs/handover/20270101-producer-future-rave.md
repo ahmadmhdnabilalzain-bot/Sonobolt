@@ -53,3 +53,23 @@ score rendered on the same code):
 Read with care: under 45 Hz there is still almost nothing; the line's notes lie at 41 to 78 Hz and the kick is cut there.
 The checker's tone line no longer flags it. `bass_line` and the chords differ from the round-one score too, so the table is
 the sum of the changes. The generator stays outside the repository.
+
+## Third round (2 January): the build proposer, the gate's rules, -9 LUFS, songs 66, 99 and 100
+
+Both builds of each song come from the build proposer. Master asks -9 LUFS, the drum group is clipped by 2 dB at most, the
+kick click is harder, the lead ducks 9 dB, the chords and lead are lifted at 500 to 800 Hz, a hat marks the second drop.
+The generator outside the repository wrote all three with the same settings (only each song's sung bars differ).
+
+| | song 66 | song 99 | song 100 |
+|---|---|---|---|
+| checks: ok / unsure / fault / not measured | 55 / 4 / 0 / 3 | 55 / 4 / 0 / 3 | 54 / 4 / 1 / 3 |
+| gate: pass / fault / remark | 18 / 0 / 1 | 18 / 0 / 1 | 18 / 0 / 1 |
+| loudest 8 bars | -9.0 LUFS | -9.0 LUFS | -9.0 LUFS |
+| true peak | -1.0 dBTP | -1.0 dBTP | -1.0 dBTP |
+| attack | 7.2 dB, 7.5 dB | 7.8 dB, 8.0 dB | 7.4 dB, 7.3 dB |
+| peak over average | 9.93 | 10.16 | 9.91 |
+| kick | body 57 Hz, click -20 dB | body 55 Hz, click -18 dB | body 57 Hz, click -20 dB |
+| the builds | drop 1: -4 dB under the drop, lows gone 11 bars, last bar falls 9 dB; drop 2: -6 dB under the drop, lows gone 8 bars, last bar falls 4 dB | drop 1: -3 dB under the drop, lows gone 8 bars, last bar falls 8 dB; drop 2: -3 dB under the drop, lows gone 1 bars, last bar falls 1 dB | drop 1: -4 dB under the drop, lows gone 8 bars, last bar falls 7 dB; drop 2: -4 dB under the drop, lows gone 8 bars, last bar falls 1 dB |
+
+Left: song 100, `tone`: 800 Hz about 1 dB under the releases' band in the second drop.
+The gate's one remark on each is the build row (within its limit, worth a look). Nobody has heard any of it.

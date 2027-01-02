@@ -126,6 +126,61 @@ own track; the loop does not yet act on a single track for peaks.
 - The two released remixes' drum-part peaks (12.5 and 19.6 dB) are a remark only, no target.
 - Next: the pass on craft's tool-only scores of 66 and 99 once train 3 holds them.
 
+## The four lines, the build step and the mono step (2 January 2027; measured, nobody has heard them)
+
+The engineer now also: goes on to -9 LUFS until a floor stops it and names it; takes the bass out before every drop; keeps a
+later drop at least as loud; writes recorded takes without what the style forbids; lowers a build that is under 3 dB below
+its drop, by the **section's** "level" (track levels are undone by the desk; tested on a rendered mix); lifts a tune under
+the drums as `lead_level` answers; narrows the sides of one third octave of the track that loses it in mono. No round that
+breaks a floor (attack, peak over average, limiter, true peak) is kept: after one, the lead lifts are left out, then the
+tone moves.
+
+Four songs, code `5349e3b9`, stand-in sounds for the recorded kits, start -> after. Songs 66 and 100 from the tools only,
+99 a hand-written score, 21 the example score with the singer moved 3 semitones down to its key (a stand-in).
+
+| Song | Beyond the releases' thirds, dB | Peak over average | Attack | Loudest drop, LUFS | Stopped by |
+|---|---|---|---|---|---|
+| 66 | 3.2 -> 0.0 | 10.6 -> 10.0 | 8.3 -> 7.3 | -10.5 -> -9.0 | the aim |
+| 99 | 0.6 -> 0.1 | 8.9 -> 9.7 | 6.8 -> 5.5 | -9.1 -> -9.5 | the attack floor |
+| 100 | 0.1 -> 0.0 | 10.8 -> 10.1 | 6.2 -> 5.0 | -10.5 -> -9.6 | the attack floor |
+| 21 (code `3968a1d8`) | 4.2 -> 4.8 | 10.0 -> 10.0 | 6.0 -> 5.4 | -11.0 -> -11.0 | the attack floor |
+
+On 21 every round with a tone boost took the attack to 2.4-2.5 dB, so none is kept: its thirds stay off, the tune stays
+1-2 dB over the drums, and narrowing the wide recorded riff for the mono rule takes the thirds from 4.2 to 4.8.
+
+100 ms before each kick on 66 (against the drop): +0.3 dB overall, over 2 kHz 0.65 dB fuller, 120 Hz to 2 kHz 0.6 dB
+emptier.
+
+Mono on song 99's build 1 (score `716f1456`): the loss is the noise riser, an effect item, not a track (without it 5 kHz
+loses 0.1 dB, not 2.1). An effect item has no width setting; that is the renderer's or the riser's.
+
+## After the lead's next points (2 January 2027, later; measured, nobody has heard them)
+
+- **Order** where a tune lies under the drums: drum peaks and a 3 dB cut of what covers the tune (in the tune's own third
+  octaves), then instruments' `lead_level`, then loudness. A lift that costs the attack is tried again with the levels alone.
+- **Floors**: after a broken floor, loudness gives way first, then the lead lifts, then the tone moves. A loudness the score
+  asks and the desk does not reach is brought to where it stands (song 100 asked -6 and stood at -10).
+- **Recorded takes** (the song's own, and a recorded pack instrument that leads): EQ and light compression only, held in
+  `producer/recorded.py`; a style allows more with `rules.light.allow`.
+- **Mono**: a third octave that loses more than 1 dB is narrowed in its own track only, and its level is given back to the
+  middle. A loss no track holds (on 99 and 100 the noise riser) is said, not chased.
+- **For the agent**: `engineer.mend` returns `next` (which hand, which bars, why); `engineer.take_away(score, material,
+  lines)` silences the part a fault names (`producer/take_away.py`; not yet run on a real song).
+- **Repair**: a part at the floor is never moved and every level stays in the score's range (the crash on 66).
+- **Hits**: `passage.hits` counted 44 samples as a millisecond. Attack read before the repair is 0.2 to 0.55 dB low against
+  now (66 and 99, same renders), so the 5 dB floor was held a little strictly, never loosely.
+- **Clip**: none added where one already stands (bus table, score bus, desk bus or strip); the master's clipper no deeper
+  than 2 dB. The one exception is the softening of a single spiky drum track (the lead's earlier clap rule).
+- **Lead over drums** is `standards.lead_share`: bar by bar the louder of singer and lead against the drums (checks is to
+  call the same). No score asks the master past -9; a peak-over-average miss of 0.3 dB or less is given back there.
+- **Lead over drums** is read with instruments' `part_power` on each group's summed audio, and a pass that lowers it by more
+  than 1 dB gives it back in the lead's tracks. **63 Hz** is said as the kick's share and the bass's before anything moves.
+- Song 100 after the master hold: thirds 0.1 -> 0.0, attack 5.5 -> 5.05, loudest -10.0 -> -9.8, stopped at the attack floor;
+  mono losses of 3 dB at 635 Hz and 1270 Hz stay (every round with them broke the floor). Song 21: nothing kept, every
+  bundle that cured its tone cost the attack.
+- **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
+- **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
+
 ## Missing
 
 - The definition of the 10 ms rise figure in `remix-parts.json`.

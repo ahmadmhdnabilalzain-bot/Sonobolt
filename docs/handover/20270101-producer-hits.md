@@ -221,8 +221,9 @@ made hats, rides and tambourine (1.1 to 3.6: two noises side by side).
 claps 12 to 19, snares 7 to 15), `clap.house` 19. `hit.clap_solo` did have one (6.7 dB over everything around it).
 
 - `drum_maker.tame`: tips more than 15 dB over the hit's first 100 ms are rounded, both channels alike, and the level is
-  kept. On every made, kit and recorded clap and snare. The made ones still peak at -3 dBFS (their builder's rule), so
-  they read 2.7 to 5.5 dB louder at that peak (the level table and drum map are rewritten); `hit.clap_solo`'s stray sample
-  was its whole attack.
-- Not held: `rack.clap_stack` (the racks part's) stands 16 to 19 dB over its average, its layers being held already.
+  kept. On every made, kit and recorded clap and snare, and hit by hit on `rack.clap_stack`.
+- **One loudness for claps** (the lead's ruling): every clap, made, recorded, kit and rack, reads -12 LUFS (BS.1770
+  filters) over its first 100 ms at full velocity, so one can be swapped for another. Before, at velocity 0.8: recorded
+  -9 to -23, kits -11 to -17, made -15 to -16.5 (the made ones were not louder than the recorded, as first written here).
+  Made claps no longer peak at -3 dBFS; snares and every other drum are as before.
 - Nobody has heard any of it.

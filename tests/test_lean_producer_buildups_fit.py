@@ -1,7 +1,9 @@
 """The proposer of builds: only those that pass on this song are offered, and the second is not the first again."""
 from types import SimpleNamespace
 
-from djai.lean.producer import agent, buildups as bu, buildups_fit as fit
+import numpy as np
+
+from djai.lean.producer import agent, buildups as bu, buildups_fit as fit, buildups_judge, checks, render, style_rules, styles
 
 HAVE = {"voice_line": [17, 19], "tune": "hook", "chords": [[9, "Am"], [13, "F"]], "music_bar": 17}
 
@@ -56,6 +58,8 @@ def test_of_what_the_checks_say_only_the_faults_are_kept_not_what_is_worth_a_loo
     text = ("the build at bar 5 is dry: no reverb or delay reaches its growing parts; the level falls 12 dB inside the build at bar 5; "
             "the beat's lows stop at once in bar 11 instead of leaving step by step.")
     assert fit.faults(text) == ["the build at bar 5 is dry: no reverb or delay reaches its growing parts", "the level falls 12 dB inside the build at bar 5"]
+    remark = "the level falls 6 dB inside the build at bar 5, in bar 6 (one released build in 18 falls so far)."      # refuses nothing
+    assert fit.faults(remark) == []
 
 
 def test_a_build_is_refused_for_falling_inside_itself_or_standing_too_near_its_drop():
@@ -155,3 +159,67 @@ def test_the_trial_remix_has_a_drop_long_enough_to_be_the_loudest_eight_bars():
     kick = next(t for t in score["tracks"] if t["name"] == "sketch kick")
     assert kick["play"][-1]["to"] == 21
     assert next(t for t in score["tracks"] if t["name"] == "sketch music")["play"][-1] == {"take": [25, 33], "at": 13}
+
+
+# ---------------------------------------------------------------- the score's own rules
+
+
+def test_what_the_score_s_rules_refuse_in_the_build_s_bars_is_not_offered(monkeypatch):
+    def faults(score, material, line=None):
+        build = next(s for s in score["sections"] if s["kind"] == "build")
+        assert build["why"].startswith("no bass")                       # the rules read the section as the producer writes it
+        wide = any(t["name"] == "b5 wide" for t in score["tracks"])
+        return ["the score has no outro"] + (["track 'b5 wide' plays in 'build' (bars 5 to 13): new chords only in drops"] if wide else [])
+
+    done = SimpleNamespace(mix=np.full((44100 * 60, 2), 0.1), rate=44100, at=lambda bar: 0)
+    monkeypatch.setattr(render, "render", lambda score, material, bars=None: done)
+    monkeypatch.setattr(checks, "check", lambda d, score, material, only=None: [SimpleNamespace(name=n, state="ok", bar=None, text="")
+                                                                               for n in only])
+    monkeypatch.setattr(buildups_judge, "figures", lambda *a, **k: {"level_fall_db": 1, "bass_under_drop_db": 20, "drop_jump_db": 5})
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(style_rules, "faults", faults)
+    material = SimpleNamespace(bars=80, bpm=124.0, parts=["voice"], key="A minor", cents=0.0, tunes={}, chords=[[1, "Am"]])
+    offered, left, _ = fit.offers(material, 33, 17, 73, voice_line=[17, 19], style="club")
+    assert len(offered) == 2 and "widen_then_alone" not in [o["build"]["kind"] for o in offered]
+    assert "new chords only in drops" in dict(left)["widen_then_alone"] and "no outro" not in str(left)
+
+
+def test_where_the_music_brings_old_drums_and_the_rules_refuse_a_pad_the_build_has_no_bed(monkeypatch):
+    def has(score, name):
+        return any(t["name"] == f"b5 {name}" for t in score["tracks"])
+
+    def lines(d, score, material, only=None):
+        bed = next((t for t in score["tracks"] if t["name"] == "b5 bed"), {})
+        dirty = "part" in bed
+        return [SimpleNamespace(name=n, state="fault" if dirty and n == "old_drums" else "ok", bar=5 if dirty and n == "old_drums" else None,
+                                text="Old drums are left in the takes" if dirty and n == "old_drums" else "") for n in only]
+
+    def faults(score, material, line=None):
+        pads = [n for n in ("bed", "pad", "wide") if has(score, n) and "sound" in next(t for t in score["tracks"] if t["name"] == f"b5 {n}")]
+        return [f"track 'b5 {n}' plays in 'build' (bars 5 to 13): new chords and pads only in the drops" for n in pads]
+
+    done = SimpleNamespace(mix=np.full((44100 * 60, 2), 0.1), rate=44100, at=lambda bar: 0)
+    monkeypatch.setattr(render, "render", lambda score, material, bars=None: done)
+    monkeypatch.setattr(checks, "check", lines)
+    monkeypatch.setattr(buildups_judge, "figures", lambda *a, **k: {"level_fall_db": 1, "bass_under_drop_db": 20, "drop_jump_db": 5})
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(style_rules, "faults", faults)
+    material = SimpleNamespace(bars=80, bpm=124.0, parts=["voice", "music"], key="A minor", cents=0.0, tunes={}, chords=[[1, "Am"]])
+    offered, _, _ = fit.offers(material, 33, 17, 73, voice_line=[17, 19], style="club")
+    driving, quiet = offered
+    assert not any(t["name"].endswith((" bed", " pad", " wide")) for t in driving["build"]["tracks"])
+    assert "music_bar" not in driving["ask"] and "chords" not in driving["ask"]
+    assert driving["build"]["kind"] not in ("chord_pulse", "swell", *bu.QUIET)
+    assert quiet["build"]["kind"] in bu.QUIET and quiet["ask"]["music_bar"] == 17        # its music brought nothing old
+
+
+def test_the_rules_do_not_weigh_the_trial_remix_s_choice_of_style(monkeypatch):
+    # weighing it plans every style's form on the whole song, minutes a trial, and says nothing about a build
+    def planned(material):
+        raise AssertionError("every style's form was planned")
+
+    monkeypatch.setattr(styles, "suits", planned)
+    material = SimpleNamespace(bars=80, parts=["voice"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", **HAVE)
+    score = fit.written(fit._sketch(built, material, 17, 124.0, "club"), built)
+    assert style_rules._chosen(score, material) == []
