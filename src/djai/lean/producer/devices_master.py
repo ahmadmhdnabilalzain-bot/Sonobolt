@@ -93,8 +93,8 @@ class Master(Strip):
         x = np.asarray(x, np.float64)
         came_in = attack_db(x, s["hits"], rate) if len(s["hits"]) else None          # of the hits named, as they came in
         with ThreadPoolExecutor(1) as beside:                   # what the hits were is read while the chain runs
-            reading = beside.submit(lambda: _Hits(x / float(np.abs(x).max()), s["keep_db"], s["least_crest_db"],
-                                                  s["least_attack_db"], rate) if np.abs(x).max() > 0 else None)
+            reading = beside.submit(lambda part=x: _Hits(part / float(np.abs(part).max()), s["keep_db"], s["least_crest_db"],
+                                                         s["least_attack_db"], rate) if np.abs(part).max() > 0 else None)
             y = self._chain(x)
             top = float(np.abs(y).max())
             if top <= 1e-6:
