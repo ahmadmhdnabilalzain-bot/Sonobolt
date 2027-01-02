@@ -43,7 +43,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, take_clean, tunes
 
-VERSION = 12                      # raise it when a reading changes: kept ones are made again
+VERSION = 14                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -54,6 +54,8 @@ PHRASE_MIN_S = 0.25              # a sound shorter than this is no phrase
 PHRASE_BARS = 4                  # a longer run of singing is cut at its widest breath
 BREATH_S = 0.1                   # a gap this long may be a breath
 NO_PITCH = 0.2                   # under this share of pitched sixteenths a phrase is spoken or shouted
+ALONE_BARS = 2.0                 # a foreign chord read once, for under this long, is not trusted
+QUIET_DB = 6.0                   # instruments this far under their usual bar: what is read there is next to nothing
 LOOK_MS = 15                     # a grid correction over this, made or not, is for a person to check
 SAME_LINE = 0.75                 # two lines this alike (difflib) are the same words coming back
 LEFT_DB = -20.0                  # a leftover louder than this against its part is said
@@ -96,6 +98,7 @@ class Material:
     clean: list[str] = field(default_factory=list)
     _drums: dict = field(default_factory=dict, init=False, repr=False, compare=False)   # old drums already measured, per take
     rate: int = 44100
+    doubtful: list[dict] = field(default_factory=list)     # chords read but not trusted (``sure_chords``): ``chords`` holds the guess
 
     def facts(self) -> dict:
         """What ``score.check`` takes, and the song's own high and low places."""
@@ -231,7 +234,7 @@ class Material:
                "", *self._fact_rows(), "", *self._figure_rows(), "", "SECTIONS (song bars, \"to\" not included): " + (", ".join(
                    f"{s['name']}: {s['kind']} {_bar(s['from'])}-{_bar(s['to'])} ({s['sure']}, {s['db']:g} dB)"
                    for s in self.sections) or "not known"),
-               "", "CHORDS by bar (read from bass and melody, an estimate)", *self._chord_rows(),
+               "", "CHORDS by bar (read from bass and melody, an estimate)", *self._chord_rows(), *self._doubt_rows(),
                "", "THE VOICE, phrase by phrase (bar places: 17.25 is beat 2 of bar 17)", *self._unread_rows("words"),
                *self._voice_rows()]
         again = self._come_back()
@@ -331,6 +334,10 @@ class Material:
         note = "" if self.mode.get("kind") == song_mode.MAJOR_MINOR else f" (mode: {self.mode.get('kind')})"
         return f"key {self.key}{note}"
 
+    def _doubt_rows(self) -> list[str]:
+        said = "; ".join(f"bar {_bar(x['at'])} read as {x['read']}, taken as {x['taken']}" for x in self.doubtful)
+        return [f"  unsure (foreign to the key, read only once): {said}"] if said else []
+
     def _chord_rows(self) -> list[str]:
         rows, cells, held = [], [], "-"
         for k in range(self.bars):
@@ -413,6 +420,47 @@ def _harmony(song: deck_song.DeckSong) -> tuple[list, str]:
         if name != "N" and (not out or out[-1][1] != name):
             out.append([round(1 + k / BEATS, 2), name])
     return out, key
+
+
+def sure_chords(chords: list, key: str, bars: int, quiet=lambda a, b: False) -> tuple[list, list[dict]]:
+    """``(the chords to build on, what was not trusted)``. A chord that stands alone is unsure: read once in the song, with
+    a note foreign to the key, and under ``ALONE_BARS`` long, or read where ``quiet(from, to)`` says the instruments have all
+    but stopped. The chord before or after it, whichever shares more of its notes, is the better guess and takes its place;
+    ``[{"at", "read", "taken"}]`` says so. A borrowed chord that is meant comes back, and one that comes back is never touched."""
+    home, mode = key.split()
+    degrees = (0, 2, 3, 5, 7, 8, 9, 10, 11) if mode == "minor" else (0, 2, 4, 5, 7, 9, 11)       # minor: 6 and 7 both ways
+    scale = {(ch.ROOTS.index(home) + d) % 12 for d in degrees}
+
+    def notes(name: str) -> set[int]:
+        quality = next(q for q in sorted(ch.QUALITIES, key=len, reverse=True) if name.endswith(q) and name[:len(name) - len(q)] in ch.ROOTS)
+        return {(ch.ROOTS.index(name[:len(name) - len(quality)]) + step) % 12 for step in ch.QUALITIES[quality]}
+
+    names = [name for _, name in chords]
+    ends = [at for at, _ in chords[1:]] + [bars + 1]
+    alone = [names.count(name) == 1 and not notes(name) <= scale and (end - at < ALONE_BARS or quiet(at, end))
+             for (at, name), end in zip(chords, ends)]
+    out: list = []
+    doubtful = []
+    for k, (at, name) in enumerate(chords):
+        taken = name
+        if alone[k]:
+            beside = [names[j] for j in (k - 1, k + 1) if 0 <= j < len(chords) and not alone[j]]
+            if beside:
+                taken = max(beside, key=lambda other: len(notes(other) & notes(name)))        # a tie: the one before
+                doubtful.append({"at": at, "read": name, "taken": taken})
+        if not out or out[-1][1] != taken:
+            out.append([at, taken])
+    return out, doubtful
+
+
+def _hushed(song: deck_song.DeckSong):
+    """``quiet(from, to)``: whether the instruments there are ``QUIET_DB`` or more under their usual bar."""
+    def level(a: float, b: float) -> float:
+        i, j = int(song.at(a)), int(song.at(min(b, song.bars + 1)))
+        return float(10 * np.log10(np.mean((_mono(song, "other", i, j) + _mono(song, "bass", i, j)) ** 2) + 1e-12))
+
+    usual = float(np.median([level(k, k + 1) for k in range(1, song.bars + 1)]))
+    return lambda a, b: level(a, b) <= usual - QUIET_DB
 
 
 def _maqam(found: dict) -> dict | None:
@@ -571,6 +619,7 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
         pass
     found = song_mode.kept(folder)
     harmony, key = _harmony(song)
+    harmony, doubtful = sure_chords(harmony, _key_of_mode(found, key), song.bars, _hushed(song))
     phrases = _phrases(song)
     read = tunes.read(song, sections, words, found.get("tuning_cents", 0))
     figure = anchors.figure(song, sections, read["cents"], read["degrees"])
@@ -583,7 +632,7 @@ def _read(folder: Path, song: deck_song.DeckSong, sections: list, words: list) -
         loop["beat"] = reading.off_note(beat_line, loop["bar"], loop["bars"])
     cover = np.array([c == "x" for c in read["pitched"]]).reshape(song.bars, -1).mean(axis=1)
     sung_bars = [[k + 1, k + 2] for k in range(song.bars) if cover[k] >= 0.25]
-    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "key": _key_of_mode(found, key), "phrases": phrases,
+    out = {"of": _stamp(folder), "mode": found, "chords": harmony, "doubtful": doubtful, "key": _key_of_mode(found, key), "phrases": phrases,
            "clean": _clean(song, phrases), "cents": read["cents"], "tunes": _with_figure(read["tunes"], figure), "range": read["range"],
            "pitched": read["pitched"], "figure": figure, "loops": loops, "beat_line": beat_line,
            "bass": reading.bass_line(song, read["cents"]), "peak": reading.peak(song, words, sections), "dips": reading.dips(song),
@@ -623,4 +672,5 @@ def load(folder: str | Path) -> Material:
                     read["key"], int(read["cents"]), sections, words, read["phrases"], read["mode"], _maqam(read["mode"]),
                     read["range"], read["pitched"], read["figure"], read["loops"],
                     anchors.lyric_map(words, _spans(folder, song, read["phrases"]), read["line_groups"]), read["bar_groups"],
-                    read["beat_line"], read["bass"], read["peak"], read["dips"], grid, read["clean"], song.rate)
+                    read["beat_line"], read["bass"], read["peak"], read["dips"], grid, read["clean"], song.rate,
+                    doubtful=read["doubtful"])
