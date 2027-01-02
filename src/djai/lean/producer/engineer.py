@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles
+from . import devices_master, devices_presets, passage, recorded, standards, style_rules, styles, voice_chain
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
 from .render import render
@@ -1106,6 +1106,8 @@ def mend(score: dict, material, *, rounds: int = MEND_ROUNDS, render_it=render) 
         return rendered
 
     got = improve(score, material, rounds=min(rounds, MEND_ROUNDS), render_it=watched)
+    got["score"], kept = voice_chain.held_s(got["score"], material)          # a lift that brings the singer's s up is held
+    got["notes"] = [*got["notes"], *kept]
     rows = table(first[0], summary(got["measured"]))
     held = got["measured"]["master"]
     unmet = [f"not met: {r['mark']} is {r['after']} (asked {r['asked']}); the moves a score can make did not get there" for r in rows
