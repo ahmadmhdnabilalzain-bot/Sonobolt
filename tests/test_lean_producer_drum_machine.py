@@ -144,9 +144,10 @@ def made_packs(tmp_path, monkeypatch):
     """Every file the kits ask for, as a made recording in a folder of its own."""
     import soundfile as sf
 
-    from djai.lean.producer import packs, sounds_kits
+    from djai.lean.producer import packs, racks, sounds_kits
 
     monkeypatch.setenv(packs.ENV, str(tmp_path))
+    monkeypatch.setattr(racks, "_LAGS", {})     # a rack remembers each layer's strike by name: not one read on a stand-in
     for pack, file in sounds_kits.needed():
         path = packs.packs()[pack].path(file)
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -408,7 +409,7 @@ def spiky():
 
     bad = {}
     for name, s in sorted(R.sounds().items()):
-        if name.startswith("rack.") or s.kind != "drum" or not s.ready():       # a rack sums claps that are held themselves
+        if s.kind != "drum" or not s.ready():
             continue
         if not (s.role == "snare" or "clap" in name or "snare" in name):
             continue
@@ -440,3 +441,37 @@ def test_no_made_or_kit_clap_or_snare_stands_on_a_peak(made_packs):
 
 def test_no_fetched_clap_or_snare_stands_on_a_peak():
     assert not (bad := spiky()), bad
+
+
+def claps_off():
+    """``{sound: LUFS}`` of every clap ready here (made, recorded, kit, rack) more than 1 dB from the one loudness of a clap,
+    read over its first 100 ms at full velocity."""
+    from djai.lean.producer import sound_registry as R
+
+    off = {}
+    for name, s in sorted(R.sounds().items()):
+        if s.kind != "drum" or "clap" not in name or not s.ready():
+            continue
+        got = float(np.median([M.loud_100(np.asarray(s.make([R.Event(0.05, 0.25, 0, 1.0, i)], RATE, s.values())), RATE) for i in range(4)]))
+        if abs(got - M.CLAP_LUFS) > 1.0:
+            off[name] = round(got, 1)
+    return off
+
+
+def test_swapping_one_clap_for_another_keeps_its_loudness(made_packs):
+    assert not (off := claps_off()), off
+
+
+def test_swapping_one_fetched_clap_for_another_keeps_its_loudness():
+    assert not (off := claps_off()), off
+
+
+def test_a_softer_clap_is_still_softer():
+    from djai.lean.producer import sound_registry as R
+
+    for name in ("clap.house", "rack.clap_stack"):
+        s = R.sounds()[name]
+        if not s.ready():
+            continue
+        full, half = (M.loud_100(np.asarray(s.make([R.Event(0.05, 0.25, 0, v, 0)], RATE, s.values())), RATE) for v in (1.0, 0.5))
+        assert 6.0 < full - half < 12.0, name

@@ -589,7 +589,7 @@ _STRING_PARAMS = {"bright": _bright(), "attack": _attack(0.002), "release": _rel
 def _slid(glide: float) -> dict:
     return {**_STRING_PARAMS, "glide": _glide(glide), "tremolo": _tremolo()}
 
-_add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s",
+_add("synth.pluck_wood", "lead", "synthesizer pluck, woody double strings with a hard pick attack, fretless slides where notes overlap, tremolo; in the direction of an oud, not one and not judged by ear; attack 3 ms, spectrum about 670 Hz, narrow, gone in 0.74 s; soft up high (about 1 % of its power over 2.5 kHz), not a drop's lead on its own",
      _string(((-1.0, -0.4, 0.9), (1.0, 0.6, 0.4)), 0.18, 1.0, 2200.0, ((110.0, 40.0, 1.0), (220.0, 60.0, 0.9), (480.0, 180.0, 0.8)), 0.25, 1.8),
      {**_slid(0.05), "decay": _decay(1.8, 0.2, 6.0)}, 38, 81)
 _add("synth.pluck_bright", "lead", "synthesizer pluck, bright ringing triple strings, fast tremolo with tremolo 10 to 14; in the direction of a qanun and not judged by ear (zither.qanun is the recording); attack 4 ms, spectrum about 1.6 kHz, narrow, gone in 0.87 s",

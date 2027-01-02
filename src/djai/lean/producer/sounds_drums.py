@@ -364,7 +364,10 @@ def _part(events, rate, values, *, name, voice, choke=False, by_velocity=False):
                 hit = drum_maker.mono_safe(hit, rate)            # their two noises side by side cancelled in mono
             if name.startswith(("clap", "snare")):
                 hit = drum_maker.tame(hit, rate)                 # no tips far over the hit
-            takes[key] = hit * (level / max(float(np.abs(hit).max()), 1e-9))
+            if name.startswith("clap"):                          # a clap is set by loudness, every other drum by its peak
+                takes[key] = drum_maker.set_loud(hit, rate) * (level / PEAK)
+            else:
+                takes[key] = hit * (level / max(float(np.abs(hit).max()), 1e-9))
         hit = takes[key] * min(float(e.velocity), 1.0) ** 1.5
         if choke and after is not None and after - at < len(hit):
             hit = _end(hit[:after - at + max(2, int(0.005 * rate))].copy(), rate, 0.005)
