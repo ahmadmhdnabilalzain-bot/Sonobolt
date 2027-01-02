@@ -99,9 +99,13 @@
   and one that does not suit; `styles.tool` says it to the producer; `styles.propose_variant(name, material)` reads what a
   variant says it wants (`[variants.<name>.when]`). **Our judgement** (`producer/suits.toml`), not measured, not heard.
 - A score in a style outside the three needs a top-level `"why"` (said by `style_rules.faults`).
-- Read from the song: tempo, sung share, maqam, how busy the drums are, words a second. Hand drums are read only with the
-  rhythm chooser in the join, and then only as "yes"; mood and a plucked lead are told, not read.
-- On the built songs, no mood given (none of the four read as a maqam):
+- **Naming the styles reads the song's card only** (2 January): tempo, sung share, maqam, words a second, mood. It plans no
+  form and reads no drum audio, so how busy the drums are and whether they are hand drums no longer sway it (a row says so
+  where it matters). Before, one call took over 7 minutes on song 99.
+- `styles.form_for` lays the style's forms on the song one at a time, in the order the card asks for (`form_order`), and
+  stops at one that fits; `forms.plan` lays a form once a loaded song and the draft takes the same one. Song 99, one machine,
+  cold: suits 0.1 s, form_for 16 s, the draft's measured plan 27 s more (reading takes for old drums).
+- The table below was made **before** this, with the drum readings in (none of the four read as a maqam):
 
 | Song | Read | 1 | 2 | 3 | Named as not suiting |
 | --- | --- | --- | --- | --- | --- |
