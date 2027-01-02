@@ -1,0 +1,178 @@
+"""The amapiano style file (DJAI-685): what it holds, and that its patterns sound where they are written.
+
+The render check plays each pattern through ``generative/compose`` (its synthetic drums and its log drum), finds the hits in
+the audio without being told where they are, and compares. It says the notation lands on the grid, not that it grooves:
+nobody has heard it. Run as a script for the figures: ``python tests/test_lean_producer_style_amapiano.py``.
+"""
+import numpy as np
+import pytest
+
+from djai.lean.generative.compose.events import Arrangement, Note
+from djai.lean.generative.compose.render import _Clock, _render_track
+from djai.lean.producer import score, sound_registry
+
+styles = pytest.importorskip("djai.lean.producer.styles")
+if not hasattr(styles, "style"):     # styles.py is another builder's; without it the name is only the folder of the .toml files
+    pytest.skip("producer/styles.py is not here yet", allow_module_level=True)
+
+RATE, BPM, SWING = 44100, 113.0, 0.1
+STEP = 60.0 / BPM / 4
+VOICES = {"kick": "kick", "clap": "clap", "snare.rim": "rim", "perc": "perc_hi", "shaker": "shaker", "hat.open": "ohat", "hat": "hat"}
+ROOT = 33      # A1, the chord root the log drum phrases are tried on
+DEGREE = {d: s for d, s in zip(styles.DEGREES, (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12))}
+
+
+def style():
+    return styles.style("amapiano")
+
+
+def onsets(x: np.ndarray) -> np.ndarray:
+    """Seconds where the level jumps: a 1 ms envelope above everything of the 8 ms before it, at least 60 ms apart."""
+    hop = RATE // 1000
+    env = np.abs(x).max(axis=1)[: len(x) // hop * hop].reshape(-1, hop).max(axis=1)
+    floor, found = 0.02 * env.max(), []
+    for i, e in enumerate(env):
+        before = env[max(0, i - 9): max(0, i - 1)]
+        if e > floor and e > 1.8 * (before.max() if len(before) else 0.0) and (not found or i - found[-1] > 60):
+            found.append(i)
+    return np.array(found) * hop / RATE
+
+
+def play(track: str, notes: list[Note], bars: int, swing: float) -> np.ndarray:
+    arr = Arrangement(bars * 16, BPM, style="amapiano", swing=swing, notes=notes)
+    clock = _Clock(arr, np.arange(bars + 1) * 16 * STEP, RATE)
+    return _render_track(track, notes, clock, RATE, int((bars * 16 * STEP + 1) * RATE), "amapiano", 1)[0]
+
+
+def drum_errors(p) -> tuple[int, int, float]:
+    """``(hits written, hits found, largest distance in ms)`` of one drum pattern."""
+    swing = 0.0 if p.role == "kick" else SWING
+    hits = score.hits(p.pattern)
+    notes = [Note("drums", b * 16 + s, 1, 36, v, VOICES[p.sound]) for b, s, v in hits]
+    found = onsets(play("drums", notes, p.pattern.count("|") + 1, swing))
+    want = np.array([(n.step + swing * (n.step % 2)) * STEP for n in notes])
+    worst = max((np.abs(found - t).min() for t in want), default=0.0) if len(found) else np.inf
+    return len(want), len(found), 1000 * float(worst)
+
+
+def log_errors(clip) -> tuple[float, float]:
+    """``(largest distance of a note's start in ms, largest pitch error in cents)`` of one log drum phrase on A, as one voice:
+    every note is cut where the next begins, so slides are not rendered (this voice has none)."""
+    notes = sorted(clip.notes, key=lambda n: (n[0], n[1]))
+    starts = [((n[0] - 1) * 16 + n[1] - 1) for n in notes]
+    events = [Note("bass", int(s), max(1, int(n[2])), ROOT + (DEGREE[n[3].removeprefix("-")] - (12 if n[3].startswith("-") else 0)),
+                   n[4], "log") for s, n in zip(starts, notes)]
+    late, cents = 0.0, 0.0
+    for i, e in enumerate(events):                                   # one note at a time: a mono voice cuts the one before
+        x = play("bass", [e], clip.bars, SWING)[:, 0]
+        t = (e.step + SWING * (e.step % 2)) * STEP
+        first = int(np.argmax(np.abs(x) > 0.02 * np.abs(x).max()))
+        late = max(late, 1000 * abs(first / RATE - t))
+        a = int((t + 0.08) * RATE)
+        part = x[a: a + int(0.25 * RATE)] * np.hanning(int(0.25 * RATE))
+        spec = np.abs(np.fft.rfft(part, 1 << 20))
+        hz = np.fft.rfftfreq(1 << 20, 1 / RATE)
+        f = 440.0 * 2 ** ((e.pitch - 69) / 12)
+        near = (hz > f / 1.4) & (hz < f * 1.4)
+        cents = max(cents, abs(1200 * np.log2(hz[near][spec[near].argmax()] / f)))
+    return late, cents
+
+
+def test_the_file_is_sound():
+    assert styles.problems("amapiano") == []
+
+
+def test_it_holds_what_was_asked_for():
+    s = style()
+    for role in styles.DRUMS:
+        assert len([p for p in s.drums if p.role == role and not p.fill]) >= 4, role
+        assert any(p.fill for p in s.drums if p.role == role), role
+    assert len([p for p in s.drums if p.sound == "shaker" and not p.fill]) >= 4
+    assert len(s.bass["patterns"]) >= 8 and all(2 <= c.bars <= 4 for c in s.bass["patterns"])
+    assert len(s.arrangements) >= 3
+    for c in s.bass["patterns"]:                          # a phrase leaves room: fewer than half of its sixteenths start a note
+        assert len(c.notes) < 8 * c.bars, c.name
+        assert all((n[0] - 1) * 16 + n[1] - 1 < c.bars * 16 for n in c.notes)
+
+
+@pytest.mark.parametrize("bpm, best", [(113, True), (125, True), (56, True), (75, False), (90, False), (150, False)])
+def test_which_source_tempos_it_takes(bpm, best):
+    how = {n: h for n, h, _ in styles.fits({"bpm": bpm})}["amapiano"]
+    assert (how > 0.5) == best, how
+
+
+@pytest.mark.parametrize("variant", ["soulful", "club", "pop"])
+def test_each_of_the_three_kinds_is_whole(variant):
+    s = styles.style("amapiano", variant)
+    assert s.arrangements[0].variant == variant and s.bass["patterns"]
+    for a in s.arrangements:
+        for section in a.sections:
+            for role in set(section.roles) & {*styles.DRUMS, "bass", "chords"}:
+                assert s.patterns(role, section.energy, a.variant), (a.name, section.kind, role)
+
+
+def test_drum_patterns_sound_where_written():
+    for p in style().drums:
+        written, found, worst = drum_errors(p)
+        assert found == written and worst <= 5.0, (p.name, written, found, worst)
+
+
+def test_log_drum_phrases_sound_where_written_and_in_tune():
+    for c in style().bass["patterns"]:
+        late, cents = log_errors(c)
+        assert late <= 5.0 and cents <= 35.0, (c.name, late, cents)
+
+
+def test_log_drum_phrases_suit_the_log_drum():
+    """Any chord root E1 to D#2 keeps every note inside the instrument, and no note slides by accident under the most swing."""
+    log = sound_registry.sounds().get("bass.log")
+    if log is None:
+        pytest.skip("the basses module is not here yet")
+    most = style().swing["most"]
+    for c in style().bass["patterns"]:
+        notes = sorted(c.notes, key=lambda n: (n[0], n[1]))
+        for root in range(28, 40):
+            played = [root + DEGREE["5" if n[3] == "-5" and root < 33 else n[3].removeprefix("-")] - (12 if n[3] == "-5" and root >= 33 else 0)
+                      for n in notes]
+            assert all(log.low <= m <= log.high for m in played), (c.name, root, played)
+        at = [(n[0] - 1) * 16 + n[1] - 1 for n in notes]
+        for i, (n, b) in enumerate(zip(notes, at[1:] + [at[0] + c.bars * 16])):
+            over = at[i] + most * (at[i] % 2) + n[2] - (b + most * (b % 2))
+            assert over < 0 or over >= 0.5, (c.name, n, over)        # clear of the next note, or plainly a slide into it
+
+
+if __name__ == "__main__":
+    rows = [drum_errors(p) for p in style().drums]
+    print(f"drums: {len(rows)} patterns, {sum(r[0] for r in rows)} hits written, {sum(r[1] for r in rows)} found, "
+          f"worst {max(r[2] for r in rows):.1f} ms")
+    for p, r in zip(style().drums, rows):
+        if r[0] != r[1] or r[2] > 5:
+            print("  ", p.role, p.name, r)
+    for c in style().bass["patterns"]:
+        late, cents = log_errors(c)
+        print(f"log drum {c.name}: {len(c.notes)} notes in {c.bars} bars, worst start {late:.1f} ms, worst pitch {cents:.0f} cents")
+
+
+@pytest.mark.parametrize("variant, sound", [(None, "bass.log"), ("soulful", "bass.log_deep"), ("club", "bass.log_dirt"), ("pop", "bass.log_wood")])
+def test_each_kind_has_its_own_log_drum(variant, sound):
+    if sound not in sound_registry.sounds():
+        pytest.skip(f"{sound} is not in this tree")
+    assert styles.style("amapiano", variant).bass["sound"] == sound
+    assert (sound_registry.sounds()[sound].low, sound_registry.sounds()[sound].high) == (28, 60)
+
+
+def test_it_keeps_the_general_rules_that_hold_for_it_and_not_the_one_that_does_not():
+    rules = style().rules
+    assert rules["drop_lead"][0] == "recorded hook" and rules["bass_with_beat"] is True and rules["lines_kept"] == 0.7
+    assert "under_singer_db" not in rules          # the new backing is the log drum and keys, not the song's own instruments
+    assert styles.problems("amapiano") == []
+
+
+def test_the_low_end_runs_under_the_singer():
+    # DJAI-711: almost no low bass was heard under the sung parts of the first full remix
+    for a in style().arrangements:
+        parts = getattr(a, "sections", None) or a["sections"]
+        for s in parts:
+            roles = getattr(s, "roles", None) or s["roles"]
+            if "voice" in roles:
+                assert "bass" in roles, (getattr(a, "name", ""), s)

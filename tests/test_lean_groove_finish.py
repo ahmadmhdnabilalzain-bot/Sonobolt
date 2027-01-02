@@ -435,6 +435,44 @@ def test_two_neighbouring_bars_that_fall_out_are_raised_together():
     assert list(e.report["bars_raised_db"]) == ["bar 3", "bar 4"]
 
 
+def test_a_file_without_a_fault_is_levelled_as_before_the_listeners_ways(monkeypatch):
+    """DJAI-680: heard for every song, they moved an approved file: the ramp between two raised bars was gone."""
+    monkeypatch.setattr(gf, "_file_checks", lambda edit, song: [])                  # no alarm
+    turn, on_line = gf.turn_bars, []
+
+    def watched(groove, song, gains):
+        out = turn(groove, song, gains)
+        if {2, 3} <= set(gains):
+            on_line.append(gf._db(out.audio[3 * BAR - 20:3 * BAR + 20]) - gf._db(groove.audio[3 * BAR - 20:3 * BAR + 20]))
+        return out
+
+    monkeypatch.setattr(gf, "turn_bars", watched)
+    e = gf.finish(_scaled({2: -2.6, 3: -1.8}), _song())
+    assert list(e.report["bars_raised_db"]) == ["bar 3", "bar 4"]
+    assert on_line and max(map(abs, on_line)) < 0.1                                 # back to nothing on the line
+
+
+@pytest.mark.parametrize("old, new, taken", [((), (), False), (("intro_level",), (), True), (("intro_level",), ("intro_level",), False),
+                                             ((), ("intro_level",), False), (("intro_level",), ("intro_end",), False),
+                                             (("true_peak",), (), False)])
+def test_the_listeners_ways_are_taken_only_on_a_fault_and_only_when_they_rank_better(monkeypatch, old, new, taken):
+    made = []
+
+    def build(groove, song, shape, seed, level_nudge_db):
+        made.append(gf._NEW_WAYS.get())
+        return gf.Edit(groove.audio, BPM, 0, len(groove.audio), 8, RATE, {"way": gf._NEW_WAYS.get()})
+
+    def checks(edit, song):
+        return [file_check.Check(name, False, 3.0, 2.0, "bar 3") for name in (new if edit.report["way"] else old)]
+
+    monkeypatch.setattr(gf, "_made", build)
+    monkeypatch.setattr(gf, "_file_checks", checks)
+    e = gf.finish(_groove(continuous=True), _song())
+    assert e.report["way"] is taken and ("listener_ways" in e.report) is taken
+    assert made == ([False, True] if old and old != ("true_peak",) else [False])   # nothing more is built without a fault
+    assert gf._NEW_WAYS.get()                                                     # left as it was found
+
+
 def test_a_hole_that_no_other_bar_can_fill_gets_the_ring_of_the_beat_before():
     groove = _groove(continuous=True)
     groove.layers.pop("drums")

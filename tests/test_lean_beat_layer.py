@@ -197,6 +197,18 @@ def test_underlay_borrows_the_songs_drums_and_stops_on_the_entry_line():
         assert abs(found - song.at(bar)) / RATE < 0.008
 
 
+def test_underlay_covers_bars_that_come_in_two_runs():
+    """A verse bar apart from the intro's bars is a second run. The first run left the drum pattern the donor is
+    picked from under another name, so the second one broke the whole layer and the intro became a made beat."""
+    song = _late_drums()
+    out = bl.underlay(song, [0, 1, 5, 6])
+    runs = out["report"]["runs"]
+    assert [(r["bars"], r["source"]) for r in runs] == [([0, 1], "own"), ([5, 6], "own")]
+    for bar in (0, 5):
+        assert np.abs(out["audio"][song.at(bar) : song.at(bar + 2)]).max() > 0.05
+    assert np.abs(out["audio"][song.at(2) : song.at(4)]).max() == 0
+
+
 def test_underlay_replaces_the_songs_sparse_drums_so_no_hit_is_doubled():
     song = _late_drums()
     drums = song.stems["drums"].copy()

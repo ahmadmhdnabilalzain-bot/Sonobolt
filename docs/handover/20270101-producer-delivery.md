@@ -1,0 +1,83 @@
+# Producer: the delivery of a remix (DJAI-700, 1 January 2027)
+
+Branch `claude/producer-ears-20270101` (on top of the lead's `producer-join`). Code
+`src/djai/lean/producer/delivery.py`, tests `tests/test_lean_producer_delivery.py`.
+
+**State: implemented, tested, run on one real song. Not merged, not heard by anyone.**
+
+    PYTHONPATH=src /opt/djai/bin/python -m djai.lean.producer.delivery RUN_FOLDER SONG_FOLDER
+
+The second argument may be left out when `run.json` holds the song folder's path as `"folder"` (asked of the agent's
+builder). In code: `delivery.make(run, song_folder) -> {"ok", "folder", "why", "checks"}`.
+
+## What `RUN_FOLDER/delivery/` holds
+
+| File | What |
+| --- | --- |
+| `1_remix.mp3` | the remix |
+| `2_singer_over_new_beat.mp3` | the singer and the new drums, 8 to 16 bars of the chorus (the whole take when shorter) |
+| `3_melody_before.mp3`, `3_melody_after.mp3` | the melody alone: as the song has it, and on the new instrument |
+| `4_melody.mid`, `4_new_parts.mid` (`4_singer_line.mid`) | the melody shown; every new part; the singer's line when the melody shown is the instrument's. Tempo and key inside, quarter tones as pitch bend |
+| `5_key_and_tempo.txt` | key and tempo before and after, **read from the two recordings**, and which line "the melody" is |
+| `6_voice|drums|bass|melody_before|after.mp3` | every part at the same place of the song (an "after" is missing where the remix has nothing there) |
+| `7_extended|radio|instrumental|a_cappella.mp3` | the versions (board row 13), from `render_versions`; the radio edit is cut from the mix; no instrumental or a cappella without a singer |
+| `page.html` | the listening page with a before and after column, plain buttons, and the melody drawn |
+| `delivery.json` | the checks and figures |
+
+Before and after clips are brought to one level. "Before" is the song's own stem, untouched. "After" is the new track as it
+goes into the mix, before the buses and the master.
+
+## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
+
+* **beat:** the song's own kicks (`booth.kicks`, median error 0.5 ms on material with known times), stretched to the new
+  tempo, lie within 5 ms of the remix's grid; and the rendered singer lies within 5 ms of the score's take.
+* **notes:** the new instrument's line, rendered alone, read by the tune reader's pitch tracker: at least half its notes
+  readable and 85 % of those the written note (octaves aside).
+* **notes in key:** at least 85 % of the time of the new pitched notes lies in the song's key, moved as the singer is (a minor
+  key takes its raised seventh). **tuning:** the score's `cents` are within 25 of the song's. Not checked for a maqam.
+  Where these and the singer's key hold and only the key reader disagrees, hearing a fifth away with the claimed key as its
+  second reading (brass stabs do that), the remix is delivered and the key is written as **unsure**.
+* **key** and **tempo** of both recordings (`setplan.estimate_key`; Beat This) are the ones claimed: the same notes (a
+  relative key passes), tempo within 1 % (half and double pass). A maqam with half-way notes is not checked for key.
+* **singer moved:** a take of the singer is moved only by its own `pitch`; more than 2 semitones is refused unless the play
+  or its track carries a `why`. `5_key_and_tempo.txt` says how far the singer was moved.
+* **singer's key:** the song's tune on a new instrument follows the score's `key`. Where that lands it away from where the
+  singer sings it, the remix is refused. The stub run on song 33 (club example, A minor over a D minor song, singer not
+  moved) had this fault: the tune was 5 semitones away from the singer, and earlier versions delivered it.
+* **midi:** both MIDI files are read back and hold the tempo and the number of notes written.
+* **versions:** each lasts what its bars say (within 0.25 s) and is not silent; they are checked for clicks with the rest.
+  `5_key_and_tempo.txt` ends with every file, its length, key and tempo.
+* **clicks:** no narrow jump of the wave (the rule of `checks`) in anything we make, judged at its level in the remix. A sharp
+  spot in the song's own stems (the "before" files) is reported, not removed.
+* Also refused: no melody read from the song; no new instrument plays it; the singer is in no take; another song folder.
+
+## Measured
+
+* **One real run, song 33** (this branch's merge f0673c7d, on the join as of 489f9106), the agent with a stub in place of the
+  model (club example score with `zither.tranh` swapped for `string.qanun`, its recordings not being on this machine;
+  `order=False`), nothing else stood in: delivered in 118 s. Kicks +4.5 ms from the new beat (135 hits), rendered singer
+  0.0 ms from its take, 7 of 7 notes (qanun), original D minor at 110.0 BPM, remix A minor at 128.0 BPM, no click in what we
+  made; one sharp spot in the song's own voice stem is reported. 14-bar chorus (song bars 41 to 55, remix bars 69 to 83).
+  The page is 21 MB, the whole folder 32 MB.
+* Earlier runs on two earlier joins also delivered (kicks +4.0 ms). The window and the notes shown depend on the song reader.
+* **Both readers:** the delivery tests pass with the reader the join held at 04fcf5a4 for a while and with the newer one.
+* Made song in the tests: kicks -0.2 ms; with the drums put 41 ms late the delivery is refused with "+40.8 ms".
+* Each of the four checks was switched off on purpose once: its own test then failed.
+* The tests render for real and take about 100 s (the beat tracker alone is stood in for).
+
+## Found on the way, and who needs to know
+
+* `material.take("voice")` on a span cut out of a long phrase can come back **nearly silent** (-65 dB for 8 bars of song 33):
+  `voice.py` mutes words the ends would cut. The delivery takes "before" from the stem and compares the render with the
+  whole take; the ears' trap clips now read the stems too. Anyone else who calls `take` for a short span should know.
+* The club example gives the sung line to no new instrument; only its qanun plays the instrument's figure. The delivery shows
+  that, says so, and writes the singer's line as MIDI besides. For the owner's "where is the melody", the producer should give
+  the sung line to an instrument somewhere.
+
+## Limits
+
+* The 4 to 4.5 ms on song 33 is close to the 5 ms limit; the kick reader is good to about that.
+* Key readers are estimates (a whole song is read right about nine times in ten): a right remix can be refused.
+* The tempo reader needs the Beat This weights (downloaded once).
+* The note check covers single-line notes only, and one instrument: the one that plays the melody.
+* No phone has opened the page; on an iPhone the plain MP3 and MIDI files are the sure way.

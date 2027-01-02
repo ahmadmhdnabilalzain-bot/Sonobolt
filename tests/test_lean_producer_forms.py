@@ -1,0 +1,227 @@
+"""Whole-song forms as data (DJAI-683, 712; row 5 of the producer's board): read from measured remixes, fitted to a song."""
+from types import SimpleNamespace
+
+import pytest
+
+from djai.lean.producer import forms, style_rules, styles
+
+HELD = "verses held back"
+
+
+def song(lines=30, played=True, bars=120):
+    """A song as a form reads it: singing from bar 9, a line every three bars, a chorus at 25 and 73, a played hook at 5."""
+    places = [{"places": [[9 + 3 * k, 11.5 + 3 * k]], "text": ""} for k in range(lines)]
+    hook = SimpleNamespace(part="melody" if played else "voice", bars=4, where=[5, 81], from_=5)
+    tunes = {"hook": hook, **({"riff": hook} if played else {})}
+    sections = [{"name": "chorus 1", "kind": "chorus", "from": 25, "to": 33}, {"name": "chorus 2", "kind": "chorus", "from": 73, "to": 81}]
+    phrases = [p["places"][0] for p in places]
+
+    def kept(ranges):
+        got = sum(any(x <= a + 0.5 and y >= b - 0.5 for x, y in ranges) for (a, b) in phrases)
+        return {"lines": got / len(phrases)}
+
+    return SimpleNamespace(bpm=124.0, bars=bars, parts=["voice", "music", "melody", "drums", "bass"], tunes=tunes, sections=sections,
+                           phrases=phrases, lyrics={"lines": places}, loops=[], kept=kept, song=None)
+
+
+# ---------------------------------------------------------------- the data
+def test_the_data_file_is_sound():
+    assert forms.problems() == [] and len(forms.names()) >= 4
+
+
+def test_the_released_remix_s_form_is_the_one_read():
+    held = forms.form(HELD)
+    assert [(s.job, s.bars) for s in held.sections] == [
+        ("mix-in", 8), ("hook", 8), ("verse", 24), ("ride", 6), ("build", 4), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
+        ("drop-chops", 6), ("drop-sung", 10), ("hook", 9), ("mix-out", 8)]
+    assert sum(s.bars for s in held.sections) == 120
+    assert "bass" in held.sections[2].plays and held.sections[4].build
+
+
+def test_the_low_end_runs_under_the_singer_in_every_form():
+    """A section that is sung or has a kick holds the bass, unless it says why not; a build may lose it (its last bars)."""
+    for name in forms.names():
+        for s in forms.form(name).sections:
+            if s.job not in ("mix-in", "mix-out", "intro", "outro", "build") and (s.voice != "none" or "kick" in s.plays):
+                assert "bass" in s.plays or s.why, (name, s.job)
+    data = forms.read()
+    data["forms"][0]["sections"][2]["plays"] = ["song"]
+    assert any("no bass" in p for p in forms.problems(data))
+    data["forms"][0]["sections"][2]["why"] = "a naked line before the chorus, as the release has it"
+    assert forms.problems(data) == []
+
+
+def test_every_section_has_a_job_and_a_repeated_job_says_what_is_new():
+    for name in forms.names():
+        seen = set()
+        for s in forms.form(name).sections:
+            assert s.job in forms.JOBS and (s.job not in seen or s.new), (name, s.job)
+            seen.add(s.job)
+
+
+@pytest.mark.parametrize("break_it, said", [
+    (lambda f: f["sections"][8].pop("new"), "says nothing new"),
+    (lambda f: f["sections"][0].update(bars=4), "mix-in of 8 bars or more"),
+    (lambda f: f["sections"][1].update(job="party"), "job"),
+    (lambda f: f["sections"][2].update(voice="rap"), "voice"),
+    (lambda f: f.update(length="long"), "length"),
+])
+def test_a_wrong_form_is_caught(break_it, said):
+    data = forms.read()
+    break_it(data["forms"][0])
+    assert any(said in p for p in forms.problems(data)), forms.problems(data)
+
+
+# ---------------------------------------------------------------- lengths
+def test_a_radio_cut_has_no_mix_and_is_short():
+    radio = forms.adapt(forms.form(HELD), "radio")
+    assert radio[0].job == "intro" and radio[0].bars == 4 and radio[-1].job == "outro" and radio[-1].bars == 4
+    assert sum(s.bars for s in radio) <= 80 and any(s.job.startswith("drop") for s in radio)
+
+
+def test_an_extended_cut_makes_longer_mixes():
+    long = forms.adapt(forms.form(HELD), "extended")
+    assert long[0].job == "mix-in" and long[0].bars == 16 and long[-1].bars == 16
+    assert forms.adapt(forms.form(HELD), "full") == list(forms.form(HELD).sections)
+
+
+# ---------------------------------------------------------------- fitted to a song
+def voices(plan, job=None):
+    return [t for s in plan["sections"] if job is None or s["job"] == job for t in s["takes"] if t["part"] == "voice"]
+
+
+def test_a_plan_keeps_the_song_s_order_and_its_beat():
+    plan = forms.plan(HELD, song())
+    long = [t for s in plan["sections"] if s["job"] in ("verse", "ride") for t in s["takes"] if t["part"] == "voice"]
+    assert [t["take"][0] for t in long] == sorted(t["take"][0] for t in long)
+    assert all(a["take"][1] <= b["take"][0] + 1e-9 for a, b in zip(long, long[1:]))
+    for s in plan["sections"]:
+        for t in s["takes"]:
+            a, b = t["take"]
+            assert s["from"] <= t["at"] and t["at"] + (b - a) <= s["to"] + 1e-9, (s["name"], t)
+            assert abs((t["at"] - a) % 1) < 1e-9 or abs((t["at"] - a) % 1 - 1) < 1e-9, "the take keeps its place in the bar"
+    assert plan["bars"] == plan["sections"][-1]["to"] - 1 and plan["sections"][0]["from"] == 1
+
+
+def test_a_plan_keeps_seven_in_ten_of_the_lines_and_says_what_it_did():
+    assert forms.plan(HELD, song())["kept"] >= 0.7
+    long = forms.plan(HELD, song(lines=40, bars=140))
+    assert long["kept"] >= 0.7 and any("longer" in n for n in long["notes"])
+
+
+def test_the_sung_sections_take_words_not_the_song_s_instrumentals_or_repeats():
+    material = song(lines=24, bars=200)
+    for line, places in enumerate(material.lyrics["lines"][4:], 4):        # a long instrumental early in the song
+        a, b = places["places"][0]
+        places["places"] = [[a + 20, b + 20]]
+        material.phrases[line] = [a + 20, b + 20]
+    material.lyrics["lines"][0]["places"].append([130, 132.5])              # and a line that comes back
+    plan = forms.plan(HELD, material)
+    sung = [t["take"] for t in voices(plan, "verse") + voices(plan, "ride")]
+    for a, b in sung:
+        covered = sum(max(0, min(b, y) - max(a, x)) for x, y in material.phrases)
+        assert b - a - covered <= 3, (a, b, sung)
+    assert not any(a <= 130 and b >= 132.5 for a, b in sung), "a line once sung is not sung again"
+    assert plan["kept"] >= 0.7
+
+
+def test_a_played_hook_is_taken_from_the_recording_and_a_sung_one_from_the_singer():
+    played, sung = forms.plan(HELD, song()), forms.plan(HELD, song(played=False))
+    first = next(s for s in played["sections"] if s["job"] == "hook")
+    assert {"part": "melody", "take": [5, 9], "at": first["from"]} in first["takes"]      # the recording
+    assert not [t for s in sung["sections"] for t in s["takes"] if t["part"] == "melody" and "song" not in s["plays"]]
+    assert any("sung hook" in n for n in sung["notes"])
+
+
+def test_a_section_that_plays_the_song_says_which_bars_of_it():
+    """The song's own instruments under the singer are the same song bars as their take; where nobody sings, the hook's."""
+    for name in forms.names():
+        for s in forms.plan(name, song())["sections"]:
+            if "song" not in s["plays"]:
+                continue
+            voice = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "voice"]
+            under = [(t["take"], t["at"]) for t in s["takes"] if t["part"] == "melody"]
+            assert under and (s["voice"] == "loop" or all(x in under for x in voice)), (name, s["name"], s["takes"])
+
+
+def test_takes_end_at_breaths_where_the_voice_can_be_read(monkeypatch):
+    from djai.lean.producer import voice
+
+    material = song()
+    material.song = object()
+    monkeypatch.setattr(voice, "cut_points", lambda song_: [])
+    monkeypatch.setattr(voice, "snap", lambda song_, a, b: (a + 0.25, b - 0.25))
+    long = [t for t in voices(forms.plan(HELD, material), "verse")]
+    assert long and all(t["take"][0] % 1 == 0.25 and abs((t["at"] - t["take"][0]) % 1) < 1e-9 for t in long)
+
+
+def test_takes_begin_and_end_where_the_singer_breathes(monkeypatch):
+    from djai.lean.producer import voice
+
+    breaths = [8.5 + 4 * k for k in range(40)]
+    material = song()
+    material.song = object()
+    monkeypatch.setattr(voice, "cut_points", lambda song_: breaths)
+    monkeypatch.setattr(voice, "snap", lambda song_, a, b: (a, b))
+    first = voices(forms.plan(HELD, material), "verse")[0]          # the run begins at a breath and is cut at one
+    assert first["take"][0] in breaths and first["take"][1] in breaths, first
+
+
+def test_drops_with_the_singer_take_the_chorus_lines():
+    takes = voices(forms.plan(HELD, song()), "drop-sung")
+    assert takes and all(25 <= t["take"][0] < 33 or 73 <= t["take"][0] < 81 for t in takes)
+
+
+# ---------------------------------------------------------------- no section without something of its own
+def score_(second: dict, kind="drop"):
+    drums = {"name": "kick", "sound": "kick.punch", "play": [{"pattern": "X...X...X...X...", "from": 1, "to": 25}]}
+    first = {"name": "stabs", "sound": "chords.supersaw", "play": [{"notes": [[1, 3, 2, "A3"]], "bars": 1, "from": 1, "to": 9},
+                                                                 {"notes": [[1, 3, 2, "A3"]], "bars": 1, "from": 17, "to": 25}]}
+    sections = [{"name": "one", "kind": kind, "from": 1, "to": 9, "energy": 1}, {"name": "gap", "kind": "break", "from": 9, "to": 17, "energy": 0.3},
+                {"name": "two", "kind": kind, "from": 17, "to": 25, "energy": 1}]
+    return {"style": "house", "bpm": 124, "bars": 24, "sections": sections, "tracks": [drums, first, *([second] if second else [])]}
+
+
+def test_the_same_job_again_with_nothing_new_is_a_fault():
+    got = forms.faults(score_(None))
+    assert len(got) == 1 and "'two' (bars 17 to 25)" in got[0] and "'one'" in got[0] and "nothing new" in got[0]
+    assert style_rules.faults(score_(None), song()) == got          # said with the style's rules, which house has none of
+
+
+@pytest.mark.parametrize("second", [
+    {"name": "clap", "sound": "clap.tight", "play": [{"pattern": "....X.......X...", "from": 17, "to": 25}]},
+    {"name": "voice", "part": "voice", "play": [{"take": [40, 44], "at": 17}]},
+])
+def test_a_new_layer_or_new_words_are_something_new(second):
+    assert forms.faults(score_(second)) == []
+
+
+def test_one_crash_is_not_something_new():
+    score = score_(None)
+    score["fx"] = [{"kind": "crash", "at": 17}]
+    assert forms.faults(score)
+
+
+def test_the_same_line_again_is_not_new():
+    voice = {"name": "voice", "part": "voice", "play": [{"take": [40, 44], "at": 1}, {"take": [40, 44], "at": 17}]}
+    assert forms.faults(score_(voice))
+
+
+# ---------------------------------------------------------------- styles and the tool
+def test_the_club_style_names_its_forms():
+    assert styles.style("club").forms[0] == HELD and set(styles.style("club").forms) <= set(forms.names())
+    assert HELD in styles.manual("club")
+    import tomllib
+
+    data = tomllib.loads((styles.FOLDER / "club.toml").read_text(encoding="utf-8"))
+    data["forms"] = ["polka"]
+    assert any("polka" in p for p in styles.problems(data))
+
+
+def test_the_tool_lists_the_forms_and_fits_one():
+    listed = forms.tool(song())
+    assert all(name in listed for name in forms.names())
+    text = forms.tool(song(), name=HELD, length="radio", bpm=128)
+    assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text and '"bass_line": true' in text
+    with pytest.raises(ValueError, match="no form"):
+        forms.tool(song(), name="polka")

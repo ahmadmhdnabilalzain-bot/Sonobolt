@@ -1,8 +1,14 @@
 """The next map is built where the finished file breaks a grid limit (DJAI-538, 662)."""
 from __future__ import annotations
 
-from djai.lean import map_retry
-from djai.lean.song_check import sheet
+import json
+import shutil
+from pathlib import Path
+
+import pytest
+
+from djai.lean import groove_build, intro_state, map_retry
+from djai.lean.song_check import engine, sheet
 
 
 def builds(results):
@@ -89,6 +95,141 @@ def test_bars_off_read_on_the_finished_file_is_a_fault_and_wins_over_the_grid_st
 def test_a_file_that_cannot_be_read_bar_by_bar_is_not_judged_never_zero(tmp_path):
     check = sheet.bars_off_check({"output": {"path": str(tmp_path / "none.mp3")}})
     assert check["value"] is None and check["judged"] is False and check["passed"] is False
+
+
+# --------------------------------------------------------------------------- a build that keeps its song at tempo (song_check.engine.Builder)
+GRID = {"chosen": {"song_drift": (9, 4.5), "grid_drift": (30, 12)}, "smooth": {"song_drift": (6, 4.5)}, "line": {}}
+
+
+def keeping(results, made, stop_at: str | None = None):
+    """A build as ``groove_build`` does it with ``remade``: the song at its tempo is read there when kept, else made on the map asked for and kept, with its
+    section map beside it. Here the kept song is the map's name, and so is the output file. ``made`` gets ``(map, actions)`` of every build."""
+    @map_retry.on_grid_faults
+    def build_song(song_path, stems_dir, out_dir, *, grid_map=None, remade=None, listen=True, review=False, decide=False, mend=True, replay=None,
+                   intro=None, **_):
+        out_dir, keep = Path(out_dir), Path(remade) if remade else None
+        if keep is not None and (keep / "song.json").is_file():
+            name = json.loads((keep / "song.json").read_text())["map"]
+        else:
+            name = grid_map() if callable(grid_map) else "chosen"
+            if isinstance(grid_map, list):
+                grid_map.extend((n, lambda n=n: n) for n in results if n != "chosen")
+            if keep is not None:
+                shutil.rmtree(keep, ignore_errors=True)
+                (keep / "map").mkdir(parents=True)
+                (keep / "map" / "sections.json").write_text(name)
+                (keep / "song.json").write_text(json.dumps({"map": name}))
+        made.append((name, tuple((replay or {}).get("actions", ()))))
+        if name == stop_at:
+            raise KeyboardInterrupt
+        out_dir.mkdir(parents=True, exist_ok=True)
+        work = out_dir / f"{Path(song_path).stem}_work"
+        intro_state.note(work, {"source": str(song_path), "stems": str(stems_dir), "beats": [[len(name)], [len(name)]]})
+        (out_dir / "song.mp3").write_text(name)
+        checks = [{"name": k, "passed": v <= lim, "judged": True, "advisory": False, "value": v, "limit": lim} for k, (v, lim) in results[name].items()]
+        rep = {"checks": checks, "output": {"path": str(out_dir / "song.mp3")}}
+        (out_dir / f"{Path(song_path).stem}_qa.json").write_text(json.dumps(rep))
+        return rep
+    return build_song
+
+
+def kept_map(folder):
+    return (folder / "song.json").is_file() and json.loads((folder / "song.json").read_text())["map"], (folder / "map" / "sections.json").read_text()
+
+
+def left(folder):
+    """Kept songs anywhere under ``folder``."""
+    return sorted(p.parent.relative_to(folder).as_posix() for p in folder.rglob("song.json"))
+
+
+def test_a_first_build_with_an_empty_remade_tries_the_other_maps_and_keeps_the_winners_song(tmp_path):
+    made = []
+    rep = keeping(GRID, made)("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert [m for m, _ in made] == ["chosen", "smooth", "line"] and (tmp_path / "out/song.mp3").read_text() == "line"
+    assert kept_map(tmp_path / "remade") == ("line", "line") and left(tmp_path) == ["remade"]
+    assert [t["map"] for t in json.loads((tmp_path / "out/a_qa.json").read_text())["maps_tried"]] == ["chosen", "smooth", "line"]
+    assert rep["output"]["path"] == str(tmp_path / "out/song.mp3")
+
+
+def test_where_the_first_map_stays_the_least_broken_its_song_is_the_one_kept(tmp_path):
+    made = []
+    keeping({"chosen": {"song_drift": (5, 4.5)}, "smooth": {"song_drift": (9, 4.5)}}, made)("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert len(made) == 2 and kept_map(tmp_path / "remade") == ("chosen", "chosen") and left(tmp_path) == ["remade"]
+    assert (tmp_path / "out/song.mp3").read_text() == "chosen" and "maps_tried" in json.loads((tmp_path / "out/a_qa.json").read_text())
+
+
+def test_a_clean_song_is_built_once_and_kept(tmp_path):
+    made = []
+    keeping({"chosen": {"song_drift": (2, 4.5)}, "line": {}}, made)("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert made == [("chosen", ())] and kept_map(tmp_path / "remade")[0] == "chosen" and left(tmp_path) == ["remade"]
+
+
+def test_a_build_from_a_kept_song_or_a_replay_tries_no_other_map(tmp_path):
+    made = []
+    build = keeping(GRID, made)
+    build("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    made.clear()
+    build("a.wav", "stems", tmp_path / "again", remade=tmp_path / "remade")                                   # own opening: a kept song, no replay
+    build("a.wav", "stems", tmp_path / "repair", remade=tmp_path / "remade", replay={"actions": ["declick"]})
+    assert made == [("line", ()), ("line", ("declick",))]
+    made.clear()
+    build("a.wav", "stems", tmp_path / "gone", remade=tmp_path / "nothing", replay={"actions": ["declick"]})
+    assert made == [("chosen", ("declick",))]
+
+
+def test_a_loser_is_dropped_before_the_next_map_is_built(tmp_path):
+    seen, made = [], []
+    inner = keeping(GRID, made)
+
+    def spy(name):
+        seen.append(len(list(tmp_path.rglob("song.json"))))
+        return name
+    build = map_retry.on_grid_faults(lambda song, stems, out, **kw: inner.__wrapped__(
+        song, stems, out, **{**kw, **({"grid_map": (lambda make=kw["grid_map"]: spy(make()))} if callable(kw.get("grid_map")) else {})}))
+    build("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert seen == [1, 2]          # before "smooth": the first build's; before "line": the first's and the better "smooth"
+
+
+def test_a_run_stopped_between_the_maps_goes_on_with_all_of_them(tmp_path):
+    made = []
+    with pytest.raises(KeyboardInterrupt):
+        keeping(GRID, made, stop_at="line")("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert not (tmp_path / "out/a_qa.json").exists() and not (tmp_path / "remade/song.json").exists()          # nothing says the first map is the answer
+    made.clear()
+    keeping(GRID, made)("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert [m for m, _ in made] == ["chosen", "smooth", "line"] and kept_map(tmp_path / "remade")[0] == "line" and left(tmp_path) == ["remade"]
+
+
+def test_the_builders_repairs_start_from_the_winners_song_and_beats(tmp_path, monkeypatch):
+    """``final_run`` and the DJ's round build only through ``engine.Builder``, which always keeps the song."""
+    made = []
+    monkeypatch.setattr(groove_build, "build_song", keeping(GRID, made))
+    builder = engine.Builder(tmp_path / "a.wav", tmp_path / "stems", tmp_path / "round")
+    first = builder.build([])
+    assert Path(first["output"]["path"]).read_text() == "line" and builder.beats == [[4], [4]] and "maps_tried" in first
+    made.clear()
+    assert Path(builder.build(["declick"])["output"]["path"]).read_text() == "line" and made == [("line", ("declick",))]
+    assert Path(builder.own_opening([])["output"]["path"]).read_text() == "line" and made[-1] == ("line", ()) and len(made) == 2
+    again = engine.Builder(tmp_path / "a.wav", tmp_path / "stems", tmp_path / "round")                       # a run that waited for an answer
+    assert Path(again.build([])["output"]["path"]).read_text() == "line" and len(made) == 2 and again.beats == [[4], [4]]
+
+
+def test_a_builder_stopped_between_the_maps_does_not_take_the_first_build_for_the_answer(tmp_path, monkeypatch):
+    made = []
+    monkeypatch.setattr(groove_build, "build_song", keeping(GRID, made, stop_at="smooth"))
+    with pytest.raises(KeyboardInterrupt):
+        engine.Builder(tmp_path / "a.wav", tmp_path / "stems", tmp_path / "round").build([])
+    monkeypatch.setattr(groove_build, "build_song", keeping(GRID, made))
+    assert Path(engine.Builder(tmp_path / "a.wav", tmp_path / "stems", tmp_path / "round").build([])["output"]["path"]).read_text() == "line"
+
+
+def test_a_stop_while_the_winner_is_moved_into_place_leaves_no_report_to_be_taken_for_the_answer(tmp_path, monkeypatch):
+    def stop(*_):
+        raise KeyboardInterrupt
+    monkeypatch.setattr(map_retry.shutil, "move", stop)
+    with pytest.raises(KeyboardInterrupt):
+        keeping(GRID, [])("a.wav", "stems", tmp_path / "out", remade=tmp_path / "remade")
+    assert not (tmp_path / "out/a_qa.json").exists() and not (tmp_path / "remade/song.json").exists()
 
 
 def test_a_map_that_cannot_be_read_never_beats_one_that_reads_a_little_over(tmp_path):

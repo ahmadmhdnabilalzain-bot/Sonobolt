@@ -1,0 +1,295 @@
+# The mix and master engineer's order of work, his trouble list, and what carries out and proves each mixing entry of the pool.
+# Read by producer/mix.py. "fifty" numbers are the owner's steps (docs/PRODUCER-FIFTY-STEPS.md), which stay the one working order.
+# Tools: device:<kind> (producer/devices.py), score:<field>, sound:<family>, desk:<what the renderer does by itself>, reference, ask.
+# Checks: a name of producer/checks.py, ref:<measure of producer/reference.py>, or "not measured".
+
+# ------------------------------------------------------------------------------------------------ the mix
+[[stage]]
+id = "gain"
+name = "Gain staging"
+fifty = [41]
+do = "Every part at the style's balance before any processing; nothing near full scale; the master is the only loudness stage."
+
+[[stage]]
+id = "cleanup"
+name = "Clean-up"
+fifty = [12, 13]
+do = "Take only the sung stretches of the split voice, with fades; old drums and hiss out; s-sounds tamed; clicks gone."
+
+[[stage]]
+id = "lowtime"
+name = "Kick, bass and layers: tuning and timing"
+fifty = [20, 27]
+do = "Tune the kick, give the low band one owner, line up layered hits and bass with nudge_ms or hits, then duck."
+
+[[stage]]
+id = "balance"
+name = "Static balance"
+fifty = [41]
+do = "With no effects moving, set role levels on the drop: kick and bass, then the voice, then everything else round them."
+
+[[stage]]
+id = "width"
+name = "Pan and width"
+fifty = [46]
+do = "Low end in the middle, voice and kick centred, percussion, doubles and effects wide."
+
+[[stage]]
+id = "eq"
+name = "Subtractive tone"
+fifty = [42]
+do = "Highpass what is not bass; cut where two parts pile up; compare third octaves before touching anything."
+
+[[stage]]
+id = "colour"
+name = "Colour"
+fifty = [42]
+do = "Saturation and clipping for weight and small speakers, level-matched."
+
+[[stage]]
+id = "dynamics"
+name = "Dynamics"
+fifty = [43]
+do = "Even the voice, shape drum attacks and tails, keep the punch."
+
+[[stage]]
+id = "groups"
+name = "Groups and glue"
+fifty = [43]
+do = "Drums, music and voice on their buses with light glue."
+
+[[stage]]
+id = "parallel"
+name = "Parallel work"
+fifty = [43]
+do = "Weight from a hard-worked copy beside the part, never instead of it."
+
+[[stage]]
+id = "space"
+name = "Space and depth"
+fifty = [18, 44]
+do = "Front: dry. Middle: short room. Back: hall and echo, filtered, thrown in gaps."
+
+[[stage]]
+id = "automation"
+name = "Automation by section"
+fifty = [17, 36, 37, 38, 44]
+do = "Rides on the voice, throws, filter moves, and the contrast of break, build and drop."
+
+[[stage]]
+id = "translation"
+name = "Mono, phone and club"
+fifty = [45, 50]
+do = "Check in mono and without the lows; listening in a car or club is the owner's and is asked, never ticked."
+
+[[stage]]
+id = "notes"
+name = "Mix notes"
+fifty = [47]
+do = "Write in why what was changed and for which measured or heard reason."
+
+# ------------------------------------------------------------------------------------------------ the master
+[[stage]]
+id = "reference"
+name = "Reference match"
+fifty = [47]
+do = "Render, set beside the human remixes per section and per part, and move what lies outside them."
+
+[[stage]]
+id = "mastertone"
+name = "Master tone and width by band"
+fifty = [48]
+do = "Small broad moves only: a tilt, a mono low end. A large fault goes back to the mix."
+
+[[stage]]
+id = "loudness"
+name = "Clip, limit, loudness, true peak and fades"
+fifty = [48]
+do = "The style's loudness, true peak at or under -1 dBTP; if the limiter is at its cap, make the mix denser instead of asking more."
+
+[[stage]]
+id = "final"
+name = "Listening report and versions"
+fifty = [49, 50]
+do = "Hear it against the original, report what was measured and what was heard, then the versions."
+
+# ------------------------------------------------------------------------------------------------ trouble
+[[trouble]]
+word = "muddy"
+causes = [
+  { cause = "Two low sources on the same steps", measure = "ref:thirds 50 to 126 Hz; kick_bass; kick_phase", move = "One owner of the low band; duck below 150 Hz; shorter notes or kick", entries = ["production.low-end-one-owner", "production.duck-bass-under-kick"] },
+  { cause = "Pads, chords, the song's own music and reverbs piling at 200 to 500 Hz", measure = "ref:thirds 200 to 500 Hz against production.reference-third-octaves", move = "Highpass them on a bus, shorten the reverb, cut on a bus only if the band is over the reference", entries = ["production.low-mid-pile-up", "production.filter-the-reverb"] },
+  { cause = "Too much under 45 Hz", measure = "ref:under_45", move = "Highpass kick and bass higher, shorter sub tails", entries = ["production.cut-sub-for-headroom"] },
+]
+
+[[trouble]]
+word = "boomy"
+causes = [
+  { cause = "Kick or bass fundamental at 40 to 50 Hz while finished remixes peak near 60", measure = "ref:thirds 50 against 63 Hz", move = "Tune the kick to about 56 to 65 Hz, bass roots above 45 Hz", entries = ["production.kick-tune-to-the-key", "production.bass-around-the-kick-note"] },
+  { cause = "Kick tail into the next bass note", measure = "ref:thirds; kick_bass", move = "Shorter length value or a gate-like duck", entries = ["production.kick-length-by-tempo"] },
+]
+
+[[trouble]]
+word = "harsh"
+causes = [
+  { cause = "Saw leads, claps and presence adding up at 2 to 5 kHz", measure = "ref:thirds 2016 to 4032 Hz; tone", move = "Lower the worst part, cut on its bus", entries = ["production.harsh-upper-mids"] },
+  { cause = "Hats too loud", measure = "ref:thirds 8063 to 12800 Hz", move = "Hats down 2 to 3 dB", entries = ["production.hats-velocity-and-accent"] },
+  { cause = "S sounds lifted by boost and compression", measure = "sibilance", move = "De-esser deeper in the voice's chain", entries = ["production.voice-sibilance"] },
+  { cause = "Clipping or limiting heard as grit", measure = "ref:peaks", move = "Less clip, less loudness", entries = ["production.clip-the-drum-peaks", "production.loudness-floor-of-dynamics"] },
+]
+
+[[trouble]]
+word = "thin"
+causes = [
+  { cause = "Low end light against a finished remix", measure = "ref:thirds 50 to 100 Hz; energy_low", move = "Kick and bass up; heavier kick; bass roots lower", entries = ["production.balance-is-bass-heavy", "production.kick-pick-do-not-rescue"] },
+  { cause = "Low middle hollow (cuts stacked around 300 Hz, chords too quiet)", measure = "ref:thirds 252 to 400 Hz", move = "Chords and pads up 3 dB, fewer cuts", entries = ["production.reference-third-octaves", "production.voicing-by-section"] },
+  { cause = "Nothing for small speakers", measure = "phone", move = "Harmonics on the bass, a second layer an octave up", entries = ["production.bass-heard-on-small-speakers", "production.small-speaker-check"] },
+]
+
+[[trouble]]
+word = "small"
+causes = [
+  { cause = "Narrow above the lows", measure = "ref:width 2 to 8 kHz; width", move = "Widen percussion, pads and doubles; stabs keep their middle", entries = ["production.width-above-the-lows", "production.narrow-then-wide"] },
+  { cause = "Many small parts instead of few big ones", measure = "balance; voice_masked", move = "Remove a layer; layer the hook by octaves", entries = ["production.fewer-parts-bigger", "production.big-by-octaves-and-timbre"] },
+  { cause = "Quieter than the reference", measure = "loudness", move = "Less sub and sharper peaks first, then the master", entries = ["production.club-loudness-range", "production.cut-sub-for-headroom"] },
+]
+
+[[trouble]]
+word = "the drop is weaker than the break"
+causes = [
+  { cause = "The build is as full and loud as the drop", measure = "drop_strongest; breaks_lower", move = "Take the build down and out, not the drop up", entries = ["production.lower-the-build-not-raise-the-drop", "production.take-the-kick-and-sub-out"] },
+  { cause = "Nothing returns that was withheld", measure = "energy_sections; tension", move = "Kick, sub, width and one new part on the one", entries = ["production.what-returns-at-the-drop"] },
+  { cause = "The limiter flattens the fullest section", measure = "ref:peaks in the drop", move = "Lower master lufs, less sub, one layer fewer", entries = ["production.drop-not-squashed"] },
+]
+
+[[trouble]]
+word = "the voice is buried"
+causes = [
+  { cause = "Voice too low for the mix", measure = "ref:voice_level in sung passages; voice_present", move = "Voice up until it sits about 6 dB under the whole mix", entries = ["production.voice-even-level", "production.carve-the-bed-under-the-voice"] },
+  { cause = "Leads and chords in the voice's band", measure = "voice_masked", move = "Rest the lead while a line is sung; cut the bed on a bus around 2.5 kHz", entries = ["production.lead-out-of-the-singers-way", "production.carve-the-bed-under-the-voice"] },
+  { cause = "Reverb and echo over the words", measure = "not measured", move = "Sends down while words are sung, up in the gaps", entries = ["production.tails-out-of-the-voices-way"] },
+  { cause = "Dull voice over a bright drop", measure = "ref:thirds of the voice 2 to 6 kHz", move = "Presence 2 to 3 dB in the voice's chain", entries = ["production.voice-bright-over-a-drop"] },
+]
+
+[[trouble]]
+word = "squashed"
+causes = [
+  { cause = "Too much asked of the master", measure = "ref:peaks; loudness", move = "Lower lufs and clip less; get loudness from less sub and denser sounds, not from the hits", entries = ["production.loudness-floor-of-dynamics", "production.judge-at-equal-loudness"] },
+  { cause = "Bus compression too hard", measure = "ref:peaks", move = "2:1, 1 to 2 dB, slow attack", entries = ["production.bus-compression-light"] },
+]
+
+# ------------------------------------------------------------------------------------------------ what carries out and proves each entry
+[links]
+"production.kick-layers-by-job" = { stage = "lowtime", tools = ["sound:kick", "device:eq", "score:buses"], checks = ["kick_bass", "ref:thirds"] }
+"production.kick-layers-must-add" = { stage = "lowtime", tools = ["score:nudge_ms", "sound:kick"], checks = ["kick_phase", "ref:thirds", "not measured"] }
+"production.kick-pick-do-not-rescue" = { stage = "balance", tools = ["sound:kick"], checks = ["energy_hits"] }
+"production.kick-tune-to-the-key" = { stage = "lowtime", tools = ["sound:kick", "score:values"], checks = ["kick_sound", "kick_key", "ref:thirds", "kick_bass"] }
+"production.kick-long-tail-in-tune" = { stage = "lowtime", tools = ["score:choke", "score:values"], checks = ["kick_bass", "tuning"] }
+"production.kick-length-by-tempo" = { stage = "lowtime", tools = ["sound:kick", "score:values"], checks = ["kick_bass", "ref:thirds"] }
+"production.kick-short-under-heavy-bass" = { stage = "lowtime", tools = ["device:transient", "score:values"], checks = ["kick_bass"] }
+"production.low-end-one-owner" = { stage = "lowtime", tools = ["score:duck", "score:notes"], checks = ["low_runs", "kick_bass", "low_steady"] }
+"production.bass-around-the-kick-note" = { stage = "lowtime", tools = ["score:notes"], checks = ["kick_bass", "pitch_clash"] }
+"production.bass-off-the-kick" = { stage = "lowtime", tools = ["score:notes", "score:duck"], checks = ["kick_bass", "low_steady"] }
+"production.one-main-low-source" = { stage = "eq", tools = ["device:eq", "score:buses"], checks = ["ref:under_45", "kick_bass"] }
+"production.bass-heard-on-small-speakers" = { stage = "colour", tools = ["device:saturation"], checks = ["phone"] }
+"production.low-end-mono" = { stage = "width", tools = ["device:width", "score:pan"], checks = ["std:low_side", "low_mono", "ref:width"] }
+"production.cut-sub-for-headroom" = { stage = "eq", tools = ["device:eq"], checks = ["std:sub", "ref:under_45", "loudness"] }
+"production.duck-bass-under-kick" = { stage = "lowtime", tools = ["score:duck", "device:duck"], checks = ["std:kick_over_bass", "kick_phase", "kick_bass"] }
+"production.duck-depth-by-intent" = { stage = "automation", tools = ["score:duck"], checks = ["energy_pulse", "ref:peaks"] }
+"production.duck-release-to-the-beat" = { stage = "automation", tools = ["score:duck", "device:duck"], checks = ["energy_pulse"] }
+"production.duck-not-everything" = { stage = "automation", tools = ["score:duck"], checks = ["voice_present", "voice_masked"] }
+"production.duck-from-a-silent-kick" = { stage = "automation", tools = ["score:duck", "score:level"], checks = ["energy_pulse"] }
+"production.low-end-shorten-before-duck" = { stage = "lowtime", tools = ["score:choke", "score:duck"], checks = ["kick_phase", "kick_bass"] }
+"production.clap-layers" = { stage = "eq", tools = ["device:eq", "score:buses"], checks = ["ref:thirds", "balance"] }
+"production.clap-spread-a-few-ms" = { stage = "lowtime", tools = ["score:nudge_ms", "score:hits"], checks = ["flam", "drums_time"] }
+"production.hats-velocity-and-accent" = { stage = "balance", tools = ["score:pattern", "score:groove"], checks = ["ref:thirds", "unchanged"] }
+"production.open-hat-off-beat" = { stage = "balance", tools = ["score:choke", "sound:hat"], checks = ["energy_bright", "energy_pulse"] }
+"production.phrase-end-variation" = { stage = "automation", tools = ["score:pattern"], checks = ["mangled", "unchanged", "phrases"] }
+"production.percussion-round-the-voice" = { stage = "width", tools = ["score:pan", "device:eq"], checks = ["voice_masked", "width"] }
+"production.afro-house-percussion" = { stage = "balance", tools = ["score:pattern", "score:groove", "sound:perc"], checks = ["energy_hits", "balance"] }
+"production.amapiano-shaker-bed" = { stage = "balance", tools = ["sound:shaker", "score:swing"], checks = ["energy_pulse"] }
+"production.amapiano-log-drum" = { stage = "lowtime", tools = ["score:notes", "device:saturation"], checks = ["pitch_clash", "kick_bass"] }
+"production.reggaeton-dembow" = { stage = "balance", tools = ["score:pattern"], checks = ["drums_time", "energy_pulse"] }
+"production.reggaeton-short-808" = { stage = "lowtime", tools = ["score:notes", "score:values"], checks = ["kick_bass"] }
+"production.swing-numbers" = { stage = "lowtime", tools = ["score:swing"], checks = ["drums_time"] }
+"production.swing-who-swings" = { stage = "lowtime", tools = ["score:swing", "score:groove"], checks = ["flam", "drums_time"] }
+"production.no-random-timing" = { stage = "lowtime", tools = ["score:groove", "score:hits"], checks = ["drums_time"] }
+"production.feel-of-the-singer" = { stage = "lowtime", tools = ["score:swing", "score:groove"], checks = ["voice_time", "drums_time"] }
+"production.supersaw-stack" = { stage = "width", tools = ["score:values", "device:width"], checks = ["width", "ref:width"] }
+"production.big-by-octaves-and-timbre" = { stage = "balance", tools = ["score:tune", "score:level"], checks = ["tune", "balance", "ref:thirds"] }
+"production.voice-the-low-end-open" = { stage = "eq", tools = ["score:notes"], checks = ["pitch_clash", "ref:thirds"] }
+"production.voicing-by-section" = { stage = "automation", tools = ["score:notes"], checks = ["pads", "std:low_mid", "energy_sections"] }
+"production.lead-out-of-the-singers-way" = { stage = "balance", tools = ["score:tune", "score:level"], checks = ["motif", "std:voice_masked", "voice_masked"] }
+"production.carve-the-bed-under-the-voice" = { stage = "eq", tools = ["score:buses", "device:eq", "desk:room"], checks = ["std:voice_over_music", "voice_masked", "ref:voice_level"] }
+"production.width-above-the-lows" = { stage = "width", tools = ["device:widen", "device:midside", "device:width", "score:moves"], checks = ["width", "ref:width"] }
+"production.stabs-keep-the-middle" = { stage = "width", tools = ["device:width"], checks = ["width", "ref:width"] }
+"production.fewer-parts-bigger" = { stage = "balance", tools = ["score:level"], checks = ["voice_masked", "balance"] }
+"production.new-music-at-the-singers-pitch" = { stage = "lowtime", tools = ["score:values"], checks = ["singer_key", "tuning", "pitch_clash"] }
+"production.room-short-low-end-dry" = { stage = "space", tools = ["score:sends", "device:reverb"], checks = ["not measured"] }
+"production.filter-the-reverb" = { stage = "space", tools = ["device:reverb"], checks = ["std:reverb_highpass", "ref:thirds", "not measured"] }
+"production.predelay-from-the-tempo" = { stage = "space", tools = ["device:reverb"], checks = ["std:reverb_predelay", "not measured"] }
+"production.big-space-in-the-break-only" = { stage = "automation", tools = ["score:moves", "score:sends"], checks = ["not measured"] }
+"production.tails-out-of-the-voices-way" = { stage = "space", tools = ["score:moves", "device:echo"], checks = ["voice_masked", "not measured"] }
+"production.delay-times" = { stage = "space", tools = ["device:echo"], checks = ["not measured"] }
+"production.throw-the-last-word" = { stage = "automation", tools = ["score:moves", "device:echo"], checks = ["throws", "vocal_space", "not measured"] }
+"production.echo-must-not-collide" = { stage = "space", tools = ["device:echo"], checks = ["voice_masked", "not measured"] }
+"production.swell-into-the-drop" = { stage = "automation", tools = ["score:fx"], checks = ["tension", "gaps"] }
+"production.voice-highpass" = { stage = "cleanup", tools = ["device:eq"], checks = ["ref:thirds", "kick_bass"] }
+"production.voice-bright-over-a-drop" = { stage = "eq", tools = ["device:eq"], checks = ["voice_masked", "ref:thirds"] }
+"production.voice-sibilance" = { stage = "cleanup", tools = ["device:deesser"], checks = ["sibilance"] }
+"production.split-voice-leftovers" = { stage = "cleanup", tools = ["device:gate", "score:take", "desk:voice"], checks = ["stems", "old_drums", "old_drums_quiet", "old_drums_trace"] }
+"production.split-voice-artefacts" = { stage = "cleanup", tools = ["device:tilt", "score:buses"], checks = ["source", "voice_bare", "not measured"] }
+"production.voice-stretch-is-limited" = { stage = "cleanup", tools = ["score:take"], checks = ["voice_time", "singer"] }
+"production.voice-pitch-is-limited" = { stage = "cleanup", tools = ["score:take"], checks = ["singer", "tuning"] }
+"production.voice-width-double" = { stage = "width", tools = ["device:doubler", "device:chorus"], checks = ["width", "low_mono"] }
+"production.chops-from-vowels" = { stage = "cleanup", tools = ["score:chops", "score:choke"], checks = ["dubs", "clicks", "tuning"] }
+"production.chops-make-a-hook" = { stage = "automation", tools = ["score:chops", "score:hits"], checks = ["chops", "hook"] }
+"production.build-highpass-sweep" = { stage = "automation", tools = ["score:moves", "device:move"], checks = ["builds", "tension", "energy_low"] }
+"production.take-the-kick-and-sub-out" = { stage = "automation", tools = ["score:fx"], checks = ["tension", "drop_strongest"] }
+"production.snare-roll-densifies" = { stage = "automation", tools = ["score:hits", "score:fx"], checks = ["tension"] }
+"production.riser-ends-on-the-one" = { stage = "automation", tools = ["score:fx"], checks = ["tension", "clicks"] }
+"production.gap-before-the-drop" = { stage = "automation", tools = ["score:fx"], checks = ["gaps", "tension"] }
+"production.mark-the-release" = { stage = "automation", tools = ["score:fx"], checks = ["drop_strongest"] }
+"production.what-returns-at-the-drop" = { stage = "automation", tools = ["score:pattern"], checks = ["second_drop", "energy_sections"] }
+"production.lower-the-build-not-raise-the-drop" = { stage = "automation", tools = ["score:moves", "score:level"], checks = ["std:drop_over_build", "drop_strongest", "breaks_lower"] }
+"production.contrast-in-db" = { stage = "automation", tools = ["reference", "score:moves"], checks = ["std:verse_under_drop", "energy_loud", "energy_curve", "breaks_lower", "ref:singer_level"] }
+"production.contrast-in-parts" = { stage = "automation", tools = ["device:colour", "score:pattern"], checks = ["energy_curve", "unchanged"] }
+"production.energy-without-level" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["energy_hits", "energy_bright"] }
+"production.narrow-then-wide" = { stage = "width", tools = ["score:moves"], checks = ["width", "ref:width"] }
+"production.drop-not-squashed" = { stage = "loudness", tools = ["score:master", "device:clip"], checks = ["peaks", "std:attack_loss", "std:peak_over_average", "ref:peaks", "loudness"] }
+"production.spectrum-slope" = { stage = "mastertone", tools = ["device:tilt", "reference"], checks = ["std:slope", "ref:thirds", "tone"] }
+"production.compare-with-a-reference" = { stage = "reference", tools = ["reference"], checks = ["std:tone", "ref:thirds", "ref:parts"] }
+"production.low-mid-pile-up" = { stage = "eq", tools = ["device:resonance", "device:eq", "score:buses"], checks = ["std:low_mid", "ref:thirds", "tone"] }
+"production.harsh-upper-mids" = { stage = "eq", tools = ["device:resonance", "device:eq", "device:dynamic_eq"], checks = ["ref:thirds", "tone"] }
+"production.amateur-too-much-sub" = { stage = "reference", tools = ["reference", "score:level"], checks = ["std:sub", "ref:under_45", "ref:thirds"] }
+"production.amateur-loop-that-never-moves" = { stage = "automation", tools = ["score:pattern", "score:moves"], checks = ["unchanged"] }
+"production.mono-fold-check" = { stage = "translation", tools = ["device:width"], checks = ["std:mono_loss", "std:correlation", "low_mono", "width"] }
+"production.small-speaker-check" = { stage = "translation", tools = ["ask"], checks = ["phone"] }
+"production.quiet-check" = { stage = "translation", tools = ["ask"], checks = ["balance", "not measured"] }
+"production.clip-the-drum-peaks" = { stage = "colour", tools = ["device:clip", "score:buses"], checks = ["std:clip", "true_peak", "ref:peaks", "clipping"] }
+"production.saturate-for-loudness" = { stage = "colour", tools = ["device:saturation"], checks = ["std:limiting", "ref:peaks", "loudness"] }
+"production.bus-compression-light" = { stage = "groups", tools = ["device:glue", "device:compressor", "device:parallel"], checks = ["glue", "ref:peaks"] }
+"production.club-loudness-range" = { stage = "loudness", tools = ["score:master", "device:master"], checks = ["std:true_peak", "std:loudness", "loudness", "true_peak"] }
+"production.loudness-floor-of-dynamics" = { stage = "loudness", tools = ["score:master"], checks = ["limiter", "std:limiting", "std:peak_over_average", "ref:peaks", "clipping"] }
+"production.loudness-slower-styles" = { stage = "loudness", tools = ["score:master"], checks = ["std:loudness", "loudness"] }
+"production.judge-at-equal-loudness" = { stage = "reference", tools = ["reference"], checks = ["loudness"] }
+"production.choose-drums-by-the-gap" = { stage = "balance", tools = ["sound:clap", "sound:hat"], checks = ["balance", "ref:thirds"] }
+"production.voice-even-level" = { stage = "dynamics", tools = ["device:compressor", "score:take", "desk:voice"], checks = ["voice_present", "ref:voice_level"] }
+"production.voice-lands-on-the-bar" = { stage = "cleanup", tools = ["score:take"], checks = ["voice_time", "phrases"] }
+"production.balance-is-bass-heavy" = { stage = "balance", tools = ["score:level", "reference"], checks = ["ref:thirds", "energy_low"] }
+"production.balance-reggaeton" = { stage = "balance", tools = ["score:level"], checks = ["balance", "ref:voice_level"] }
+"production.strip-replaces-the-usual-chain" = { stage = "gain", tools = ["score:strip", "device:chain"], checks = ["balance"] }
+"production.reference-third-octaves" = { stage = "reference", tools = ["reference"], checks = ["std:tone", "ref:thirds", "tone"] }
+"remix.dry-voice-drama-on-echo" = { stage = "space", tools = ["score:sends", "score:moves"], checks = ["voice_masked", "not measured"] }
+"remix.few-chords-pedal-bass" = { stage = "lowtime", tools = ["score:notes"], checks = ["pitch_clash", "low_steady"] }
+"remix.room-for-additions" = { stage = "balance", tools = ["score:level"], checks = ["voice_masked", "balance"] }
+"remix.fail-low-end-and-drums" = { stage = "lowtime", tools = ["sound:kick", "score:duck"], checks = ["kick_bass", "low_steady"] }
+"remix.thin-drums-under-busy-plucks" = { stage = "balance", tools = ["score:pattern", "score:level"], checks = ["balance", "energy_hits"] }
+"remix.style-house" = { stage = "balance", tools = ["score:pattern"], checks = ["tempo", "energy_pulse"] }
+"remix.style-amapiano" = { stage = "balance", tools = ["score:pattern", "score:swing"], checks = ["energy_pulse"] }
+"remix.strip-back-when-overcooked" = { stage = "balance", tools = ["score:level"], checks = ["voice_masked", "balance"] }
+"remix.measured-steady-low-end" = { stage = "automation", tools = ["score:pattern", "score:level"], checks = ["low_steady", "energy_curve"] }
+"remix.measured-new-around-the-voice" = { stage = "balance", tools = ["score:level"], checks = ["singer", "mix_ends"] }
+"remix.measured-one-note-bass" = { stage = "lowtime", tools = ["score:notes"], checks = ["pitch_clash", "low_steady"] }
+"production.export-the-versions" = { stage = "final", tools = ["desk:master"], checks = ["versions"] }
+"production.the-one-who-leads-is-loudest" = { stage = "balance", tools = ["score:level", "score:moves"], checks = ["lead_share", "std:leader_loudest", "std:lead_over_drums"] }

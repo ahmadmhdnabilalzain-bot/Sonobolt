@@ -1,0 +1,1420 @@
+# The remixer's decisions: how one song becomes another record. Stage "remix". Format: djai/lean/knowledge/__init__.py
+# Cases and how far the sources were read: docs/research/REMIX-CASES.md. No page could be opened from the build machine,
+# so every web source is a search extract. The measured-* entries are the exception: counted on finished remix files.
+
+
+# --- the house rules of this remix (the owner's word)
+
+[[entry]]
+id = "remix.own-higher-and-recognised"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull"]
+when = "Planning any remix: what it must do before any other choice."
+unless = ""
+do = "Aim for a total remix with more energy than the original, which a listener still knows as the same song. Decide first which of the voice lines and which part of the tune will carry that recognition, then change the rest."
+because = "This is the order the remix was commissioned with: higher energy is the target, identification of the song is the condition."
+listen_for = "Play the drop without its title: is the song known at once, and does it push harder than the original's strongest chorus?"
+basis = "owner"
+source = "DJAI-683, DJAI-685 and docs/PRODUCER-AGENT.md"
+
+[[entry]]
+id = "remix.own-voice-and-tune"
+stages = ["remix"]
+symptoms = ["cut_phrase", "dull"]
+when = "Choosing what of the original to keep."
+unless = ""
+do = "Keep the singer's voice and whatever of the words suits the remix. The tune may stay whole or in part and may be played by another instrument than the original's. The style of the remix is the producer's choice."
+because = "The voice and the tune are what make the song this song; everything around them is free."
+listen_for = "A remix whose voice could be swapped for another song's without anything else changing has kept too little."
+basis = "owner"
+source = "DJAI-685"
+
+[[entry]]
+id = "remix.own-new-drums"
+stages = ["remix"]
+symptoms = ["dull", "too_empty"]
+when = "Building the rhythm section of a remix."
+unless = ""
+do = "Write new drums with new sounds: kick, snare or clap, hats and percussion of the remix's style. Do not carry the original's drum part through as the beat."
+because = "Totally different drums were asked for; with the old kit the result reads as an edit, not a remix."
+listen_for = "The original's kick or snare pattern still audible as the main beat."
+basis = "owner"
+source = "DJAI-685"
+
+# --- choosing style and tempo
+
+[[entry]]
+id = "remix.style-near-the-song"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "Two or more styles could suit the song and their tempo ranges differ."
+unless = "A slow song that becomes a half-time voice over a club beat, or a style asked for by name."
+do = "Work out for each style how far the voice has to be stretched (remix bpm divided by the song's bpm, times the take's stretch) and lean to the style that needs the least."
+because = "A style mostly fixes the tempo, and the smaller the move the more the singer still sounds like themselves."
+listen_for = "Wobbling held notes, rushed words or a dragging voice."
+basis = "practice"
+source = "https://online.berklee.edu/takenote/so-you-want-to-remix/ (search extract)"
+own = "The formula in the score's terms."
+
+[[entry]]
+id = "remix.picture-it-first"
+stages = ["remix"]
+symptoms = ["dull", "abrupt_change"]
+when = "Before writing notes, with the song heard once and its material read."
+unless = ""
+do = "Write one sentence for the idea of this remix: which line or riff leads, in which style, and what is new underneath. If the sentence cannot be written, try two styles on the best eight bars and hear them before planning the whole piece."
+because = "Remixers who turn work down do so when they cannot picture the result; a remix without one idea becomes a loop with a voice on it."
+listen_for = "A drop that could sit under any song."
+basis = "practice"
+source = "https://www.attackmagazine.com/features/long-read/is-there-a-secret-to-a-truly-great-remix/ (search extract)"
+own = "Trying two styles on eight bars."
+
+[[entry]]
+id = "remix.stretch-comfort"
+stages = ["remix"]
+symptoms = ["sounds_artificial"]
+when = "A take of the voice is to be sped up or slowed to the remix's tempo."
+unless = "The voice is cut into short chops, which hide the stretch."
+do = "Keep the speed factor between about 1.0 and 1.1 without concern. From there to about 1.3 test the busiest and the longest-held line first and listen. Beyond about 1.3 either way, choose another tempo, another stretch value, or keep only short chops."
+because = "Up to about a tenth faster is usually free of trouble, and past about a third a voice stops sounding natural; vibrato gives the stretch away first."
+listen_for = "Vibrato turning into a wobble, consonants smearing, a singer who sounds hurried."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-3 (search extract) and https://www.allaboutjazz.com/news/the-basics-of-remixing-part-one-time-stretching-vocals (search extract)"
+
+[[entry]]
+id = "remix.faster-not-slower"
+stages = ["remix"]
+symptoms = ["energy_drop", "sounds_artificial"]
+when = "The remix tempo could be reached by speeding the voice up or by slowing it down by about the same amount."
+unless = "A wordy, already hurried vocal, which may sit better slowed; or a style meant to be slower than the song, such as moombahton from house."
+do = "Speed the voice up."
+because = "Slowing drains energy and tends to hold fidelity worse than speeding up."
+listen_for = "A voice that sounds tired against the new drums."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-3 (search extract) and https://www.sweetwater.com/insync/use-time-stretching/ (search extract)"
+
+[[entry]]
+id = "remix.test-the-hard-line"
+stages = ["remix"]
+symptoms = ["sounds_artificial"]
+when = "The tempo move is more than a few percent and the whole arrangement is still to be built."
+unless = ""
+do = "Render the chorus or the longest-held line at the chosen tempo first, alone with a kick, and only then plan the sections. Settle the voice's tempo and pitch before writing anything around it."
+because = "A remixer found a slow-sung voice breaking up at a fast tempo only after testing; everything built on a wrong tempo has to be redone."
+listen_for = "Artefacts in that one line: if it fails alone it will fail in the mix."
+basis = "practice"
+source = "https://www.soundonsound.com/people/steve-rodway-motiv8-remixing-pulp-st-etienne (search extract)"
+
+# --- half time and double time
+
+[[entry]]
+id = "remix.half-or-double"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "The song's tempo is far from the style's, for example a ballad under a club beat or a very fast counted song."
+unless = ""
+do = "Compare the speed factor for a take stretch of 2 (half time), 1 and 0.5 (double time): remix bpm divided by song bpm times stretch. Use the value whose factor is closest to 1 and remember that one song bar then lasts two remix bars, or half a bar."
+because = "A voice may count in half or in double of the beat and still sit square on it, and then it barely needs stretching."
+listen_for = "A voice that drags a bar behind the drums, or rushes twice as fast as it should."
+basis = "practice"
+source = "https://www.musicradar.com/tuition/tech/18-pro-remixing-tips-283713 (search extract)"
+own = "The formula with the score's stretch values."
+
+[[entry]]
+id = "remix.halfway-tempo"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "The song lies about halfway between a style's tempo and half of it, such as roughly 96 BPM under a remix near 128."
+unless = "A style at or near the song's own tempo is available, such as reggaeton or moombahton."
+do = "Prefer a slower style whose range holds the song. If the fast style is wanted, speed up rather than halve, check the longest-held line by ear, and let instruments carry what does not survive the stretch."
+because = "This is the worst case: both ways are a stretch of about a third."
+listen_for = "Held vocal notes that warble."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-3 (search extract)"
+own = "Moving the long notes to instruments."
+
+# --- which lines of the voice, and where
+
+[[entry]]
+id = "remix.keep-the-key-phrase"
+stages = ["remix"]
+symptoms = ["too_full", "too_long", "dull"]
+when = "A sung song with long verses becomes a club remix."
+unless = "A brief that asks for a chopped or fragment treatment."
+do = "Keep one or two long passages of the singing whole and in their own order. In the drop stop the singer and let a riff take over, or bring back one short line. Do not cut the verses to pieces."
+because = "Four finished remixes kept long unbroken passages and let only a short line return; chopping to fragments is one club habit, not the taste measured here."
+listen_for = "A verse that no longer reads as the singer telling it."
+basis = "measured"
+source = "DJAI-683, docs/research/REMIX-CASES.md and https://www.attackmagazine.com/features/long-read/is-there-a-secret-to-a-truly-great-remix/ (search extract)"
+
+[[entry]]
+id = "remix.emotional-phrases"
+stages = ["remix"]
+symptoms = ["dull", "cut_phrase"]
+when = "Picking which line comes back as the hook."
+unless = ""
+do = "Take the most emotional short line and bring it back in the break or drop, beside the long passages that stay whole. Cut at phrase ends, with the pickup and the last vowel kept."
+because = "The moments that moved people are the ones they wait for in the remix."
+listen_for = "A kept line that starts or ends mid word."
+basis = "practice"
+source = "https://musictech.com/features/interviews/how-we-remixed-the-cure-tips-orbital-trentemoller-sally-c-omid-16b-gregory-tresher/ (search extract)"
+own = "Keeping pickup and last vowel."
+
+[[entry]]
+id = "remix.one-voice-at-a-time"
+stages = ["remix"]
+symptoms = ["too_full", "voice_leak"]
+when = "A vocal chop, a second take or the backing voices would sound while a lead line is sung."
+unless = "A short answer in the gap after the line, or a stack of the same words."
+do = "Let only one line of words sound at a time. Put chops and second takes into the rests of the lead, and where a take clashes in one spot, repeat the part before it there instead."
+because = "Two texts at once cannot be followed and the remix loses its centre."
+listen_for = "Syllables on top of the lead."
+basis = "practice"
+source = "https://www.musicradar.com/tuition/tech/9-remixing-tips-for-producers-631815 (search extract)"
+own = "The rule for chops in the rests."
+
+[[entry]]
+id = "remix.chops-from-few-sources"
+stages = ["remix"]
+symptoms = ["stray_sound", "loop_obvious", "sounds_artificial"]
+when = "Cutting vocal chops to play as an instrument."
+unless = ""
+do = "Cut them from one or two vowels or words, name them in chops with their true root, and play them on the grid with a short fade in and out. Do not make a different chop for every note."
+because = "Few sources played as a pattern read as a hook; many different ones read as noise."
+listen_for = "Clicks at the edits, or a chop line nobody could sing back."
+basis = "vendor"
+source = "https://www.edmprod.com/vocal-chops/ (search extract)"
+own = "The true root in the score."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.chop-becomes-hook"
+stages = ["remix"]
+symptoms = ["dull", "too_empty"]
+when = "The drop has no vocal line that fits, or the full line would crowd it."
+unless = "Music whose ornaments and long phrases are the point, where chopping destroys the singer."
+do = "Take one strong word or syllable of the chorus, play it as a short rhythmic figure through the drop, and let the full line come back before or after."
+because = "A chopped key word keeps the song recognised while leaving the beat room."
+listen_for = "Can the listener name the song from the chop alone, or after the full line that follows?"
+basis = "practice"
+source = "https://www.pointblankmusicschool.com/blog/learn-how-to-get-the-most-out-of-your-vocal-stems-in-our-remix-tutorial/ (search extract) and https://djmag.com/news/tom-swoons-guide-remixing (search extract)"
+own = "The exception for ornamented singing."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.stutter-at-the-end"
+stages = ["remix"]
+symptoms = ["dull", "effect_unmotivated"]
+when = "A phrase leads into a drop or a new section and needs a lift."
+unless = "A line whose meaning sits in the word that would be cut."
+do = "Repeat the end of the last word in sixteenths, or thirty-seconds in the last beat, with short takes, and stop it before the one. Use it once or twice in the whole remix."
+because = "The stutter builds tension out of the song's own material."
+listen_for = "A stutter that sounds like a skipping file, or that lands on the one over the drop."
+basis = "vendor"
+source = "https://izotope.com/en/learn/8-tips-for-mixing-rap-and-hip-hop (search extract)"
+own = "The limit of once or twice and stopping before the one."
+
+[[entry]]
+id = "remix.dry-voice-drama-on-echo"
+stages = ["remix"]
+symptoms = ["muddy", "sounds_artificial"]
+when = "The voice sits in a new mix and wants size."
+unless = "A break where the voice is alone and a long hall is the point."
+do = "Keep the voice dry enough to follow every word and put the size on the echo send, raised at ends of lines with a move on the echo."
+because = "Echo between lines gives drama without smearing the words."
+listen_for = "Consonants lost behind the tail."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/vocal-production (search extract)"
+
+[[entry]]
+id = "remix.pitch-moves-timbre"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "key_clash"]
+when = "A take is to be pitched with its pitch value to meet the new key."
+unless = "A deliberately high or low chop used as an effect."
+do = "Move the instruments to the singer's key, not the singer to yours. Pitch the voice only where something else forces it, by as few semitones as possible, and never to reach a favourite key."
+because = "Pitch shifting moves the formants too, so even a small shift changes who seems to be singing."
+listen_for = "A chipmunk or a monster where the singer was."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/pitch-perfect (search extract) and https://cecm.indiana.edu/361/rsn-neptune.html (search extract)"
+own = "Moving the instruments first."
+
+# --- the hook, early or late
+
+[[entry]]
+id = "remix.tease-then-give"
+stages = ["remix"]
+symptoms = ["weak_opening", "dull"]
+when = "Deciding where the hook first sounds in a club remix."
+unless = "A short radio-style edit, which wants the hook within its first seconds."
+do = "Let the hook be heard before the first drop without the full weight under it, as a sung part with no kick and bass, a filtered take or its tune on a soft sound. Bring the full beat and the peak later."
+because = "A bare telling or a hint says which song is coming; the weight arriving afterwards makes the drop a payoff."
+listen_for = "A first drop that brings nothing that was not already there."
+basis = "vendor"
+source = "https://www.digitalrenaissance.education/magazine/hook-in-7-seconds-structuring-electronic-tracks-for-short-form-platforms-without-killing-club-energy (search extract) and https://musictech.com/guides/essential-guide/how-to-make-killer-edit/ (search extract)"
+
+[[entry]]
+id = "remix.radio-cold-open"
+stages = ["remix"]
+symptoms = ["too_long", "weak_opening"]
+when = "The remix is a short edit meant to be listened to rather than mixed by a DJ."
+unless = "A club version, which needs its drum intro."
+do = "Open on the chorus or the most known line within the first seconds, over a thin version of the new groove, then build."
+because = "A listener skips before a long intro pays off."
+listen_for = "Ten seconds of drums before anything of the song is heard."
+basis = "vendor"
+source = "https://waterbear.org.uk/blog/how-to-make-a-radio-edit-for-radio-play/ (search extract)"
+
+# --- the tune on new instruments
+
+[[entry]]
+id = "remix.tune-on-a-new-instrument"
+stages = ["remix"]
+symptoms = ["dull", "too_empty", "voice_sudden"]
+when = "The song has a hook or riff that was read with confidence and the drop must stay recognisable without the voice carrying every bar."
+unless = "The reading is unsure, or the melody has quarter tones the new sound cannot play."
+do = "Put the song's tune on a lead or pluck in the drop, an octave up or down to clear the voice, with simple set to true when the ornaments crowd the beat. Let the voice and the lead take turns."
+because = "The same notes on a new instrument are heard as the same song in new clothes; a known riff replayed on piano carried a large rework."
+listen_for = "Wrong or missing notes against the original: one wrong note breaks recognition."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/inside-track-david-guetta-bebe-rexha-good-blue (search extract) and https://en.wikipedia.org/wiki/I'm_Good_(Blue) (search extract)"
+own = "The choices of octave and simple."
+
+[[entry]]
+id = "remix.find-the-key-first"
+stages = ["remix"]
+symptoms = ["key_clash"]
+when = "Writing any chord or bass note under the singer."
+unless = "The remix uses drums, noise and the song's own parts only."
+do = "Take the key and the chords read from the song, list the notes the kept takes actually hold, and choose harmony from those. Where the reading is unsure, keep to a pedal note."
+because = "The notes in the kept parts narrow the choice; a guess at the key can be wrong for the whole remix."
+listen_for = "A held vocal note rubbing against the bass or pad."
+basis = "practice"
+source = "https://musictech.com/features/interviews/how-we-remixed-morcheeba-tips-and-tricks-from-paula-tape-frazer-ray-and-brother-counsell/ (search extract) and https://www.musicradar.com/how-to/how-to-keep-your-remix-in-key (search extract)"
+own = "The pedal note when the reading is unsure."
+
+[[entry]]
+id = "remix.relative-minor-under"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop"]
+when = "A major-key song should become darker or more driving and the melody must stay as sung."
+unless = "The chorus is joyful by intent, or the melody leans hard on the major chord's third at its ends."
+do = "Put the relative minor's chords under the unchanged melody, for example A minor harmony under a C major tune, and check every held vocal note against the chord under it."
+because = "Relative keys share their notes, so the tune still fits while the mood turns."
+listen_for = "Phrase ends that sound unresolved or sour."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-2 (search extract) and https://www.musicradar.com/how-to/how-to-make-a-chord-progression-fit-a-melody-in-your-daw (search extract)"
+
+[[entry]]
+id = "remix.chord-tones-on-strong-beats"
+stages = ["remix"]
+symptoms = ["key_clash"]
+when = "New chords are written under a fixed vocal melody."
+unless = "Quarter-tone melodies, which take drones rather than chords."
+do = "Check each chord against the melody note on beats one and three and on long notes: that note should belong to the chord or be a mild tension of it. A half step above a chord note may pass on a weak beat only."
+because = "A half-step clash held on a strong beat sounds like a mistake; passing on a weak one it sounds like colour."
+listen_for = "The same sour spot every time the chorus returns."
+basis = "vendor"
+source = "https://blog.landr.com/vocal-harmonies/ (search extract) and https://orphiq.com/resources/counterpoint (search extract)"
+own = "Applying them as the check of a remix's chords."
+
+[[entry]]
+id = "remix.few-chords-pedal-bass"
+stages = ["remix"]
+symptoms = ["key_clash", "muddy", "bass_clash"]
+when = "The original's progression is rich or changes often and the remix is for a club."
+unless = "A song whose chord change is part of the hook."
+do = "Reduce to one chord or a two-chord loop, with the bass staying on one note while the upper notes move, if anything moves at all."
+because = "Remix basslines often loop around a single note or chord; a held note under moving harmony builds tension and clashes less."
+listen_for = "The bass fighting the singer's changes of note."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-3 (search extract) and https://emastered.com/blog/reharmonization (search extract)"
+
+[[entry]]
+id = "remix.one-passing-chord"
+stages = ["remix"]
+symptoms = ["loop_obvious", "dull"]
+when = "A repeated bass and chord loop starts to sound mechanical under the chorus."
+unless = "Maqam melodies with quarter tones, and styles built on a single chord."
+do = "Add one passing chord before the turnaround of the loop, checked against the voice."
+because = "A remixer lifted a famous chorus and broke up a repetitive bass sequence with one added chord."
+listen_for = "The added chord pulling attention from the words."
+basis = "practice"
+source = "https://www.soundonsound.com/people/steve-rodway-motiv8-remixing-pulp-st-etienne (search extract)"
+
+[[entry]]
+id = "remix.tune-to-the-singer"
+stages = ["remix"]
+symptoms = ["key_clash"]
+when = "An older or live recording whose pitch is not at A440, or a voice that sits consistently high or low."
+unless = ""
+do = "Set cents in the score to the song's measured offset so that every new synth, bass and drone tunes to the singer. Do not retune the recording to the grid of the piano."
+because = "Old records are often off concert pitch, and new parts at standard pitch sound out of tune against them."
+listen_for = "A slow beating between a held vocal note and the bass."
+basis = "vendor"
+source = "https://musictech.com/guides/essential-guide/beginners-guide-remixing-everything-you-need-to-know/ (search extract)"
+own = "Cents as the score's way to do it."
+
+# --- maqam melodies and quarter tones
+
+[[entry]]
+id = "remix.maqam-decides-chords"
+stages = ["remix"]
+symptoms = ["key_clash"]
+styles = ["arabic", "turkish"]
+when = "The melody is in a maqam and harmony is about to be chosen."
+unless = "A modern pop song produced in equal temperament with Western chords already in it: follow its own chords."
+do = "Decide by the maqam. Nahawand, Ajam, Kurd, Hijaz and Nikriz can take simple chords. Rast, Bayati, Sikah, Saba and Jiharkah have quarter tones and take a drone or a pedal note and rhythm, not a chord progression."
+because = "Arab arrangers rarely chord the quarter-tone maqamat, and a drone is the commonest support."
+listen_for = "A chord that makes the singer sound out of tune."
+basis = "practice"
+source = "https://global.oup.com/academic/product/inside-arabic-music-9780190658366 (search extract) and https://www.researchgate.net/publication/393910634 (search extract)"
+
+[[entry]]
+id = "remix.no-third-over-a-neutral-note"
+stages = ["remix"]
+symptoms = ["key_clash"]
+styles = ["arabic", "turkish"]
+when = "A quarter-tone maqam needs some harmonic weight in a pad, stab or bass."
+unless = ""
+do = "Use roots, fifths, fourths and octaves: tonic and fifth, or a suspended shape, never holding the degree the singer sings neutral. For Rast that leaves out both the major and the minor third of the tonic; for Bayati no E or E flat sounds against a D tonic."
+because = "A tempered third or second held against the singer's neutral note is heard as out of tune."
+listen_for = "Each pass through the neutral degree: does anything under it disagree?"
+basis = "practice"
+source = "https://global.oup.com/academic/product/inside-arabic-music-9780190658366 (search extract)"
+own = "The shapes per maqam, worked out from the scales; no source gives them as a chart."
+
+[[entry]]
+id = "remix.saba-and-sikah"
+stages = ["remix"]
+symptoms = ["key_clash"]
+styles = ["arabic", "turkish"]
+when = "The melody is in Saba, which also lowers the fourth, or in Sikah, whose tonic is itself a quarter tone."
+unless = ""
+do = "In Saba hold only the tonic and stay off the plain fourth and chords built on it. In Sikah put no tempered chord on the tonic: use a drone tuned to the singer's note with cents, or drums and the song's own parts alone."
+because = "The note that gives these maqamat their character is the one a tempered chord gets wrong."
+listen_for = "The drop's bass note beating against the singer's resting note."
+basis = "judgement"
+source = "https://global.oup.com/academic/product/inside-arabic-music-9780190658366 (search extract) and https://www.maqamworld.com/en/maqam/saba.php (search extract)"
+own = "Derived from the scale structure; no source gives this as a rule for remixing."
+
+[[entry]]
+id = "remix.measure-the-quarter-tone"
+stages = ["remix"]
+symptoms = ["key_clash", "sounds_artificial"]
+styles = ["arabic", "turkish"]
+when = "A synth or instrument must play a quarter tone, as a hook replayed or a drone on a neutral note."
+unless = "The song's neutral degrees are sung very unsteadily; then leave that note to the voice."
+do = "Write the pitch with its cents as the tune was read from this singer, such as E4-50 or whatever was measured, not a fixed halfway value."
+because = "Neutral intervals vary by maqam, place and period, for the Rast third roughly 342 to 356 cents above the tonic."
+listen_for = "The replayed hook sounding slightly off next to the sung one."
+basis = "vendor"
+source = "https://tuning.ableton.com/arabic-maqam/maqam-guide/ (search extract)"
+own = "Measuring from the vocal."
+
+[[entry]]
+id = "remix.never-correct-the-ornaments"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "key_clash"]
+styles = ["arabic", "turkish"]
+when = "The voice carries quarter tones, slides and ornaments and a tool offers to tune or quantise it."
+unless = "Mahraganat and other styles whose hard tuning is already part of the original voice."
+do = "Leave the voice's notes alone. Shift only a whole take by whole semitones when unavoidable, which keeps its intervals, and never snap it to a twelve-note scale."
+because = "Correction to a twelve-note scale pulls quarter tones to semitones and flattens the ornaments."
+listen_for = "Slides turned into steps and a neutral note that became major or minor."
+basis = "vendor"
+source = "https://miiido-music.com/guides/auto-tune-on-a-maqam-vocal (search extract)"
+own = "Whole semitone shifts of a whole take."
+
+[[entry]]
+id = "remix.keep-tarab-phrases-whole"
+stages = ["remix"]
+symptoms = ["cut_phrase", "sounds_artificial"]
+styles = ["arabic", "turkish"]
+when = "The voice sings long, ornamented phrases or tarab repetitions."
+unless = "A short, clear word at the end of a phrase used once as a chop."
+do = "Keep each phrase whole and chop percussion for variation instead, as one producer cuts four bars of maqsum into variations."
+because = "The ornament is the performance; cut into pieces it stops being this singer."
+listen_for = "A melisma broken mid turn."
+basis = "judgement"
+source = "https://strumandiodine.com/article/i-had-my-memory-travelling-in-conversation-with-abadir/ (search extract)"
+own = "Keeping the phrase whole; the source only shows the chopping of drums."
+
+# --- remixing Arabic and Gulf songs
+
+[[entry]]
+id = "remix.arabic-improve-not-rewrite"
+stages = ["remix"]
+symptoms = ["abrupt_change", "sounds_artificial"]
+styles = ["arabic"]
+when = "Remixing a well-known Arabic song."
+unless = "A brief that asks for a bold reinterpretation."
+do = "Change the arrangement, the dance structure and the tempo so that the difference is plainly heard, without writing a new song over it: the tune, the words and the spirit stay."
+because = "A Lebanese remixer of classics names this as the job, and touching a beloved classic carelessly draws anger."
+listen_for = "A listener asking where the song went, or hearing no change at all."
+basis = "practice"
+source = "https://alrai.com/article/226897 (search extract) and https://www.masress.com/en/dailynews/107141 (search extract)"
+
+[[entry]]
+id = "remix.not-decoration"
+stages = ["remix"]
+symptoms = ["dull", "stray_sound"]
+styles = ["arabic"]
+when = "The plan is a plain house beat with an oud loop or an old vocal sample on top."
+unless = ""
+do = "Rework the song: let the groove answer the singer's phrases, take the percussion from the song's own rhythm family and build sections around its lines. A sample pasted over a stock beat is not a remix."
+because = "Listeners from the region hear pasted ornaments as lazy decoration that empties the song."
+listen_for = "A beat that would be unchanged if the voice were removed."
+basis = "practice"
+source = "https://www.beatportal.com/articles/1109128-dj-habibeats-new-wave-of-arab-dance-music-interview-ims-dubai (search extract) and https://www.dazed.me/music/aestheticised-algorithmised-and-appropriated-welcome-to-the-habibification-of-house-music (search extract)"
+
+[[entry]]
+id = "remix.club-kit-then-regional"
+stages = ["remix"]
+symptoms = ["too_empty", "dull"]
+styles = ["arabic"]
+when = "Building the drums of a club remix of an Arabic song."
+unless = "A mahraganat or shaabi song whose own rhythm is the dance floor."
+do = "Lay the club kit first for the floor, then a darbuka and frame drum layer in the song's rhythm for identity, and give one played sound such as a reed or string instrument a signature line."
+because = "This is how one well-received remix was built: house beat first, oriental percussion over it, and a live mizmar."
+listen_for = "Two layers fighting on the same steps, or the regional layer buried."
+basis = "practice"
+source = "https://www.thenationalnews.com/arts-culture/music/a-remit-to-remix-1.553180 (search extract)"
+
+[[entry]]
+id = "remix.beloved-vocal-kept-whole"
+stages = ["remix"]
+symptoms = ["cut_phrase", "sounds_artificial"]
+styles = ["arabic", "maghrebi"]
+when = "The vocal is a famous performance that people sing along to."
+unless = "Its tempo cannot be stretched to the style without audible harm."
+do = "Keep the voice intact and change the groove under it; put the remix's ideas into drums, bass and the gaps between lines."
+because = "A recent Afro house version of a North African classic did exactly this with its original vocal."
+listen_for = "Edits inside the sung line."
+basis = "practice"
+source = "https://www.radiofg.com/ya-rayah-de-rachid-taha-reprend-vie-grace-a-son-fils-clyde-p-et-francis-mercier (search extract)"
+
+[[entry]]
+id = "remix.maqsum-under-the-beat"
+stages = ["remix"]
+symptoms = ["too_empty", "off_beat"]
+styles = ["arabic"]
+when = "An Egyptian or Levantine song on maqsum or baladi gets a four-on-the-floor remix."
+unless = "Another cycle is sung: saidi leads with a second heavy stroke and has its own pattern."
+do = "Keep the kick on every beat and play the maqsum on a hand-drum track: low strokes on steps 1 and 9, high strokes on 3, 7 and 13, so the pattern is X.x...x.X...x... with soft fills on the other steps."
+because = "Its low strokes land with the kick and its high strokes fall between the beats, where the open hat sits."
+listen_for = "Flams between the drum layer and the kick, or a cycle that no longer matches the phrasing."
+basis = "vendor"
+source = "https://rythm.organology.net/rhythms/maqsum (search extract) and http://www.khafif.com/rhy/ (search extract)"
+own = "Mapping the strokes onto the sixteen steps and setting them over a four-on-the-floor kick."
+
+[[entry]]
+id = "remix.khaleeji-accents"
+stages = ["remix"]
+symptoms = ["too_empty", "off_beat", "dull"]
+styles = ["khaleeji", "iraqi"]
+when = "A Gulf song with the three-three-two feel gets a club remix."
+unless = "A Gulf song in 6/8, which needs its own triplet feel."
+do = "Write the accents as X..x..x.X..x..x. on a clap or hand-drum track, played sparser than a Levantine pattern, over the new kick. Do not replace them with straight darbuka eighths."
+because = "The Saudi and Khaliji cycle is three-three-two and is played slower and less filled than its relatives."
+listen_for = "A generic Arabic loop that ignores the song's lilt."
+basis = "vendor"
+source = "http://www.khafif.com/rhy/ (search extract)"
+own = "The sixteen-step mapping and the sparseness in a remix."
+
+[[entry]]
+id = "remix.khaleeji-onto-dembow"
+stages = ["remix"]
+symptoms = ["tempo_gap", "dull"]
+styles = ["khaleeji"]
+when = "Choosing a style for a Gulf song with a three-three-two feel at a moderate tempo."
+unless = "The song is in 6/8 or the brief asks for house."
+do = "Consider reggaeton or Afro house: their syncopated hits fall in the same three-three-two places as the song's accents, so the voice sits in the new groove without being bent."
+because = "The accents of both are the same grouping of sixteen steps."
+listen_for = "Snare and vocal accents agreeing or colliding."
+basis = "judgement"
+source = "http://www.khafif.com/rhy/ (search extract)"
+own = "All of it: no source says Gulf songs map onto dembow."
+
+[[entry]]
+id = "remix.six-eight-keeps-its-drums"
+stages = ["remix"]
+symptoms = ["off_beat", "phrase_out_of_step"]
+styles = ["khaleeji", "maghrebi", "iraqi"]
+when = "The song is sung in 6/8 or 12/8, which many Gulf and Maghrebi songs are, and the remix is on a four-beat grid."
+unless = ""
+do = "Identify the native rhythm first. Let the kick keep the pulse once per group of three, write hand drums and hats as triplet patterns of 12 or 24 characters a bar or carry them with the song's own drums as a take, and write no straight sixteenth pattern against them."
+because = "A straight grid puts every off-beat of a triplet song in the wrong place; some of these songs are even notated wrongly as three-four."
+listen_for = "Hats flamming against the claps and words arriving early or late."
+basis = "judgement"
+source = "https://www.sama3y.net/forum/archive/index.php/t-84625.html (search extract)"
+own = "All of the remix advice; the source only names the metres."
+
+[[entry]]
+id = "remix.free-opening-becomes-break"
+stages = ["remix"]
+symptoms = ["phrase_out_of_step", "too_long"]
+styles = ["arabic"]
+when = "The song opens with a mawwal or a free-time improvisation that listeners love."
+unless = "It is longer than a break can hold."
+do = "Do not stretch it to the grid or put drums under it by count. Use it as a break over a drone, after a drop, and start the beat again once it has ended."
+because = "Free time has no bars to count, and a break is the place where a remix can do without them."
+listen_for = "Drums that drift against the singer's free phrasing."
+basis = "judgement"
+source = "DJAI-007 and DJAI-489"
+own = "Placing it as the break of a remix."
+
+# --- recognised while every drum changes
+
+[[entry]]
+id = "remix.identity-in-voice-not-drums"
+stages = ["remix"]
+symptoms = ["dull"]
+when = "Every drum is being replaced and the song risks becoming unknown."
+unless = ""
+do = "Carry recognition in the voice, the hook tune or a signature part, and let the drums be wholly of the new style."
+because = "Reusing the old drums keeps a remix too close to the original; the style decides the new kick."
+listen_for = "Four bars without any of the three: the listener has lost the song."
+basis = "practice"
+source = "https://blog.native-instruments.com/remix-a-song/ (search extract) and https://www.loopcloud.com/cloud/blog/5247-How-to-Produce-the-Perfect-Remix-7-Steps-and-7-Skills (search extract)"
+
+[[entry]]
+id = "remix.borrow-the-swing"
+stages = ["remix"]
+symptoms = ["off_beat", "sounds_artificial"]
+when = "New straight drums go under a singer or a part that swings or leans."
+unless = "A style that is machine straight by intent."
+do = "Set swing on the new hats and percussion, or groove to move their hits to where the song's own drummer puts them, and try it against a take before writing the whole remix."
+because = "Lifting the original's timing onto new parts keeps the performance and the beat together."
+listen_for = "A voice that seems to stumble over the hats."
+basis = "practice"
+source = "https://www.musicradar.com/tutorials/music-production-tutorials/do-you-want-to-remix-faster-and-better-heres-6-essential-remix-skills-every-producer-should-know (search extract)"
+own = "Matching through the score's swing and groove."
+
+[[entry]]
+id = "remix.room-for-additions"
+stages = ["remix"]
+symptoms = ["too_full", "muddy"]
+when = "The original's backing is dense and the remix also adds drums, bass and chords."
+unless = "The brief is an edit that keeps the band."
+do = "Keep few parts of the original, at most the voice and one signature, and drop the rest of its backing."
+because = "A remixer picks songs with few elements and a simple bass so that additions have room."
+listen_for = "Two basses or two chord instruments at once."
+basis = "practice"
+source = "https://musictech.com/features/interviews/dr-packer-remix-tips-production/ (search extract)"
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
+
+# --- energy above the original
+
+[[entry]]
+id = "remix.energy-from-contrast"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull", "set_flat"]
+when = "The drop must feel bigger than the original's strongest part."
+unless = ""
+do = "Build the difference as much as the level: keep the parts before a drop thinner and a little quieter, about 2 to 3 dB, then bring kick, bass and the full drums together on the one."
+because = "A drop is heard as big against what came before it."
+listen_for = "A drop no stronger than the verse before it."
+basis = "vendor"
+own = "Which page gives the 2 to 3 dB figure is not certain."
+source = "https://www.izotope.com/en/learn/9-tips-to-produce-an-edm-drop-that-hits-harder (search extract) and https://www.musicradar.com/how-to/build-up-break-down (search extract)"
+
+[[entry]]
+id = "remix.energy-from-drums"
+stages = ["remix"]
+symptoms = ["energy_drop", "too_empty"]
+when = "The remix tempo is not much above the original's and it must still drive harder."
+unless = "A style that drives by space, such as amapiano or a slow Afro house."
+do = "Add energy with the beat: kick on every quarter or a full dembow, open hat on the off-beats, sixteenth shakers in the drops, and a ducked bass that pumps against the kick."
+because = "A steady, linear groove is what dance music runs on."
+listen_for = "Bars where the pulse disappears without a reason."
+basis = "practice"
+source = "https://www.soundonsound.com/node/4908715 (search extract)"
+own = "The list of layers."
+
+[[entry]]
+id = "remix.ladder-of-energy"
+stages = ["remix"]
+symptoms = ["set_flat", "energy_drop", "uneven"]
+when = "Giving each section its energy number."
+unless = ""
+do = "Let the numbers climb: intro low, verse or first break middle, build rising, first drop high, second break lower than the first drop, second drop the highest. Check that the parts in each section match its number."
+because = "A remix that stays at one height has no peak."
+listen_for = "Two neighbouring sections that feel the same although their numbers differ."
+basis = "judgement"
+source = "https://online.berklee.edu/takenote/remix-song-structure/ (search extract)"
+own = "The ladder."
+
+# --- break, build, drop
+
+[[entry]]
+id = "remix.phrase-lengths"
+stages = ["remix"]
+symptoms = ["phrase_out_of_step"]
+when = "Laying out the sections."
+unless = "A sung part, which may keep its own odd length, and a deliberate one-beat or one-bar gap before a drop."
+do = "Make the beat sections 8, 16 or 32 bars, with builds of 8 or 16, drops of 16 or 32 and breaks of 16 or 32. Let a sung part be as long as the singing is, and put the next beat section's first bar right after it."
+because = "Dancers and DJs count in phrases; a section off the count feels wrong even to those who do not know why."
+listen_for = "A drop that arrives a bar early or late."
+basis = "vendor"
+source = "https://samplefocus.com/blog/edm-song-structure-an-essential-guide/ (search extract)"
+
+[[entry]]
+id = "remix.break-not-too-long"
+stages = ["remix"]
+symptoms = ["too_long", "energy_drop", "dull"]
+when = "The break holds the song's verse or a long vocal."
+unless = "A break with a growing story that keeps attention, or a listening version."
+do = "Keep the break to about a minute, at most about a minute and a half: at 124 BPM that is 32 to 48 bars."
+because = "A longer break loses the floor's momentum."
+listen_for = "Bars where nothing new enters."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-2 (search extract)"
+own = "The bar counts."
+
+[[entry]]
+id = "remix.strip-before-the-drop"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop"]
+when = "Building into a drop."
+unless = "A groove-led drop in a style that keeps its kick running."
+do = "Take the kick and bass out for the build, or move a highpass up over the drums and bass and release it on the one. Let parts leave one by one in the last bars."
+because = "When the low end returns, the drop is felt in the body."
+listen_for = "A drop after a build that never let go of the bass."
+basis = "practice"
+source = "https://www.musicradar.com/how-to/8-classic-recipes-for-a-perfect-drop (search extract) and https://www.attackmagazine.com/technique/deconstructed/disclosure-bang-that/ (search extract)"
+
+[[entry]]
+id = "remix.accelerating-roll"
+stages = ["remix"]
+symptoms = ["dull", "abrupt_change"]
+when = "A build of 8 bars needs tension."
+unless = "Afro house and amapiano, which build by layers and fills rather than a festival roll."
+do = "Double the snare roll's rate as it goes: quarters for two bars, eighths for two, then sixteenths and thirty-seconds (bars of 32 characters, or single hits that also climb in pitch), with a noise riser under it, or use the snare roll effect over the same bars."
+because = "The rising rate is heard as rushing toward the one."
+listen_for = "A roll that covers the last vocal words."
+basis = "vendor"
+source = "https://www.musicradar.com/how-to/8-classic-recipes-for-a-perfect-drop (search extract)"
+
+[[entry]]
+id = "remix.gap-before-the-one"
+stages = ["remix"]
+symptoms = ["dull", "abrupt_change"]
+when = "The drop should hit hard."
+unless = "A smooth, rolling style, or a DJ tool section that must keep the beat."
+do = "Leave the last beat before the drop empty with a silence effect, but let a vocal word, a single snare or a reverb tail cross it through the but list."
+because = "One beat of near silence makes the one that follows much bigger."
+listen_for = "A dead hole that sounds like a fault rather than a breath."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/deconstructed/krystal-klear-neutron-dance/ (search extract) and https://www.musicradar.com/how-to/make-a-killer-drop (search extract)"
+
+[[entry]]
+id = "remix.voice-leads-the-build"
+stages = ["remix"]
+symptoms = ["dull", "voice_sudden"]
+when = "The build can use the song itself, not only noise."
+unless = "A line that must stay whole and calm."
+do = "Let a short vocal chop repeat faster alongside the roll, or end the build on the hook line's first words, so that the drop completes them."
+because = "The song itself makes the tension and the drop answers a question the listener already knows."
+listen_for = "The drop arriving before the words have set it up."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/the-breakdown/what-is-the-recipe-for-an-effective-breakdown/ (search extract)"
+own = "Ending the build on the hook's first words."
+
+[[entry]]
+id = "remix.second-drop-differs"
+stages = ["remix"]
+symptoms = ["loop_obvious", "energy_drop", "set_fatigue"]
+when = "Writing the second drop."
+unless = "A DJ tool that repeats by design."
+do = "Change at least one clear thing: a second bass pattern or sound, the hook on another instrument or an octave up, a new percussion layer, or the voice where the instrument was. Thin the break before it so it has something to rise from."
+because = "A weak second drop often comes from what precedes it, and a copy of the first has nothing new to give."
+listen_for = "The listener knowing every bar in advance."
+basis = "vendor"
+source = "https://loststoriesacademy.com/blogs-and-tutorials/why-your-track-loses-energy-after-the-first-drop (search extract) and https://musicproductionwiki.com/bible/drop (search extract)"
+
+# --- call and answer, repetition
+
+[[entry]]
+id = "remix.call-and-answer"
+stages = ["remix"]
+symptoms = ["too_full", "dull"]
+when = "A lead and the voice both want the drop."
+unless = ""
+do = "Let the voice sing and the lead answer in its rests, mostly in the back half of the bar, with few notes taken from the song's melody and in another register."
+because = "Each is heard in turn and the answer makes the line sound like a hook."
+listen_for = "Lead notes landing on sung syllables."
+basis = "practice"
+source = "https://www.musicradar.com/how-to/make-a-killer-drop (search extract) and https://www.izotope.com/en/learn/how-to-write-better-song-arrangements-around-vocals (search extract)"
+
+[[entry]]
+id = "remix.less-is-more"
+stages = ["remix"]
+symptoms = ["loop_obvious", "too_full", "set_sameness"]
+when = "The remix has many ideas, or one loop running a long time."
+unless = ""
+do = "Keep the few best parts and drop the rest; change something small every 8 bars and something clear every 16, such as a hat, a fill, a chop or the line sung."
+because = "Short and engaging beats long and crowded, and remixers warn against just looping one phrase."
+listen_for = "Sixteen bars with no change at all, or a new idea every two."
+basis = "practice"
+source = "https://splice.com/blog/4-tips-for-making-an-awesome-remix/ (search extract) and https://djmag.com/features/what-would-andrew-weatherall-do-13-tales-of-guvnors-infinite-wisdom (search extract) and https://www.billboard.com/music/music-news/remixers-felix-jaehn-seeb-simen-eriksrud-on-remixing-omi-cheerleader-mike-posner-i-took-a-pill-in-ibiza-7400312/ (search extract)"
+own = "The counts of 8 and 16."
+
+# --- DJ friendly intro and outro
+
+[[entry]]
+id = "remix.dj-intro-outro"
+stages = ["remix"]
+symptoms = ["weak_opening", "weak_ending", "abrupt_change"]
+when = "The remix is a club version a DJ will mix."
+unless = "A radio or listening edit."
+do = "Open with 16 or 32 bars of rhythm that gain layers every 8, and close with 16 or 32 that shed them the same way, with no voice and no chords at the very ends; 8 to 16 bars of kick and bass alone at each end is enough."
+because = "DJs need bars of rhythm to mix in and out without two voices or two harmonies."
+listen_for = "An intro that cannot be laid over another record."
+basis = "practice"
+source = "https://online.berklee.edu/takenote/remix-song-structure/ (search extract) and https://www.soundonsound.com/techniques/remix-business-part-2 (search extract)"
+own = "Letting the bass stay at the ends follows two measured remixes, see remix.measured-no-lows-under-first-verse."
+
+[[entry]]
+id = "remix.intro-has-a-face"
+stages = ["remix"]
+symptoms = ["weak_opening", "dull"]
+when = "The intro is drums only."
+unless = "A DJ tool asked for as bare, or a house set that wants percussion only at the start: some makers keep chords and vocal hooks out of the intro."
+do = "Add one sound that belongs to this remix in the intro, such as a short filtered chop or the hook's first notes, so the crowd can tell what is coming in."
+because = "A bare kick intro sounds like any record."
+listen_for = "An intro that could open any track of the style."
+basis = "vendor"
+source = "https://musictech.com/guides/essential-guide/how-to-make-killer-edit/ (search extract)"
+
+# --- what makes remixes fail
+
+[[entry]]
+id = "remix.fail-lost-the-song"
+stages = ["remix"]
+symptoms = ["stray_sound", "dull"]
+when = "The remix is nearly done and has gone far from the original."
+unless = ""
+do = "Check that the main vocal or tune is present in the drops or right around them. If a listener cannot relate it to the original, bring the hook back."
+because = "Remixers report rejections and failures from dropping too much of the main vocal, and from work with no relation to the original."
+listen_for = "A drop that is a different track."
+basis = "practice"
+source = "https://www.attackmagazine.com/features/long-read/is-there-a-secret-to-a-truly-great-remix/ (search extract)"
+
+[[entry]]
+id = "remix.fail-added-nothing"
+stages = ["remix"]
+symptoms = ["dull", "set_sameness"]
+when = "The remix is the original with a kick under it or DJ intro and outro added."
+unless = "An edit was asked for."
+do = "Give it its own groove, bass idea and at least one new musical moment; an edit with no identity is not a remix."
+because = "Adding nothing and draining the original's magic is named as the commonest failure."
+listen_for = "Nothing the listener would prefer over the original."
+basis = "practice"
+source = "https://www.attackmagazine.com/features/long-read/is-there-a-secret-to-a-truly-great-remix/ (search extract) and https://musictech.com/features/interviews/dr-packer-remix-tips-production/ (search extract)"
+
+[[entry]]
+id = "remix.fail-low-end-and-drums"
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy", "too_empty", "uneven"]
+when = "Before signing off a remix."
+unless = ""
+do = "Check the bass balance against the kick, that the drum arrangement changes between sections, and that every sound is a deliberate choice."
+because = "Contest entries mostly lose on badly balanced bass, weak drum arrangement and poor sound choice."
+listen_for = "A boomy or absent low end and one drum loop from start to end."
+basis = "practice"
+source = "https://toolroomacademy.com/features/how-to-win-a-remix-contest/ (search extract)"
+
+# --- lessons of particular remixes (docs/research/REMIX-CASES.md)
+
+[[entry]]
+id = "remix.slow-song-half-time"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull", "sounds_artificial"]
+when = "A slow ballad is to become a club record."
+unless = "The song's tempo doubled is far from the style's range."
+do = "Check whether twice the song's tempo lands near the style: then give the voice a take stretch of 2, so it keeps its own pace over a beat twice as fast, and let drums and bass bring all the energy."
+because = "A slow love song sheet music gives at 63 BPM was remixed at 128 with more uplifting energy: at double tempo the voice barely has to move."
+listen_for = "The voice natural, the beat driving, and chord changes that still fall on the bar."
+basis = "practice"
+source = "https://www.billboard.com/articles/business/6165293/tiesto-on-wasted-hot-100-success-john-legend-remix-edms-nex-trend (search extract) and https://en.wikipedia.org/wiki/All_of_Me_(John_Legend_song) (search extract)"
+own = "No source says how the voice was handled; the half-time arithmetic is ours."
+
+[[entry]]
+id = "remix.step-the-tempo-up"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "A slow vocal must be sped up a lot, say a third or more, and half time does not fit."
+unless = "The voice is the song's whole character and any processing is heard as damage."
+do = "Raise the remix tempo in a few steps, rendering the same line each time, and stop where the singer still sounds natural. Prefer a moderate club tempo such as about 100 over jumping straight to a fast style."
+because = "A duo who turned a slow acoustic song into a hit at 102 BPM raised the speed step by step and had to repair the stretched voice."
+listen_for = "Shaky or grainy held notes."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/inside-track-mike-posner-took-pill-ibiza (search extract)"
+own = "The advice to settle at a moderate tempo."
+
+[[entry]]
+id = "remix.thin-drums-under-busy-plucks"
+stages = ["remix"]
+symptoms = ["too_full", "muddy"]
+when = "A rhythmic pluck, key or chop part already carries much of the groove in the drop."
+unless = "A festival drop with long held synths, which needs the drums to move."
+do = "Cut the drums back, even to kick and clap alone in the first drop, and add hats only where the drop needs to lift."
+because = "A hit remix used no snare at all and only kick and clap in its first drop because its plucks made the rhythm."
+listen_for = "Hats and plucks blurring into a wash."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/inside-track-mike-posner-took-pill-ibiza (search extract)"
+
+[[entry]]
+id = "remix.swing-the-plucks"
+stages = ["remix"]
+symptoms = ["dull", "sounds_artificial"]
+when = "A repeating pluck or chord pattern over a straight kick sounds stiff."
+unless = "A straight, driving style such as a festival drop."
+do = "Give that track some swing, roughly 0.1 to 0.2 and never past what the style allows, while the kick stays straight, and soften the exact hit point with a light shaker or tambourine."
+because = "A much-streamed remix owes part of its bounce to swung plucks; the study gives 22 to 40 percent on its own scale, which is not the score's swing value."
+listen_for = "A bounce that feels late or drunk: reduce the swing."
+basis = "practice"
+source = "https://www.musicradar.com/news/seeb-i-took-a-pill-in-ibiza-swing (search extract) and https://www.uio.no/ritmo/english/news-and-events/news/2023/this-is-how-they-created-the-track-that-has-more-t.html (search extract)"
+own = "The score values; the styles set their own most."
+
+[[entry]]
+id = "remix.harmony-after-tempo"
+stages = ["remix"]
+symptoms = ["key_clash", "dull"]
+when = "The remix's chords are to differ from the original's."
+unless = "Maqam melodies with quarter tones, and songs whose chord sequence is itself the hook."
+do = "Settle tempo and voice first, then write chords whose one aim is to make the sung melody sound better, and try them under the chorus. A short minor loop such as i, VII, VI, III has carried famous club versions."
+because = "The duo behind a slow-to-club hit rebuilt the harmony around the sped-up voice with exactly that aim, and the singer later kept their chords."
+listen_for = "Does the chorus melody sound stronger than over the old chords? If not, keep the old ones."
+basis = "practice"
+source = "https://www.forbes.com/sites/hughmcintyre/2016/09/23/an-interview-with-seeb-the-duo-that-can-make-any-song-a-hit/ (search extract) and https://www.hooktheory.com/theorytab/view/mike-posner/i-took-a-pill-in-ibiza---seeb-remix (search extract)"
+
+[[entry]]
+id = "remix.new-wordless-hook"
+stages = ["remix"]
+symptoms = ["dull", "too_empty"]
+when = "The drop needs a second thing to remember besides the sung chorus."
+unless = "The voice already fills every bar of the drop."
+do = "Write one short new instrumental line, on a brass, flute or lead sound, that answers the sung hook and plays it in the drop's gaps or on its own after the chorus."
+because = "One of the biggest remixes of a mid-tempo song added a new trumpet line as its wordless hook and kept the vocal."
+listen_for = "A new line that competes with the tune instead of answering it."
+basis = "practice"
+source = "https://en.wikipedia.org/wiki/Cheerleader_(Omi_song) (search extract) and https://www.forbes.com/sites/hughmcintyre/2015/08/29/cheerleader-remixer-felix-jaehn-talks-co-creating-the-breakout-hit-of-2015/ (search extract)"
+
+[[entry]]
+id = "remix.signature-forward"
+stages = ["remix"]
+symptoms = ["dull", "too_empty"]
+when = "The song is known by a played signature under the voice: a guitar figure, a flute or string line, an oud phrase."
+unless = "The line clashes with the new bass, or only exists buried in a busy backing and bleeds."
+do = "Keep it, from the song's own part or replayed from the read tune, as the thing that survives the change of drums and bass; push it up in the balance over a solid new beat."
+because = "A slow song became a large dance hit with its guitar brought forward, the tempo raised and a solid beat added; another remix stayed recognisable by keeping a clean guitar."
+listen_for = "A remix that sounds like the original with a kick only: the signature must be clearly louder and the beat new."
+basis = "practice"
+source = "https://www.bax-shop.nl/blog/dj-gear/robin-schulz-meisjesmuziek/ (search extract) and https://www.izotope.com/en/learn/how-to-remix-a-song (search extract)"
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.already-club-tempo"
+stages = ["remix"]
+symptoms = ["dull"]
+when = "The original already sits near a club tempo."
+unless = "The brief asks for a style at another tempo."
+do = "Keep the tempo and take the energy from rhythm and arrangement: a harder, simpler groove, a driving bass and chord riff, and the sung melody left as it was."
+because = "A house remix at about the original's own speed turned a moody pop song into a worldwide hit; only the rhythm and arrangement changed."
+listen_for = "A new groove that is no stronger than the old one."
+basis = "practice"
+source = "https://djmag.com/features/how-everything-girls-missing-todd-terry-club-mix-became-ultimate-club-pop-crossover (search extract) and https://rickyleepotts.com/2015/08/todd-terry-interview.html (search extract)"
+
+[[entry]]
+id = "remix.keep-the-topline-swap-the-bed"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop"]
+when = "The song is a big anthem whose voice people already sing."
+unless = "The brief is a change of mood rather than of sound."
+do = "Keep the topline and its tempo; replace everything under it: verses over new synths, a new build, and a drop in the new sound."
+because = "A famous producer redid his own anthem that way in a newer style at the same tempo."
+listen_for = "Is the new drop a reason to play this instead of the original?"
+basis = "practice"
+source = "https://djmag.com/news/david-guetta-create-future-rave-titanium-edit-scratch (search extract) and https://dancingastronaut.com/2021/08/david-guetta-morten-commemorate-10-year-anniversary-of-titanium-with-a-future-rave-facelift/ (search extract)"
+
+[[entry]]
+id = "remix.bright-bass-in-the-drop"
+stages = ["remix"]
+symptoms = ["too_empty", "dull"]
+when = "A festival or club drop where the bass is meant to be heard as much as felt."
+unless = "A deep or soft style where the bass stays under."
+do = "Give the drop a bass with audible upper harmonics, duck it hard under a steady pulse, duck the keys less and the voice only gently."
+because = "In a recent global hit the engineer kept the bass bright as a main element of the drop and ducked the parts by different amounts."
+listen_for = "A drop that disappears on a phone speaker, or a voice that pumps."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/inside-track-david-guetta-bebe-rexha-good-blue (search extract)"
+
+[[entry]]
+id = "remix.chop-melody-of-its-own"
+stages = ["remix"]
+symptoms = ["dull", "loop_obvious"]
+when = "A house remix where the original's sung structure cannot survive the new groove."
+unless = "Long ornamented singing, and briefs that keep the song whole."
+do = "Take a few short lines or syllables, play them as notes on a chops sound in a new melody and rhythm, and let that pattern be the hook. Bring one longer piece of the song back for recognition."
+because = "Classic house remixes threw away the song's structure and wrote a new melody from chopped syllables."
+listen_for = "Gibberish that no longer suggests the song."
+basis = "practice"
+source = "https://www.rollingstone.com/music/music-lists/armand-van-helden-my-life-in-15-songs-21159/tori-amos-professional-widow-armands-star-trunk-funkin-mix-249372/ (search extract) and https://www.attackmagazine.com/features/long-read/seven-iconic-electronic-music-lyrics/ (search extract)"
+own = "Bringing a longer piece back."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.chords-then-chop"
+stages = ["remix"]
+symptoms = ["key_clash", "stray_sound"]
+when = "Building a chopped-vocal hook over new chords."
+unless = ""
+do = "Find the key, write the chord loop first, then cut and place the chops so that each sits on a note of the chord under it."
+because = "A remixer known for vocal chops works in that order: key, chords, then chops."
+listen_for = "A chop that sounds sour every time its chord comes round."
+basis = "practice"
+source = "https://ambient-phantom.tumblr.com/post/80159169757/machine-love-mk (search extract) and https://5mag.net/features/mk-5-magazine-interview/ (search extract)"
+own = "Placing each chop on a chord note."
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.one-bar-carries-it"
+stages = ["remix"]
+symptoms = ["too_empty", "dull"]
+when = "The original's parts hold a short figure, a bass bar or a percussion bar, stronger than anything new."
+unless = "The brief wants all-new backing, or the part bleeds badly from the separation."
+do = "Loop that one bar from the song's own part as the drop's bass or hook, under new drums."
+because = "A famous house remix was built on a single bar of bass found deep in the original tape."
+listen_for = "The loop sounding like a mistake: check its seam and its level."
+basis = "practice"
+source = "https://daily.redbullmusicacademy.com/2015/04/armand-van-helden-interview/ (search extract)"
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.do-not-be-too-careful"
+stages = ["remix"]
+symptoms = ["dull", "set_sameness"]
+when = "Every choice so far stays close to the original and the result feels polite."
+unless = "A classic whose owners or audience will not accept change."
+do = "Make one bold change, such as a new groove, a new hook or a new harmony, and keep it only if it excites on listening."
+because = "The remixers of a very large hit advise against respecting the original too much: a remix that does not excite its maker excites nobody."
+listen_for = "A version you would skip."
+basis = "practice"
+source = "https://www.billboard.com/music/music-news/remixers-felix-jaehn-seeb-simen-eriksrud-on-remixing-omi-cheerleader-mike-posner-i-took-a-pill-in-ibiza-7400312/ (search extract)"
+
+[[entry]]
+id = "remix.club-or-festival-drop"
+stages = ["remix"]
+symptoms = ["energy_drop", "effect_unmotivated"]
+when = "Choosing what kind of peak the remix has."
+unless = ""
+do = "For a festival sound write a clear drop after a build; for a club sound keep a continuous groove that changes by layers, without a dramatic drop."
+because = "A producer who does both says his club tracks have no real drop and his festival tracks the reverse, and that a drop used everywhere is no longer fresh."
+listen_for = "A festival riser in front of a groove that never changes."
+basis = "practice"
+source = "https://edm.com/interviews/david-guetta-future-dance-music-interview/ (search extract) and https://www.soundonsound.com/people/david-guetta (search extract)"
+
+# --- choosing and building a style
+
+[[entry]]
+id = "remix.style-club"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull", "set_flat"]
+when = "The remix is in the big club or future rave style."
+unless = "A soft or intimate song whose mood the brief keeps."
+do = "Work around 126 to 130 BPM with a straight, rigid four-on-the-floor, rolling eighth or sixteenth bass locked to the kick, a wide break, then narrow the sound with a roll, a riser and a filter before the drop."
+because = "This is how the style is built: long builds and drops, straight powerful drums and saturated synths."
+listen_for = "Swung or busy drums that weaken the march of the style."
+basis = "vendor"
+source = "https://www.melodigging.com/genre/future-rave (search extract) and https://www.cultr.com/news/david-guetta-interview-djing-in-space-next-album-more/ (search extract)"
+
+[[entry]]
+id = "remix.style-house"
+stages = ["remix"]
+symptoms = ["dull", "too_empty", "bass_clash"]
+when = "The remix is house."
+unless = "A deep or minimal variant that holds back the clap and hats."
+do = "Use 120 to 128 BPM, kick on every beat, clap on steps 5 and 13, open hat on 3, 7, 11 and 15, a short bass ducked by the kick, and sections of 16 or 32 bars with a small change every 8."
+because = "That skeleton is what the floor recognises as house; the song can then sit on top."
+listen_for = "Bass and kick fighting, or no change for 16 bars."
+basis = "vendor"
+source = "https://www.edmprod.com/how-to-make-house-music/ (search extract) and https://blog.native-instruments.com/house-music-101/ (search extract)"
+
+[[entry]]
+id = "remix.style-tech-house"
+stages = ["remix"]
+symptoms = ["dull", "loop_obvious", "too_full"]
+when = "The remix is tech house."
+unless = "A song whose long sung lines are the point: choose another style."
+do = "Use 125 to 128 BPM, a heavy kick, layered clap on 5 and 13, swung off-beat hats, a low syncopated bass, and the voice as short chopped phrases. Drop the last kick of a bar for tension before a change."
+because = "The style runs on groove and one simple repeated hook."
+listen_for = "Long melodies crowding the groove."
+basis = "vendor"
+source = "https://www.edmprod.com/how-to-make-tech-house/ (search extract) and https://www.beatportal.com/articles/692607-step-by-step-guide-to-producing-tech-house-like-fisher-chris-lake-cloonee-and-michael-bibi (search extract)"
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.style-afro-house"
+stages = ["remix"]
+symptoms = ["dull", "too_empty", "energy_drop"]
+when = "The remix is Afro house."
+unless = "A festival brief that wants a big riser drop."
+do = "Use about 118 to 124 BPM, a round kick on every beat, clap or rim on 5 and 13, shaker sixteenths with uneven strengths, hand drums with three-three-two accents and a low sub loop. Build by adding layers, give the voice a break without kick, and then bring the drop back."
+because = "The style lifts through interlocking percussion and patient layering."
+listen_for = "Static percussion loops, or a festival roll that does not belong."
+basis = "vendor"
+source = "https://www.native-instruments.com/blogs/blog/afro-house-production-101 (search extract) and https://www.beatportal.com/articles/647491-step-by-step-guide-to-creating-an-afro-house-track-keinemusik-black-coffee-caiiro-alex-wann-style (search extract)"
+
+[[entry]]
+id = "remix.style-amapiano"
+stages = ["remix"]
+symptoms = ["dull", "bass_clash", "too_full"]
+when = "The remix is amapiano."
+unless = "The song must be sped far up to fit, or a high-energy festival peak is asked for."
+do = "Use about 110 to 115 BPM, let a log drum carry the bass in the song's key with a quiet sub under it, keep shakers rolling and the kick soft or absent under the log drum, and add or take away a layer every 4 or 8 bars with light piano chords."
+because = "The log drum is the style's lead bass and identity; makers disagree on whether the kick runs on every beat, so the log drum decides."
+listen_for = "Kick and log drum blurring each other, or a log drum out of tune with the voice."
+basis = "vendor"
+source = "https://splice.com/blog/what-is-amapiano-music/ (search extract) and https://www.edmprod.com/what-is-amapiano/ (search extract)"
+
+[[entry]]
+id = "remix.style-reggaeton"
+stages = ["remix"]
+symptoms = ["dull", "energy_drop", "off_beat"]
+when = "The remix is reggaeton or moombahton."
+unless = "The song swings in triplets that fight the dembow."
+do = "Use about 90 to 95 BPM for reggaeton or 108 to 110 for moombahton, kick on every beat, snare on steps 4, 7, 12 and 15, bass on the chord roots following the kick, and vary the fourth bar of each loop."
+because = "The dembow is the whole identity of the style; everything else sits around it."
+listen_for = "A snare off the dembow places, or a bass that muddies the kick."
+basis = "vendor"
+source = "https://alivenine.com/journal/how-to-make-reggaeton-beats (search extract), https://quadrophone.com/drums/make-a-moombahton-beat/ (search extract) and http://blog.dubspot.com/what-is-moombahton-the-rise-of-a-dancefloor-riddim-w-dave-nada-dj-sabo-computo/ (search extract)"
+
+[[entry]]
+id = "remix.match-the-groove-first"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "The song's own rhythm already leans on the syncopation of one of the styles."
+unless = "Another style is asked for."
+do = "Choose that style and change the tempo only as far as it needs: a song with a dembow-like push goes to reggaeton or moombahton near its own speed."
+because = "Moombahton began when a DJ heard a house track as fast dembow and simply slowed it from 128 to 108."
+listen_for = "The new beat agreeing with the way the voice already phrases."
+basis = "practice"
+source = "http://www.thefader.com/2010/03/05/dave-nada-creator-of-moombahton-interview-mp3s/ (search extract)"
+
+[[entry]]
+id = "remix.pop-into-amapiano"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "dull"]
+when = "A pop song near 120 to 126 BPM is to become amapiano."
+unless = "A voice that sounds tired when slowed by about a tenth."
+do = "Slow the voice to about 114 without changing key, build the new groove on log drum, shakers and light piano, and let the log drum answer the sung lines."
+because = "An official amapiano remix took a pop song from 126 to 114 in the same key and set the voice against the log drum."
+listen_for = "A dragging or wobbly voice."
+basis = "practice"
+source = "https://www.beatport.com/track/bad-habits/15590277 (search extract) and https://www.mediaupdate.co.za/media/150942/5fm-the-first-to-play-amapiano-remix-of-ed-sheerans-bad-habits (search extract)"
+own = "Tempos from a shop listing; the arrangement advice is ours."
+
+[[entry]]
+id = "remix.crossing-into-afro"
+stages = ["remix"]
+symptoms = ["dull", "abrupt_change"]
+when = "A song from a slower African style or a mid-tempo pop song moves to Afro house."
+unless = "The tempo move is beyond about a third and no half time fits."
+do = "Keep the vocal whole where the tempo allows, rebuild every percussion and bass layer underneath, and express the song's own mood in the new rhythm rather than inventing a new one."
+because = "Afro house remixers of pop and classic songs kept the famous vocal and rebuilt everything under it; one describes first listening until he understood what the original's makers wanted."
+listen_for = "Percussion that contradicts the song's mood."
+basis = "practice"
+source = "https://www.thefader.com/2016/10/10/black-coffee-in-common-remix-interview-beat-construction (search extract) and https://en.wikipedia.org/wiki/Jamaican_(Bam_Bam) (search extract)"
+
+[[entry]]
+id = "remix.strong-groove-amplify"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull"]
+when = "The original already has a strong played bass or rhythm guitar groove."
+unless = "The brief wants a different mood, or the parts bleed badly."
+do = "Keep that bass or guitar figure from the song's parts, raise the tempo by around a tenth, put all-new drums and percussion under it and add synth support."
+because = "A remix that won a major award built on the original's rhythm guitar and bass and added percussion and synths."
+listen_for = "The old drums still audible inside the kept parts."
+basis = "practice"
+source = "https://purplediscomachine.com/blogs/news/purple-disco-machine-takes-home-his-first-grammy (search extract) and https://weraveyou.com/2022/05/purple-disco-machine-lizzo-about-damn-time-remix/ (search extract)"
+own = "All-new drums under the kept figure."
+limit = "The example remixes keep none of the song's own instruments around the singer, save 8 bars in one: replay a figure on a new instrument before keeping it from the recording (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.hold-something-back"
+stages = ["remix"]
+symptoms = ["set_flat", "loop_obvious", "energy_drop"]
+when = "Planning what the first drop and the first verse hold."
+unless = "A short edit with one peak."
+do = "Leave one element out early, such as the backbeat snare or the open hat, and let it arrive in a later section, even as a very quiet clap halfway through."
+because = "A house remix withheld the backbeat and brought a quiet clap in only at bar 49, and a hit remix added percussion on the repeat of its drop: later parts read as lifts."
+listen_for = "Everything playing from the first drop, with nowhere left to go."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/deconstructed/jessie-ware-ooh-la-la-honey-dijon-remix/ (search extract) and https://www.soundonsound.com/techniques/inside-track-mike-posner-took-pill-ibiza (search extract)"
+
+[[entry]]
+id = "remix.rap-as-percussion"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "too_full"]
+when = "A rap or fast spoken verse must ride a much faster grid."
+unless = "A story verse the listener knows by heart."
+do = "Cut it into short rhythmic hooks played as chops, and keep the sung hook whole as the anchor."
+because = "A tech house remixer turned a rap into short house hooks over a faster beat and kept the sung hook."
+listen_for = "Words smeared by stretching a whole verse."
+basis = "practice"
+source = "https://edm.com/music-releases/gorillaz-new-gold-dom-dolla-remix/ (search extract)"
+limit = "The example remixes keep the singer whole: use this as spice beside the long passages, never in place of them (docs/research/REMIX-CASES.md)."
+
+[[entry]]
+id = "remix.major-voice-minor-drop"
+stages = ["remix"]
+symptoms = ["key_clash"]
+when = "A major-key pop vocal meets a style that lives on minor chords."
+unless = ""
+do = "Solve the mismatch before designing the drop: use the relative minor's chords, or keep the major chords and let the dark colour come from sound and bass."
+because = "A house producer names pairing the song's major chords with his usual minor ones as the main problem of a pop remix."
+listen_for = "Bass notes that turn the singer's phrase ends sour."
+basis = "practice"
+source = "https://www.billboard.com/music/pop/taylor-swift-chris-lake-travis-kelce-opalite-remix-interview-1236198801/ (search extract)"
+own = "The two ways out."
+
+[[entry]]
+id = "remix.strip-back-when-overcooked"
+stages = ["remix"]
+symptoms = ["too_full", "muddy"]
+when = "The arrangement has grown many layers and still does not feel right."
+unless = ""
+do = "Cut back to the kick, bass, voice and one hook, and add only what the ear misses."
+because = "A producer whose first version of a pop remix was judged overcomplicated reworked it by reducing."
+listen_for = "Can every remaining layer be named in one listen?"
+basis = "practice"
+source = "https://musictech.com/features/interviews/how-we-remixed-taylor-swift-tips-and-tricks-from-chris-lake-and-ely-oaks/ (search extract)"
+
+[[entry]]
+id = "remix.keep-the-song-swap-the-rhythm"
+stages = ["remix"]
+symptoms = ["dull", "cut_phrase"]
+when = "A song-centred house remix where the listener should still sing the whole song."
+unless = "A drop-centred club brief."
+do = "Keep key and song order, raise the tempo a few BPM, replace the whole rhythm section, and lift verses with small edits such as one repeated line or one held syllable cut short before the groove returns."
+because = "A well-known house remix did exactly that, with the voice largely as it was."
+listen_for = "Edits inside lines that people sing."
+basis = "practice"
+source = "https://www.attackmagazine.com/technique/deconstructed/jessie-ware-ooh-la-la-honey-dijon-remix/ (search extract)"
+
+[[entry]]
+id = "remix.melancholy-over-euphoria"
+stages = ["remix"]
+symptoms = ["energy_drop", "dull"]
+when = "A sad song must become high energy."
+unless = "A lament where a dance beat would mock the words."
+do = "Keep the song's structure and its sadness in the voice and strings, and put a lifting, simple club bed under it."
+because = "Hit remixes of melancholy songs kept the mood of the voice and took the energy from the bed."
+listen_for = "Bright cheerful parts that fight the singer's feeling."
+basis = "practice"
+source = "https://en.wikipedia.org/wiki/Summertime_Sadness_(Cedric_Gervais_remix) (search extract) and https://djmag.com/features/how-everything-girls-missing-todd-terry-club-mix-became-ultimate-club-pop-crossover (search extract)"
+
+[[entry]]
+id = "remix.one-line-people-hum"
+stages = ["remix"]
+symptoms = ["dull", "weak_ending"]
+when = "Choosing the drop's vocal from a song with many lines."
+unless = "The chorus as a whole is what is known."
+do = "Build the drop around one short line that can be hummed, repeated with a change of what is under it."
+because = "A small-tempo-change remix that crossed over made one vocal line the part listeners hum."
+listen_for = "A line that wears out before the drop ends: answer it with the lead or change its chords."
+basis = "practice"
+source = "https://www.billboard.com/music/pop/alunageorge-aluna-francis-interview-you-know-you-like-it-dj-snake-remix-6590775/ (search extract)"
+own = "Changing what is under the repeats."
+
+[[entry]]
+id = "remix.two-lengths"
+stages = ["remix"]
+symptoms = ["too_long", "weak_opening"]
+when = "Deciding the length of the remix."
+unless = "The order names one length."
+do = "For listening make a short form with a four-bar intro and the song early; for DJs a long form with 16 or 32 bars of drums at both ends."
+because = "Remix releases commonly come in a radio and an extended version for these two uses."
+listen_for = "A listening version that waits half a minute for the song."
+basis = "practice"
+source = "https://www.soundonsound.com/techniques/remix-business-part-2 (search extract) and https://www.attackmagazine.com/technique/deconstructed/jessie-ware-ooh-la-la-honey-dijon-remix/ (search extract)"
+
+[[entry]]
+id = "remix.sections-by-ear"
+stages = ["remix"]
+symptoms = ["too_long", "uneven"]
+when = "No template fits and the order of sections must be chosen."
+unless = "A DJ tool with a fixed plan asked for."
+do = "A working order: drum intro, verse or hook fragment, break with the voice, build, first drop, shorter second verse or break, build, second drop that differs, drum outro. Cut whatever does not earn its bars."
+because = "Club guides describe this order; no source gives the bar map of the famous remixes, so the song decides the lengths."
+listen_for = "A section that only fills time."
+basis = "judgement"
+source = "https://www.beatportal.com/articles/647491-step-by-step-guide-to-creating-an-afro-house-track-keinemusik-black-coffee-caiiro-alex-wann-style (search extract) and https://online.berklee.edu/takenote/remix-song-structure/ (search extract)"
+own = "Leaving the lengths to the song."
+
+# --- measured on finished club remixes (docs/research/REMIX-CASES.md, the example pairs)
+
+[[entry]]
+id = "remix.measured-no-lows-under-first-verse"
+stages = ["remix"]
+symptoms = ["dull", "set_flat", "voice_sudden", "energy_drop"]
+when = "Ordering the opening of a club remix of a sung pop song."
+unless = "A form that opens on the drop."
+do = "Give the first sung part no kick or bass and place it before any drop. Then bring the beat back under the singer, then a build or a break, then the drop."
+because = "Counted on four finished club remixes: all four keep the low end out under the first sung part, and in two of them, made from Arabic pop, the beat then returns under the singer before a break of 4 to 19 bars."
+listen_for = "A first drop that arrives with the low end already heard for a minute."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Measured on the files, not listened to."
+
+[[entry]]
+id = "remix.measured-riff-drop"
+stages = ["remix"]
+symptoms = ["too_full", "dull", "energy_drop"]
+when = "Deciding what leads the drop."
+unless = "The chorus line itself is the only thing known, or no riff can be read or written."
+do = "Stop the singer at the drop and let a riff play: the song's hook or signature line on an instrument, or a new riff from its notes."
+because = "In two finished club remixes of Arabic pop the singer stops at the drop and a riff plays."
+listen_for = "A drop that no longer suggests the song."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Where the riff comes from. In the one remix checked, the drop tune was not found in the song: its own riff framed the piece instead."
+
+[[entry]]
+id = "remix.measured-steady-low-end"
+stages = ["remix"]
+symptoms = ["bass_clash", "muddy", "uneven", "energy_drop"]
+when = "A drop needs to feel bigger than the beat sections before it."
+unless = "Amapiano and other styles whose bass comes and goes as the lead."
+do = "Keep kick and bass at one level wherever the kick plays. Make the drop by what was missing just before it and by what plays on top, not by turning up the bass."
+because = "All four remixes measured hold one steady low level inside their drops."
+listen_for = "A bass that jumps in level between sections."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-last-bar-out"
+stages = ["remix"]
+symptoms = ["dull", "loop_obvious", "abrupt_change"]
+when = "Laying out the drums and bass of the beat sections."
+unless = "A rolling section meant for mixing, such as the ends of a DJ version."
+do = "Take kick and bass out for the last bar of each 8 or 16, so the next phrase arrives with them; let a fill, a word or the riff cross that bar."
+because = "All four remixes measured drop the lows on the last bar of 8 or 16."
+listen_for = "A gap that sounds like a fault: let something cross it."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "What crosses the gap."
+
+[[entry]]
+id = "remix.measured-contrast-before-loudness"
+stages = ["remix"]
+symptoms = ["energy_drop", "set_flat", "uneven"]
+when = "Setting the loudness of the master and judging whether the remix has more energy."
+unless = "A brief that names a loudness."
+do = "Give the remix more difference between its quiet and loud parts than the original has. A loud DJ version may sit near -8 LUFS; a version built on contrast may come out quieter on the meter than the original."
+because = "All four remixes measured have a wider loudness range than their originals. Two came out louder (-8.0 and -7.4 LUFS against -9.9 and -9.0) and two quieter (-10.2 and -10.8 against -9.5, with ranges of 9.9 and 7.0 against 2.5)."
+listen_for = "A flat wall from the first bar, however loud."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-small-tempo-move"
+stages = ["remix"]
+symptoms = ["sounds_artificial", "tempo_gap"]
+when = "The original already sits between about 115 and 130 BPM and is to become a club remix."
+unless = "A style at a clearly different tempo is asked for."
+do = "Keep the tempo or nudge it by a few BPM at most."
+because = "The four remixes measured moved 125 to 128, 124 to 125, 118 to 120 and not at all."
+listen_for = "A voice that sounds hurried for no gain in energy."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-one-song-two-forms"
+stages = ["remix"]
+symptoms = ["too_long", "weak_opening", "set_sameness"]
+when = "Choosing the length and form of a remix."
+unless = "The order names a length."
+do = "Choose the form for its use instead of following one template: a short one of about two minutes (16 quiet bars, 16 drop, 8 break, 16 drop) or a long one of nearly five (about 29 bars without low end, then drops of 32 and 8 with softer 8s and a 16-bar break between)."
+because = "Two remixers of the same song at 118 BPM chose 120 BPM and 2:04, and 118 BPM and 4:51, with those forms."
+listen_for = "A long form that repeats without need, or a short one with no room to breathe."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-voice-whole"
+stages = ["remix"]
+symptoms = ["cut_phrase", "sounds_artificial", "dull"]
+when = "Planning what the voice does in a club remix of a sung song."
+unless = "A brief that asks for a chopped treatment, or a song whose tempo forces a large stretch."
+do = "Put the singer in one or two long takes of unbroken song bars, in the song's own order, at pitch 0, moved only by the tempo. Let the beat change around them and do not cut the verses up."
+because = "In all four finished remixes measured the singer runs in passages of 15 to 49 song bars, in order, at the song's pitch, with the tempo moved 0 to 2.5 percent."
+listen_for = "A line that jumps, repeats or is shifted where the singer did not."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Measured by matching split parts against the finished remixes, not listened to."
+
+[[entry]]
+id = "remix.measured-new-around-the-voice"
+stages = ["remix"]
+symptoms = ["dull", "too_full", "muddy"]
+when = "Choosing which parts of the recording go into the remix."
+unless = "A short break where a few bars of the original backing are a deliberate memory of it."
+do = "Take only the singer from the song. Make drums, bass, chords, riffs and effects new."
+because = "In the four remixes measured the song's own instruments are not there, apart from 8 bars in the breaks of one."
+listen_for = "Bleed or old harmony under the voice fighting the new bass."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-one-line-returns"
+stages = ["remix"]
+symptoms = ["dull", "weak_ending", "too_empty"]
+when = "The drop or a second break needs the song in it without the whole passage again."
+unless = "A drop left wholly to the riff, as one measured remix does with its second."
+do = "Bring one short line back as the hook: about 4 bars in the second half of a drop, or the song's opening line of about 8 bars making the break, and again for the second break."
+because = "One measured remix uses a single 4 bar line twice, both times in the second half of a drop; another builds both breaks from the song's opening line."
+listen_for = "A returning line that arrives in the first half of the drop and leaves it nothing to grow into."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+
+[[entry]]
+id = "remix.measured-plan-from-the-bars"
+stages = ["remix"]
+symptoms = ["dull", "too_long", "uneven"]
+when = "Starting to plan a remix from the song's bars, before any note is written."
+unless = "A brief that names its own form."
+do = "Decide four things in this order: which one or two long sung passages to keep, where the beat enters under each, what plays in the drop, and which short line comes back as the hook. Then lay the beat sections around them."
+because = "The measured remixes differ in exactly these choices while sharing the rest."
+listen_for = "A plan made of sections into which the singing was then chopped to fit."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "The order of the four choices."
+
+[[entry]]
+id = "remix.measured-own-riff-frames"
+stages = ["remix"]
+symptoms = ["weak_opening", "weak_ending", "dull"]
+when = "The song has an instrumental riff of its own."
+unless = "The riff cannot be read with confidence."
+do = "Open and close the remix with it: about two bars of it, simplified, on a new instrument at the song's pitch, played from the read tune. The drops may carry a new tune."
+because = "One finished remix begins and ends on the song's own two bar riff, simplified and re-played, while the tune in its drops is not from the song."
+listen_for = "An opening that does not say which song this is, or a simplified riff that lost the notes that name it."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Playing it from the read tune. Seen in one remix only."
+
+[[entry]]
+id = "remix.measured-one-note-bass"
+stages = ["remix"]
+symptoms = ["key_clash", "muddy", "dull", "bass_clash"]
+when = "Writing the bass of a driving club remix of an Arabic pop song."
+unless = "A song whose chord changes are part of the hook, and styles whose bass is a melody."
+do = "Keep the bass on the root for the whole remix, with the step below as a pickup, in a galloping sixteenth figure, with no chord changes. Put a kick on every beat and an open hat on the off-beats over it."
+because = "One finished remix does exactly this from start to end, so the drive comes from rhythm and nothing can clash with the singer's changes."
+listen_for = "A pickup note that sours against a held vocal note."
+basis = "measured"
+source = "DJAI-683 and docs/research/REMIX-CASES.md"
+own = "Seen in one remix only."

@@ -1,0 +1,677 @@
+"""The delivery of a remix: what the owner is given for a song (DJAI-694, 700).
+
+    python -m djai.lean.producer.delivery RUN_FOLDER [SONG_FOLDER]
+
+``make(run, song_folder)`` writes ``RUN_FOLDER/delivery/``, plain files first: the remix; the singer over the new beat (8 to 16
+bars of the chorus); the melody before and after, each alone; the melody as MIDI and the new parts as MIDI; key and tempo
+before and after as measured on both files; voice, drums, bass and melody before and after at the same place of the song; then
+the listening page with the same in two columns and a picture of the melody.
+
+Nothing is written there unless four checks hold, and ``delivery_refused.json`` says which did not:
+
+* **beat** the singer sits within ``BEAT_MS`` of the new beat: the song's own drum hits, after the change of tempo, against the
+  remix's grid; and the rendered voice lies where the score's take puts it;
+* **notes** the new instrument that plays the melody plays the notes written for it (octaves aside);
+* **key** key and tempo heard in both files are the ones claimed;
+* **clicks** no file has a click.
+
+Limits: key and tempo readers are estimates (a short or modal song can be read wrong, and then the delivery is refused); a
+song in a maqam with half-way notes is not checked for key; "no click" means no narrow jump far over its surroundings.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import shutil
+import struct
+from functools import lru_cache
+from pathlib import Path
+
+import numpy as np
+from scipy.ndimage import uniform_filter1d
+
+from .. import audio_io
+from ..booth import kicks
+from ..setplan import estimate_key
+from . import listen_page
+
+BEAT_MS, BEAT_HITS = 5.0, 8
+NOTE_SEMITONES, NOTE_SHARE = 0.5, 0.85
+TEMPO_SHARE = 0.01
+WINDOW = (8, 16)                                 # bars of the chorus
+CLIP_DBFS, PEAK_DBFS, FADE_S = -18.0, -1.0, 0.005
+VOICE_PARTS = ("voice", "lead", "backing")
+DRUM_ROLES = ("kick", "snare", "hats", "percussion")
+SINGER_MOST = 2                                  # semitones the singer may be moved without a reason in the score
+LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
+NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
+MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
+PARTS = {"voice": "The singer", "drums": "Drums", "bass": "Bass", "melody": "Melody instruments"}
+GM_DRUM = {"kick": 36, "snare": 38, "hats": 42, "percussion": 39}
+PITCH_NAMES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+SHARPS = {0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6, 5: -1, 10: -2, 3: -3, 8: -4, 1: -5}          # major scale -> key signature
+
+
+def versions(score: dict, material) -> dict:
+    """The whole mix and its versions, from the renderer: ``{"full", "extended", "extra_bars", "radio": (a, b), "instrumental",
+    "a_cappella"}``; the last two are None where no track is the singer's."""
+    from . import render, render_versions
+
+    full = render.render(score, material)
+    longer = render_versions.extended(score)
+    out = {"full": full, "extended": render.render(longer, material), "extra_bars": longer["bars"] - score["bars"],
+           "radio": render_versions.radio(score), "instrumental": None, "a_cappella": None}
+    if render_versions.voices(score):
+        out["instrumental"] = render_versions.stem(score, material, "instrumental", full)
+        out["a_cappella"] = render_versions.stem(score, material, "voice", full)
+    return out
+
+
+class Studio:
+    """The neighbours this stands on; a test may stand in for any of them."""
+
+    def __init__(self):
+        from . import material, render, render_parts, sound_registry, tunes
+
+        self.load, self.render = material.load, render.render
+        self.notes_of, self.clock, self.signature = render_parts.notes_of, render_parts.Clock, render_parts.signature
+        self.tune_rows, self.sounds, self.pitch_track = render_parts.tune_rows, sound_registry.sounds, tunes.pitch_track
+        self.transposition = render_parts.transposition
+        self.tempo = measured_tempo
+        self.versions = versions
+
+
+class Refused(Exception):
+    """A delivery that may not be made at all; the text says why."""
+
+
+def _json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _mono(x) -> np.ndarray:
+    x = np.asarray(x, np.float32)
+    return x.mean(axis=1) if x.ndim == 2 else x
+
+
+def _db(x: np.ndarray) -> float:
+    return float(20 * np.log10(np.sqrt(np.mean(np.square(x, dtype=np.float64))) + 1e-12)) if len(x) else -240.0
+
+
+# --------------------------------------------------------------------------- which places
+def _voice_takes(score: dict) -> list[dict]:
+    """``a, b`` song bars, ``at, end`` remix bars, ``s`` remix bars a song bar, ``pitch`` semitones it is moved, ``why`` the
+    score gives (on the play or its track), for every take of the singer."""
+    out = []
+    for track in score.get("tracks") or []:
+        if track.get("part") not in VOICE_PARTS:
+            continue
+        for play in track.get("play") or []:
+            if "take" in play:
+                (a, b), s = play["take"], play.get("stretch", 1)
+                out.append({"a": a, "b": b, "at": play["at"], "s": s, "end": play["at"] + (b - a) * s, "pitch": play.get("pitch", 0),
+                            "why": play.get("why") or track.get("why")})
+    return out
+
+
+def _before(material, part: str, a: float, b: float) -> np.ndarray:
+    """Song bars a to b of one part exactly as the song has it: nothing cleaned, stretched or muted (``take`` mutes words its
+    ends would cut, which can silence a whole span)."""
+    song = material.song
+    stem = {"voice": "voice" if "instrumental" in song.audio else "vocals", "melody": "other"}.get(part, part)
+    return _mono(song.read(stem, int(round(song.at(a))), int(round(song.at(b)))))
+
+
+def _window(score: dict, material) -> dict:
+    """The chorus: ``{"a", "b"}`` song bars and ``{"from", "to"}`` remix bars of the same place, inside one take of the singer.
+    The song's own chorus where the folder knows it, else the remix's chorus or drop where the most is sung."""
+    takes = _voice_takes(score)
+    if not takes:
+        raise Refused("the singer is in no take of this score: there is nothing to show over the new beat")
+    low, high = WINDOW
+    choruses = [(s["from"], s["to"]) for s in material.sections if s.get("kind") == "chorus"]
+    found = []
+    for t in takes:
+        for c1, c2 in choruses:
+            a, b = max(t["a"], c1), min(t["b"], c2)
+            if b > a:
+                found.append(((b - a) * t["s"], t, a))
+    if not found:
+        big = [(s["from"], s["to"]) for s in score.get("sections") or [] if s.get("kind") in ("chorus", "drop")]
+        for t in takes:
+            inside = sum(max(0, min(t["end"], to) - max(t["at"], a)) for a, to in big)
+            start = next((max(t["at"], a) for a, to in big if min(t["end"], to) > max(t["at"], a)), t["at"])
+            found.append((inside or (t["end"] - t["at"]) * 1e-3, t, t["a"] + (start - t["at"]) / t["s"]))
+    length, take, a = max(found, key=lambda x: x[0])
+    n = min(max(length, low), high, take["end"] - take["at"])                    # remix bars
+    a = max(take["a"], min(a, take["b"] - n / take["s"]))
+    at = take["at"] + (a - take["a"]) * take["s"]
+    return {"a": a, "b": a + n / take["s"], "from": at, "to": at + n, "stretch": take["s"]}
+
+
+def _melody(score: dict, material) -> tuple[str, object, dict, dict]:
+    """``(tune name, tune, the new instrument's track, its play)``."""
+    tunes = {k: v for k, v in (material.tunes or {}).items() if not k.endswith("_raw")}
+    if not tunes:
+        raise Refused("no melody was read from the song, so none can be shown before or after")
+    played = [(name, track, play) for track in score.get("tracks") or [] if "sound" in track
+              for play in track.get("play") or [] if (name := play.get("tune")) in tunes]
+    if not played:
+        raise Refused("no new instrument plays the song's melody in this score: the melody after would be missing")
+    name, track, play = min(played, key=lambda x: (MELODY.index(x[0]) if x[0] in MELODY else len(MELODY), x[2]["from"]))
+    return name, tunes[name], track, play
+
+
+def _role(track: dict, studio) -> str:
+    if track.get("role"):
+        return track["role"]
+    if "part" in track:
+        return "voice" if track["part"] in VOICE_PARTS else track["part"]
+    sound = studio.sounds().get(track.get("sound"))
+    return sound.role if sound else "lead"
+
+
+def _group(track: dict, studio) -> str | None:
+    role = _role(track, studio)
+    return ("voice" if role == "voice" else "drums" if role in (*DRUM_ROLES, "drums") else "bass" if role == "bass"
+            else "melody" if role in ("chords", "lead", "texture", "melody", "music", "song") else None)
+
+
+def _sum(rendered, score: dict, studio, group: str) -> np.ndarray | None:
+    names = [t["name"] for t in score["tracks"] if _group(t, studio) == group]
+    parts = [_mono(rendered.tracks[n]) for n in names if n in rendered.tracks]
+    return np.sum(parts, axis=0, dtype=np.float32) if parts else None
+
+
+# --------------------------------------------------------------------------- the checks
+def beat_offsets(score: dict, material) -> np.ndarray:
+    """Ms each of the song's own kicks lies after the remix's grid, in every take of the singer, after the change of tempo."""
+    rate, bpm, found = material.rate, float(score["bpm"]), []
+    bar, beat = 240.0 / bpm, 60.0 / bpm
+    for t in _voice_takes(score):
+        drums = _mono(material.take("drums", t["a"], t["b"], bpm, stretch=t["s"]))
+        when = (t["at"] - 1) * bar + kicks.times(drums, rate) / rate
+        grid = beat * min(t["s"], 1.0)
+        off = when - np.round(when / grid) * grid
+        found += list(1000 * off[np.abs(off) <= min(0.06, grid / 4)])
+    return np.asarray(found)
+
+
+def placing(rendered_voice: np.ndarray, window: dict, score: dict, material) -> float | None:
+    """Ms the rendered voice lies after where the score's take puts the song's voice; None when it cannot be told. The take is
+    made whole, as the renderer makes it, and the window cut out of it."""
+    rate, bpm = material.rate, float(score["bpm"])
+    take = next(t for t in _voice_takes(score) if t["a"] - 1e-6 <= window["a"] and window["b"] <= t["b"] + 1e-6 and abs(t["at"] + (window["a"] - t["a"]) * t["s"] - window["from"]) < 1e-6)
+    whole = _mono(material.take("voice", take["a"], take["b"], bpm, stretch=take["s"], **({"pitch": take["pitch"]} if take["pitch"] else {})))
+    start = int(round((window["from"] - take["at"]) * 240.0 / bpm * rate))
+    wanted = whole[start:start + len(rendered_voice)]
+    n = min(len(wanted), len(rendered_voice))
+    x, y = rendered_voice[:n].astype(np.float64), wanted[:n].astype(np.float64)
+    if _db(x) < -60 or _db(y) < -60:
+        return None
+    reach, size = int(0.06 * rate), 1 << int(np.ceil(np.log2(2 * n)))
+    cross = np.fft.irfft(np.fft.rfft(x, size) * np.conj(np.fft.rfft(y, size)), size)
+    cross = np.concatenate([cross[-reach:], cross[:reach + 1]])
+    return 1000.0 * (int(np.argmax(cross)) - reach) / rate
+
+
+def notes_heard(audio: np.ndarray, rate: int, notes: list, start: int, pitch_track) -> tuple[int, int, int]:
+    """``(right, heard, written)``: of the notes written for the instrument, how many a pitch could be read in, and how many of
+    those are the written one (octaves aside). ``start``: the frame of the remix where ``audio`` begins."""
+    midi, _, step = pitch_track(audio, rate)
+    spans = [((n.start - start) / rate, (n.start - start) / rate + n.length, n.pitch) for n in notes]
+    alone = [(a, b, p) for i, (a, b, p) in enumerate(spans)
+             if 0 <= a < len(audio) / rate and not any(j != i and c < b - 0.02 and d > a + 0.02 for j, (c, d, _) in enumerate(spans))]
+    right = heard = 0
+    for a, b, pitch in alone:
+        inside = midi[int((a + 0.02) / step):max(int((b - 0.01) / step), int((a + 0.02) / step) + 1)]
+        inside = inside[np.isfinite(inside)]
+        if len(inside) >= 3:
+            heard += 1
+            right += abs((float(np.median(inside)) - pitch + 6) % 12 - 6) <= NOTE_SEMITONES
+    return right, heard, len(alone)
+
+
+@lru_cache(maxsize=1)
+def _tracker():
+    from beat_this.inference import Audio2Beats      # deferred: it pulls in torch
+
+    return Audio2Beats(checkpoint_path="final0", device="cpu", dbn=False)
+
+
+def measured_tempo(mono: np.ndarray, rate: int) -> float:
+    """BPM of a recording as the beat tracker (Beat This) hears its beats, told nothing; 0 when it hears too few."""
+    beats, _ = _tracker()(mono.astype(np.float32), rate)
+    if len(beats) < 8:
+        return 0.0
+    gaps = np.diff(beats)
+    n = np.round(gaps / np.median(gaps))                 # a missed beat counts as the two it is
+    keep = (n >= 1) & (np.abs(gaps - n * np.median(gaps)) < 0.1 * np.median(gaps))
+    return float(60.0 * n[keep].sum() / gaps[keep].sum())
+
+
+def same_tempo(heard: float, claimed: float) -> bool:
+    return any(abs(heard * k - claimed) <= TEMPO_SHARE * claimed for k in (0.5, 1.0, 2.0))
+
+
+def same_key(found: dict, claimed: str, signature) -> bool:
+    """The claimed key, or the one with the same notes (its relative), as the reader's first choice or, where it is unsure, its
+    second."""
+    heard = [found.get("key")] + ([(found.get("runner_up") or {}).get("key") if isinstance(found.get("runner_up"), dict) else found.get("runner_up")]
+                                  if found.get("confidence", 1.0) < 0.15 else [])
+    return any(k and signature(k) is not None and signature(k) == signature(claimed) for k in heard)
+
+
+def fifth_off(found: dict, claimed: str | None, signature) -> bool:
+    """The reader heard a key a fifth away from the claimed one, with the claimed one as its second reading: what a sound with
+    strong overtones does to it."""
+    runner = found.get("runner_up")
+    a, b = signature(found.get("key")), signature(claimed)
+    return a is not None and b is not None and (a - b) % 12 in (5, 7) and signature(runner.get("key") if isinstance(runner, dict) else runner) == b
+
+
+def notes_in_key(score: dict, material, studio, move: float) -> tuple[float, int] | None:
+    """``(share, notes)``: of the time the new pitched notes sound, how much lies in the song's key moved by ``move`` semitones
+    as the singer is (a minor key takes its raised seventh too); None where the song's key is not read."""
+    sig = studio.signature(material.key)
+    if sig is None:
+        return None
+    scale = {(sig + move + step) % 12 for step in (0, 2, 4, 5, 7, 9, 11, *([8] if "min" in material.key.lower() else []))}
+    clock, inside, total, count = studio.clock(float(score["bpm"]), material.rate), 0.0, 0.0, 0
+    for track in score["tracks"]:
+        sound = studio.sounds().get(track.get("sound"))
+        if sound is None or sound.kind == "drum":
+            continue
+        for n in studio.notes_of(track, sound, score, material, clock, tuned=False):
+            total, count = total + n.length, count + 1
+            inside += n.length * (abs(n.pitch - round(n.pitch)) < 0.25 and round(n.pitch) % 12 in scale)
+    return (inside / total if total else 1.0), count
+
+
+def clicks(x: np.ndarray, rate: int) -> float | None:
+    """Seconds of the first click: a jump of the wave a quarter of full scale high, ten times what is around it, a few samples
+    wide (the rule of ``checks``). A click under a drum hit is not seen."""
+    x = x if x.ndim == 2 else x[:, None]
+    jump = np.abs(np.diff(x.astype(np.float64), 2, axis=0)).max(axis=1)
+    around = np.sqrt(np.maximum(uniform_filter1d(jump ** 2, int(0.023 * rate)), 0))
+    reach = rate // 200
+    for p in np.flatnonzero((jump > 0.25) & (jump > 10 * around)):
+        if (jump[max(p - reach, 0):p + reach] > 0.3 * jump[p]).sum() <= 10:
+            return float(p / rate)
+    return None
+
+
+# --------------------------------------------------------------------------- MIDI
+def _varlen(value: int) -> bytes:
+    out = [value & 0x7F]
+    while value := value >> 7:
+        out.append(0x80 | value & 0x7F)
+    return bytes(reversed(out))
+
+
+def midi_file(tracks: list[tuple[str, int, list]], bpm: float, key: str | None, signature) -> bytes:
+    """A standard MIDI file with tempo and key. ``tracks``: ``(name, channel, [(start beats, length beats, pitch, velocity)])``;
+    a pitch between semitones is written as a pitch bend (the usual range of two semitones)."""
+    tpq = 480
+
+    def chunk(events: list[tuple[int, int, bytes]]) -> bytes:
+        out, at = bytearray(), 0
+        for tick, _, data in sorted(events, key=lambda e: (e[0], e[1])):
+            out += _varlen(tick - at) + data
+            at = tick
+        out += b"\x00\xff\x2f\x00"
+        return b"MTrk" + struct.pack(">I", len(out)) + bytes(out)
+
+    head = [(0, 0, b"\xff\x51\x03" + int(round(60e6 / bpm)).to_bytes(3, "big")), (0, 0, b"\xff\x58\x04\x04\x02\x18\x08")]
+    major = signature(key) if key else None
+    if major is not None:
+        minor = "min" in str(key).lower()
+        head.append((0, 0, b"\xff\x59\x02" + struct.pack(">bB", SHARPS[major], minor)))
+    chunks = [chunk(head)]
+    for name, channel, notes in tracks:
+        events = [(0, 0, b"\xff\x03" + _varlen(len(name.encode())) + name.encode())]
+        for start, length, pitch, velocity in notes:
+            number = int(np.clip(round(pitch), 0, 127))
+            bend = int(np.clip(8192 + round((pitch - number) / 2 * 8192), 0, 16383))
+            on, off = int(round(start * tpq)), int(round((start + length) * tpq))
+            if channel != 9:
+                events.append((on, 1, bytes((0xE0 | channel, bend & 0x7F, bend >> 7))))
+            events.append((on, 2, bytes((0x90 | channel, number, int(np.clip(round(velocity * 127), 1, 127))))))
+            events.append((max(off, on + 1), 0, bytes((0x80 | channel, number, 0))))
+        chunks.append(chunk(events))
+    return b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), tpq) + b"".join(chunks)
+
+
+def _melody_midi(tune, material, studio) -> bytes:
+    rows = studio.tune_rows(tune)
+    notes = [((bar - 1) * 4 + (step - 1) / 4, length / 4, pitch, velocity) for bar, step, length, pitch, velocity in rows]
+    return midi_file([("the song's melody", 0, notes)], material.bpm, material.key, studio.signature)
+
+
+def _new_parts_midi(score: dict, material, studio) -> bytes:
+    rate, bpm = material.rate, float(score["bpm"])
+    clock, tracks, channel = studio.clock(bpm, rate), [], 0
+    for track in score["tracks"]:
+        if "sound" not in track:
+            continue
+        sound = studio.sounds().get(track["sound"])
+        role = _role(track, studio)
+        drum = sound is not None and sound.kind == "drum"
+        notes = studio.notes_of(track, sound, score, material, clock, tuned=False)
+        tracks.append((track["name"], 9 if drum else channel,
+                       [(n.start / rate * bpm / 60, n.length * bpm / 60, GM_DRUM.get(role, 37) if drum else n.pitch, n.velocity) for n in notes]))
+        if not drum:
+            channel = (channel + 1) % 9
+    return midi_file(tracks, bpm, score.get("key"), studio.signature)
+
+
+def _clock(seconds: float) -> str:
+    return f"{int(round(seconds)) // 60}:{int(round(seconds)) % 60:02d}"
+
+
+def _versions(got: dict, bar_s: float) -> tuple[dict[str, np.ndarray], dict[str, float]]:
+    """``(file stem -> audio, file stem -> the seconds it must last)`` of the versions; the radio edit is cut from the mix."""
+    full, rate = got["full"], got["full"].rate
+    whole_s = len(full.mix) / rate
+    a, b = got["radio"]
+    radio = np.array(full.mix[full.at(a):full.at(b)], np.float32)
+    edge = min(int(FADE_S * rate), len(radio) // 2)
+    radio[:edge] *= np.linspace(0, 1, edge, dtype=np.float32)[:, None]
+    radio[len(radio) - edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
+    out = {"7_extended": got["extended"].mix, "7_radio": radio}
+    wanted = {"7_extended": whole_s + got["extra_bars"] * bar_s, "7_radio": (b - a) * bar_s}
+    for key, stem in (("instrumental", "7_instrumental"), ("a_cappella", "7_a_cappella")):
+        if got[key] is not None:
+            out[stem], wanted[stem] = got[key].mix, whole_s
+    return out, wanted
+
+
+def read_midi(data: bytes) -> tuple[float, int]:
+    """``(tempo BPM, how many notes are struck)`` of a MIDI file, read back from its bytes."""
+    if data[:4] != b"MThd":
+        raise ValueError("no MIDI header")
+    bpm = 60e6 / int.from_bytes(data[data.index(b"\xff\x51\x03") + 3:][:3], "big")
+    notes, k = 0, 14
+    while k < len(data):
+        end = k + 8 + int.from_bytes(data[k + 4:k + 8], "big")
+        k += 8
+        while k < end:
+            while data[k] & 0x80:                       # the time before the event, in bytes of seven bits
+                k += 1
+            k += 1
+            if data[k] == 0xFF:
+                k += 3 + data[k + 2]
+            else:
+                notes += data[k] & 0xF0 == 0x90 and data[k + 2] > 0
+                k += 3
+    return bpm, notes
+
+
+# --------------------------------------------------------------------------- the picture
+def picture(panels: list[tuple[str, np.ndarray, float, list, float]]) -> str:
+    """The melody drawn: for each panel the heard pitch as a line and the written notes as bars. ``panels``: ``(title, midi per
+    frame, seconds a frame, [(start s, end s, pitch)], its length in bars)``."""
+    values = [p for panel in panels for _, _, p in panel[3]] + [float(v) for panel in panels for v in panel[1][np.isfinite(panel[1])]]
+    if not values:
+        return ""
+    low, high, width, height = np.percentile(values, 1) - 2, np.percentile(values, 99) + 2, 720, 160
+    out = []
+    for title, midi, step, notes, bars in panels:
+        seconds = max([len(midi) * step, *[b for _, b, _ in notes]])
+
+        def y(pitch, low=low, high=high):
+            return height - (float(np.clip(pitch, low, high)) - low) / (high - low) * height
+
+        grid = "".join(f'<line x1="{k / bars * width:.0f}" y1="0" x2="{k / bars * width:.0f}" y2="{height}" stroke="var(--line)"/>' for k in range(1, int(bars)))
+        blocks = "".join(f'<rect x="{a / seconds * width:.1f}" y="{y(p) - 4:.1f}" width="{max((b - a) / seconds * width - 1, 2):.1f}" height="8" rx="2" '
+                         f'fill="var(--mut)" opacity="0.6"/>' for a, b, p in notes)
+        runs, run = [], []
+        for k, v in enumerate(midi):
+            if np.isfinite(v):
+                run.append(f"{k * step / seconds * width:.1f},{y(v):.1f}")
+            elif run:
+                runs, run = [*runs, run], []
+        line = "".join(f'<polyline points="{" ".join(r)}" fill="none" stroke="var(--acc)" stroke-width="2"/>' for r in [*runs, run] if len(r) > 1)
+        out.append(f'<figure style="margin:8px 0"><figcaption>{title}</figcaption><svg viewBox="0 0 {width} {height}" role="img" aria-label="{title}" '
+                   f'style="width:100%;height:auto">{grid}{blocks}{line}</svg></figure>')
+    return "".join(out) + '<div class="mut">Grey bars: the notes. Red line: the pitch heard. A thin upright line starts a bar.</div>'
+
+
+# --------------------------------------------------------------------------- the delivery
+def _clip_of(x: np.ndarray, rate: int) -> np.ndarray:
+    """A piece for listening: at one level so that before and after compare, its ends faded."""
+    x = np.asarray(x, np.float32) * 10 ** ((CLIP_DBFS - _db(x)) / 20)
+    peak = float(np.abs(x).max(initial=0))
+    x = x * min(1.0, 10 ** (PEAK_DBFS / 20) / (peak + 1e-9))
+    n = min(int(FADE_S * rate), len(x) // 2)
+    ramp = np.linspace(0, 1, n, dtype=np.float32)
+    x[:n] *= ramp
+    x[len(x) - n:] *= ramp[::-1]
+    return x
+
+
+def _mp3(x: np.ndarray, rate: int, path: Path) -> None:
+    wav = path.with_suffix(".wav")
+    audio_io.save_wav(wav, np.repeat(x[:, None], 2, axis=1) if x.ndim == 1 else x, rate)
+    audio_io.encode_mp3(wav, path, "192k")
+    wav.unlink()
+
+
+def _song_folder(run: Path, given) -> Path:
+    record = _json(run / "run.json") if (run / "run.json").is_file() else {}
+    folder = given or record.get("folder")
+    if not folder:
+        raise Refused("the run does not say where its song folder is: give it as the second argument")
+    if record.get("song") and Path(folder).name != record["song"]:
+        raise Refused(f"this run was made from the song folder named {record['song']!r}, not from {Path(folder).name!r}")
+    return Path(folder)
+
+
+def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Studio | None = None) -> dict:
+    """``{"ok", "folder", "why", "checks"}``; see the module. ``checks``: ``{"name", "ok", "text"}``."""
+    import soundfile as sf
+
+    run = Path(run)
+    folder, refused = run / "delivery", run / "delivery_refused.json"
+    checks: list[dict] = []
+
+    def check(name: str, ok, text: str) -> None:
+        checks.append({"name": name, "ok": bool(ok), "text": text})
+
+    def stop(why: list[str]) -> dict:
+        refused.write_text(json.dumps({"why": why, "checks": checks}, indent=1), encoding="utf-8")
+        return {"ok": False, "folder": None, "why": why, "checks": checks}
+
+    try:
+        if listen_page._inside_git(folder):
+            raise Refused(f"{run} lies inside a Git work tree: a delivery holds song audio")
+        if not ((run / "best_score.json").is_file() and (run / "remix.flac").is_file()):
+            raise Refused(f"no finished remix in {run}: best_score.json and remix.flac are needed")
+        studio = studio or Studio()
+        score = _json(run / "best_score.json")
+        song_folder = _song_folder(run, song_folder)
+        material = studio.load(song_folder)
+        window = _window(score, material)
+        name, tune, new_track, play = _melody(score, material)
+    except Refused as exc:
+        return stop([str(exc)])
+
+    rate, bpm = material.rate, float(score["bpm"])
+    bar_s, long = 240.0 / bpm, max(float(tune.bars), 1.0)
+    chorus = studio.render(score, material, bars=(window["from"], window["to"]))
+    first, last = float(play["from"]), min(float(play["from"]) + long, float(play["to"]))
+    alone = studio.render(score, material, bars=(first, last))
+
+    # ---- what is shown
+    before = {group: _before(material, group, window["a"], window["b"]) for group in PARTS}
+    after = {group: _sum(chorus, score, studio, group) for group in PARTS}
+    voice, drums = after["voice"], after["drums"]
+    part = "voice" if tune.part in VOICE_PARTS else "melody"
+    tune_before = _before(material, part, tune.from_, tune.from_ + long)
+    tune_after = _mono(alone.tracks[new_track["name"]])
+
+    # ---- the checks
+    off = beat_offsets(score, material)
+    late = float(np.median(off)) if len(off) else None
+    placed = None if voice is None else placing(voice, window, score, material)
+    check("beat", late is not None and len(off) >= BEAT_HITS and abs(late) <= BEAT_MS and placed is not None and abs(placed) <= BEAT_MS,
+          ("too few of the song's drum hits to prove it" if len(off) < BEAT_HITS else f"the song's own kicks lie {late:+.1f} ms from the new beat "
+           f"({len(off)} hits)") + ("; the rendered singer could not be compared with the take" if placed is None else
+                                   f"; the rendered singer lies {placed:+.1f} ms from its take") + f" (at most {BEAT_MS:g} ms)")
+    clock = studio.clock(bpm, rate)
+    notes = studio.notes_of(new_track, studio.sounds().get(new_track["sound"]), score, material, clock)
+    right, heard, written = notes_heard(tune_after, rate, notes, clock.frame(first), studio.pitch_track)
+    check("notes", written and heard * 2 >= written and right >= NOTE_SHARE * heard,
+          f"the new instrument ({new_track['sound']}): {right} of {heard} notes heard as written, {written} written alone")
+
+    # ---- the singer's key: a take is moved only by its own ``pitch``; the song's tune on a new instrument follows the score's key
+    takes = _voice_takes(score)
+    moves = sorted({t["pitch"] for t in takes}, key=abs)
+    far = [t["pitch"] for t in takes if abs(t["pitch"]) > SINGER_MOST and not t["why"]]
+    if takes:
+        check("singer moved", not far, f"the singer was moved by {', '.join(f'{p:+g}' for p in moves)} semitones" + (
+            f": more than {SINGER_MOST} and the score gives no reason" if far else ""))
+    shift = studio.transposition(material.key, score.get("key"))
+    tune_played = any("tune" in p for t in score.get("tracks") or [] if "sound" in t for p in t.get("play") or [])
+    if takes and tune_played:
+        apart = max(((shift - p + 6) % 12 - 6 for p in moves), key=abs)
+        check("singer's key", not apart, "the singer and the song's tune on the new instruments are in one key" if not apart else
+              f"the new instruments play the song's tune {abs(apart):g} semitones from where the singer sings it")
+    maqam = getattr(material, "maqam", None)
+    written_key = None if maqam else notes_in_key(score, material, studio, moves[0] if moves else 0)
+    if written_key:
+        share, count = written_key
+        check("notes in key", share >= NOTES_IN_KEY, f"{share:.0%} of the time of the {count} new notes lies in the song's key" + (
+            f" moved {moves[0]:+g} with the singer" if moves and moves[0] else "") + f" (at least {NOTES_IN_KEY:.0%})")
+    if any("take" in p for t in score.get("tracks") or [] for p in t.get("play") or []):
+        off_by = float(score.get("cents", 0)) - float(getattr(material, "cents", 0))
+        check("tuning", abs(off_by) <= TUNING_CENTS, f"the new notes are tuned {off_by:+.0f} cents from where the song is (at most {TUNING_CENTS})")
+    original = _mono(material.song.read("mix", 0, len(material.song.audio["mix"])))
+    remix, remix_rate = sf.read(run / "remix.flac", dtype="float32", always_2d=True)
+    keys = {}
+    for which, x, x_rate, claimed_key, claimed_bpm in (("original", original, rate, material.key, float(material.bpm)),
+                                                       ("remix", _mono(remix), remix_rate, score.get("key"), bpm)):
+        found, tempo = estimate_key(x, x_rate), studio.tempo(x, x_rate)
+        keys[which] = {"key_heard": found.get("key"), "key_claimed": claimed_key, "tempo_heard": round(tempo, 2), "tempo_claimed": claimed_bpm}
+        if maqam:
+            check(f"key of the {which}", True, f"the song is in a maqam ({maqam['name']}): its key is not checked in twelve notes")
+        else:
+            same = bool(claimed_key) and same_key(found, claimed_key, studio.signature)
+            # the reader alone against the notes: a fifth heard where overtones are strong is not a moved remix
+            unsure = (not same and which == "remix" and fifth_off(found, claimed_key, studio.signature)
+                      and all(c["ok"] for c in checks if c["name"] in ("notes in key", "tuning", "singer's key")))
+            keys[which]["unsure"] = unsure
+            check(f"key of the {which}", same or unsure, ("unsure: " if unsure else "") + f"heard {found.get('key')}, claimed {claimed_key}" + (
+                ", its second reading; the notes we wrote are in the key" if unsure else ""))
+        check(f"tempo of the {which}", same_tempo(tempo, claimed_bpm), f"heard {tempo:.1f} BPM, claimed {claimed_bpm:g}")
+
+    if any(not c["ok"] for c in checks):                     # the versions take several renders: not for a remix already refused
+        return stop([f"{c['name']}: {c['text']}" for c in checks if not c["ok"]])
+    midis = {"4_melody": _melody_midi(tune, material, studio), "4_new_parts": _new_parts_midi(score, material, studio)}
+    struck = {"4_melody": (float(material.bpm), len(studio.tune_rows(tune))),
+              "4_new_parts": (bpm, sum(len(studio.notes_of(t, studio.sounds().get(t["sound"]), score, material, clock)) for t in score["tracks"] if "sound" in t))}
+    back = {name: read_midi(data) for name, data in midis.items()}
+    check("midi", all(abs(back[n][0] - struck[n][0]) < 0.01 and back[n][1] == struck[n][1] for n in midis),
+          "the MIDI files read back: " + ", ".join(f"{n} {back[n][1]} notes at {back[n][0]:.1f} BPM (written {struck[n][1]} at {struck[n][0]:.1f})" for n in midis))
+    versions_, wanted = _versions(studio.versions(score, material), bar_s)
+    wrong = [f"{n} is {len(x) / rate:.1f} s long, {wanted[n]:.1f} s expected" for n, x in versions_.items() if abs(len(x) / rate - wanted[n]) > LENGTH_S]
+    wrong += [f"{n} is silent" for n, x in versions_.items() if _db(x) < -55]
+    check("versions", not wrong, "; ".join(wrong) if wrong else ", ".join(f"{n[2:].replace('_', ' ')} {_clock(len(x) / rate)}" for n, x in versions_.items())
+          + ": lengths as written, none silent")
+    files: dict[str, np.ndarray] = {"1_remix": np.asarray(remix, np.float32)}
+    if voice is not None and drums is not None:
+        files["2_singer_over_new_beat"] = _clip_of(voice + drums, rate)
+    else:
+        check("singer over the beat", False, "the chorus has no singer or no new drums")
+    files["3_melody_before"], files["3_melody_after"] = _clip_of(tune_before, rate), _clip_of(tune_after, rate)
+    rows = []
+    for group, label in PARTS.items():
+        files[f"6_{group}_before"] = _clip_of(before[group], rate) if _db(before[group]) > -55 else before[group]
+        there = after[group] is not None and _db(after[group]) > -55
+        if there:
+            files[f"6_{group}_after"] = _clip_of(after[group], rate)
+        rows.append((label, f"6_{group}_before", f"6_{group}_after" if there else None))
+    # judged at the level each has in the remix: turning a quiet part up alone makes a pluck's attack look like a click
+    made = {"1_remix": files["1_remix"], "3_melody_after": tune_after, **{f"6_{g}_after": x for g, x in after.items() if x is not None}, **versions_}
+    if voice is not None and drums is not None:
+        made["2_singer_over_new_beat"] = voice + drums
+    theirs = {"3_melody_before": tune_before, **{f"6_{g}_before": x for g, x in before.items()}}
+    ours, own = ([f"{stem} at {at:.2f} s" for stem, x in group.items() if (at := clicks(x, remix_rate if stem == "1_remix" else rate)) is not None]
+                 for group in (made, theirs))
+    check("clicks", not ours, ("a click in " + ", ".join(ours) if ours else "no click in anything we made")
+          + (f"; the song's own sound has one in {', '.join(own)} (left as it is)" if own else ""))
+
+    if bad := [f"{c['name']}: {c['text']}" for c in checks if not c["ok"]]:
+        return stop(bad)
+
+    # ---- written whole beside, then moved into place: never half a delivery
+    work = run / "delivery.new"
+    shutil.rmtree(work, ignore_errors=True)
+    work.mkdir()
+    files.update(versions_)
+    for stem, x in files.items():
+        _mp3(x, remix_rate if stem == "1_remix" else rate, work / f"{stem}.mp3")
+    for name_, data in midis.items():
+        (work / f"{name_}.mid").write_bytes(data)
+    said = [f"{title}: key {keys[w]['key_heard']} (claimed {keys[w]['key_claimed']}{', unsure: the claimed key is the second reading' if keys[w].get('unsure') else ''}), "
+            f"tempo {keys[w]['tempo_heard']:.1f} BPM (claimed {keys[w]['tempo_claimed']:g})"
+            for w, title in (("original", "The song before"), ("remix", "The remix"))]
+    line = "the line the singer sings" if tune.part in VOICE_PARTS else "the instrument's own figure"
+    shown = [f"Melody shown: {line}, played in the remix by {new_track['sound'].split('.')[-1].replace('_', ' ')}."]
+    sung = next((material.tunes[k] for k in ("sung", "hook", "verse") if k in material.tunes and material.tunes[k].part in VOICE_PARTS), None)
+    # one line can be listed under two names (the sung line as "hook" and "sung", a figure as "hook" and "riff"): judged by its notes
+    asked = {p.get("tune") for t in score.get("tracks") or [] if "sound" in t for p in t.get("play") or []}
+    unplayed = lambda t: all(t["notes"] != material.tunes[n]["notes"] for n in asked if n in material.tunes)    # noqa: E731
+    if tune.part not in VOICE_PARTS and sung is not None:
+        (work / "4_singer_line.mid").write_bytes(_melody_midi(sung, material, studio))
+        shown.append("The line the singer sings is in 4_singer_line.mid" + ("; no new instrument plays it." if unplayed(sung) else "."))
+    hook = material.tunes.get("hook")
+    if hook is not None and unplayed(hook) and (hook.part not in VOICE_PARTS or tune.part in VOICE_PARTS):
+        shown.append(f"No new instrument plays the {'sung ' if hook.part in VOICE_PARTS else 'song' + chr(39) + 's '}hook in this remix.")
+    shown.append("The singer was not moved." if not any(moves) else f"The singer was moved by {', '.join(f'{p:+g}' for p in moves)} semitones.")
+    if shift and tune_played:
+        shown.append(f"The new instruments play the song's tune moved by {shift:+d} semitones.")
+    if all(t.part in VOICE_PARTS for t in material.tunes.values()):
+        shown.append("No instrument figure that returns was read in this song.")
+    if "7_a_cappella" not in versions_:
+        shown.append("No track of the remix is the singer's: there is no instrumental or a cappella.")
+    before_is, after_is = f"{material.key}  {float(material.bpm):g} BPM", f"{score.get('key')}  {bpm:g} BPM"
+    listed = [f"{stem}.mp3  {_clock(len(x) / (remix_rate if stem == '1_remix' else rate))}  {before_is if stem.endswith('_before') else after_is}"
+              for stem, x in sorted(files.items())]
+    listed += [f"{m.name}  {after_is if m.stem == '4_new_parts' else before_is}" for m in sorted(work.glob("*.mid"))]
+    (work / "5_key_and_tempo.txt").write_text("\n".join([*said, "Key and tempo were read from the two recordings themselves.", *shown, "",
+                                                         "Files (length, key, tempo):", *listed, ""]), encoding="utf-8")
+
+    spans = [[((n.start - clock.frame(first)) / rate, (n.start - clock.frame(first)) / rate + n.length, n.pitch) for n in notes
+              if clock.frame(first) <= n.start < clock.frame(last)]]
+    song_beat = 60.0 / material.bpm
+    written = [((b - 1) * 4 * song_beat + (st - 1) / 4 * song_beat, (b - 1) * 4 * song_beat + (st - 1 + ln) / 4 * song_beat, p)
+               for b, st, ln, p, _ in studio.tune_rows(tune)]
+    panels = [("The singer in the chorus", *studio.pitch_track(before["voice"], rate)[0::2], [], window["b"] - window["a"]),
+              ("Melody before: " + ("the singer" if part == "voice" else "the song's instrument"), *studio.pitch_track(tune_before, rate)[0::2], written, long),
+              ("Melody after: the new instrument", *studio.pitch_track(tune_after, rate)[0::2], spans[0], long)]
+    pairs = [("Melody alone", "3_melody_before", "3_melody_after"), ("Singer over the new beat", None, "2_singer_over_new_beat"), *rows]
+    clips = [(label, (work / f"{a}.mp3").read_bytes() if a else None, (work / f"{b}.mp3").read_bytes() if b else None) for label, a, b in pairs]
+    listen_page.make(run, song_folder, work / "page.html", clips=clips, facts=[*said, *shown], picture=picture(panels))
+    (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks}, indent=1),
+                                        encoding="utf-8")
+    shutil.rmtree(folder, ignore_errors=True)
+    work.replace(folder)
+    refused.unlink(missing_ok=True)
+    return {"ok": True, "folder": folder, "why": [], "checks": checks, "bar_s": bar_s}
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="python -m djai.lean.producer.delivery")
+    ap.add_argument("run", help="a finished run of the producer")
+    ap.add_argument("song", nargs="?", help="the song's booth folder, when the run does not say")
+    args = ap.parse_args(argv)
+    got = make(args.run, args.song)
+    for c in got["checks"]:
+        print(f"{'ok    ' if c['ok'] else 'FAILED'} {c['name']}: {c['text']}")
+    print(f"written: {got['folder']}" if got["ok"] else "nothing written: " + "; ".join(got["why"]))
+    return 0 if got["ok"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

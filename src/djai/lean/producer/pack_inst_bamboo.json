@@ -1,0 +1,24 @@
+{
+ "pack": "inst_bamboo",
+ "title": "Bamboo flute (Simone Piervergili)",
+ "page": "https://github.com/NeoSoundFonts/SP-Bamboo-Flute",
+ "base": "https://raw.githubusercontent.com/NeoSoundFonts/SP-Bamboo-Flute/bffe30a67a29c8b2dc691e1a45af78b801d57ce6/samples/",
+ "license": "CC0-1.0",
+ "license_url": "https://github.com/NeoSoundFonts/SP-Bamboo-Flute/blob/bffe30a67a29c8b2dc691e1a45af78b801d57ce6/LICENSE",
+ "evidence": "CC0 1.0 Universal (LICENSE file of the repository); README: Bamboo Flute samples, recorded by Simone Piervergili.",
+ "credit": "",
+ "files": {
+  "bamboo/072_v1_r1.wav": {"from": "BambooFlute 072L.wav", "sha256": "a842c2e113100d1bebcc0cd7378c5964b5709461a33b3b604040cb32ee7b9ee3", "bytes": 224332},
+  "bamboo/074_v1_r1.wav": {"from": "BambooFlute 074L.wav", "sha256": "dfd7533ccfede02092af0d50280db958004d2473041d46396513e944e34aa0ab", "bytes": 257342},
+  "bamboo/076_v1_r1.wav": {"from": "BambooFlute 076L.wav", "sha256": "0197432ed264c07deee2c5ae12f891c800aea481d7d4b0412530e54040898ea5", "bytes": 274424},
+  "bamboo/077_v1_r1.wav": {"from": "BambooFlute 077L.wav", "sha256": "2a899d1e5df5db504c91d9d6fd96ce5f070743fb99dfd7fc9a88a09ad858079c", "bytes": 261602},
+  "bamboo/079_v1_r1.wav": {"from": "BambooFlute 079L.wav", "sha256": "3524de7de21f51302a4f8cd9fa4e58269472fb441fe73a58cb7594c437c4a795", "bytes": 234294},
+  "bamboo/081_v1_r1.wav": {"from": "BambooFlute 081L.wav", "sha256": "9bc945b4205a6138c597c4ecb036bb89a0f290f422cfd25aa905cb5180a3733b", "bytes": 221404},
+  "bamboo/082_v1_r1.wav": {"from": "BambooFlute 082L.wav", "sha256": "681fa869e56852a6b49315d92e4096fe83f2cf7867c51a61b48f8bbab4232cc8", "bytes": 224604},
+  "bamboo/084_v1_r1.wav": {"from": "BambooFlute 084L.wav", "sha256": "63f0b8828091687ceaa0678b5935e8848e64e69964677decb7e431b2aab5f788", "bytes": 216036},
+  "bamboo/086_v1_r1.wav": {"from": "BambooFlute 086L.wav", "sha256": "469bc13cafa92847a35d44d0241b7975603fbe7eb377e3371a8b4478df979c80", "bytes": 249954},
+  "bamboo/087_v1_r1.wav": {"from": "BambooFlute 087L.wav", "sha256": "db650f0d722410fe77621eb776f0a1655cebf01471924d09cb1f4255a781fd0d", "bytes": 280120},
+  "bamboo/089_v1_r1.wav": {"from": "BambooFlute 089L.wav", "sha256": "4af4c2abca309788500d8e1181ef6ae244b52374f0b23296b9c79cafab4c9d42", "bytes": 178378},
+  "bamboo/090_v1_r1.wav": {"from": "BambooFlute 090L.wav", "sha256": "271d1a76ec9b661797ad296263c0c138f0fcd1cebdd9f9a9efe8e1b279d46333", "bytes": 173888}
+ }
+}

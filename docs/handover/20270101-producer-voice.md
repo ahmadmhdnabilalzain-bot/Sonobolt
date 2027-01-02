@@ -1,0 +1,253 @@
+# Producer, part `voice` (1 January 2027)
+
+`src/djai/lean/producer/voice.py` and `voice_chain.py`, tests `tests/test_lean_producer_voice.py` and
+`tests/test_lean_producer_voice_chain.py` (made signals only). **Implemented and measured;
+nothing has been accepted by ear: nobody has listened to any of it.**
+
+## What the others call
+
+| Call | What comes back |
+| --- | --- |
+| `take(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto", fade=(0, 0), raw=False, tune=False)` | `(frames, 2)` float32, exactly `frames_of(a, b, bpm, stretch)` long. Voices come cleaned. `fade` is in beats of the remix |
+| `remarks(song, part, a, b, bpm, stretch=1, pitch=0, fit="auto")` | plain sentences for the producer: speed, a word or held note cut at an end (with a bar where nothing is sung), far pitch |
+| `chop(song, chop, name)` | a `Sound` (kind `notes`): an event with pitch 0 plays the cut as a drum, with a pitch it plays it moved from `root`; not registered |
+| `clean(x, words)` | the cleaning alone: also tames pops and turns loud breaths down (never out) |
+| `cut_points(song)`, `snap(song, a, b)` | the song bars where the singer pauses; `snap` moves a take's ends there or raises `ValueError` |
+| `voice_tune.strays(song)`, `take(..., tune=True)` | notes clearly out, and the take with them corrected |
+| `voice_loops.ranked`, `shapes`, `lower`, `tool` | loops and chops for drops and builds; `tool` is the agent's `loops` |
+| `voice_loops.listening(material, bpm)`, `heard(song, scores)` | clips and questions for a listener; its order of the lines, kept in the song folder |
+| `voice_plan.share(song, ranges)` | **the** way the kept share of the singing is counted |
+| `voice_plan.plans`, `check`, `fragments`, `tool` | vocal plans for the whole song; `tool` is the agent's `vocal_plan` |
+| `stutter`, `throw`, `double`, `octave_layer`, `lead_in`, `pad` | audio from audio; `throw` is longer than its input by the echoes, `lead_in` ends where the word begins |
+
+Parts: `voice`, `music`, `melody`, `drums`, `bass`; `lead` and `backing` only if the song folder holds them (today's booth
+folder does not), else `ValueError`.
+
+## How it works
+- **Time.** Voice within 15 % of its own speed: stretched whole (Rubber Band R3), every syllable keeps its beat. Further:
+  each phrase starts at its own place of the bar, runs at most 10 % off its own speed (more only where it would run into
+  the next), syllables are drawn towards sixteenths within about 15 % local speed, and phrases over 1.25 bars are split at a
+  dip, else between words, else before a syllable. Other parts are always stretched whole. `fit` overrides: `whole`,
+  `phrases`, or `lines` (split at dips only).
+- **Edges.** A word less than 40 % inside the take is silenced, never more than 0.45 s of it. Where no word covers the
+  edge (no `words.json`, or singing it missed) only the bit of a syllable is silenced. Anything longer stays, and
+  `remarks` says so. (Until 362a037's parent, a folder without words could lose nearly a whole take: fixed, and checked on
+  song 100, four takes from -61 dB rms to within 1 dB of the part.)
+- **Cleaning**, once per song and part: lone clicks predicted anew over 2 ms (the render check's own test of a click;
+  song 100 bar 18.34 went from 17.2 times its surroundings to 2.2, 4 places changed in that voice), 75 Hz high-pass, gate by phrase (45 dB, soft, never closed on a word), de-ess
+  above 5 kHz, phrases evened by 60 % (5 dB at most), sides capped at -6 dB against the middle, under and over 2 kHz apart
+  (a narrower voice is left alone).
+
+## Choices made
+- **Rubber Band R3 with formants (`-F`)** for voices. No new dependency.
+- The 15 % threshold: below it, keeping every syllable on its beat was judged worth more than keeping own speed.
+- **A pin at source frame 0 is never written** into a Rubber Band time map: the 3.3 command line tool then shifts the whole
+  piece by 35 to 70 ms (test bursts). `one_tempo.keyframe_stretch` and `bar_mend` do not go through this code; whether
+  their maps can hold such a pin was not checked.
+
+## Measured
+Songs 41, 57, 69 and 123 of the store (booth folders made with `booth.deck.make`, words from faster-whisper large-v3-turbo with
+its voice filter, used only here; parts deleted afterwards). The busiest 16 bars of each unless said. Figures are medians.
+
+**Stretchers**, loudest 30 s of the voice of songs 41 and 69. "Spectrum" is the mean difference in 48 mel bands between a
+frame and the frame it came from.
+
+| Stretcher | time 0.88 to 1.14: spectrum dB | pitch ±5: envelope dB, formants moved | s per 30 s |
+| --- | --- | --- | --- |
+| R3 `-F` (used) | 0.9 to 1.1 | 1.2 to 1.5, 0.0 st | 3.5 to 4.6 |
+| Signalsmith (its preset, scratch install) | 0.9 to 1.3 | 4.9 to 7.5, 4 to 5 st (with the pitch) | 0.6 to 0.9 |
+| R2 default | 1.7 to 1.9 | not run | 1.1 to 1.6 |
+| R2 `-c 6` | 2.7 to 3.8 | 2.6 to 4.0, 1 to 1.5 st | 0.7 to 1.6 |
+
+R2 here is the command line tool, not FFmpeg's filter as the booth runs it.
+
+**Length:** 20 takes (122, 104, 128 half time, 100 double time, own tempo + 8 %, on four songs): 0 samples off. Three
+takes of song 57 made twice from a fresh load: the same bytes.
+
+**Time of a cold take** (cleaning and reading included): 20 to 25 s for 3.3 to 3.8 minutes of voice on 4 cores.
+
+**Pitch**, -5, -2, -0.5, +0.25, +2, +5 semitones, harmonics of the take against the unmoved take: median error within 0.6
+cents, 90 % of frames within 9 cents. Chops at +3: median 0.2 cents, 90 % within 4.
+
+**Where damage starts** (envelope against the unmoved voice, formant shift fitted, periodicity):
+
+| semitones | -5 | -3 | -1 | +1 | +3 | +5 |
+| --- | --- | --- | --- | --- | --- | --- |
+| envelope dB, four songs | 1.0 to 4.4 | 0.8 to 3.3 | 0.7 to 1.1 | 0.6 to 1.2 | 0.8 to 1.9 | 0.9 to 1.9 |
+| periodicity dB | -1.6 to 0.0 | -0.8 to +0.4 | -0.1 to +0.4 | +0.5 to +0.6 | +1.1 to +1.8 | +1.9 to +2.9 |
+
+Formants stay put (0.0 st; -0.5 on one song at -3). The damage grows with every step; ±1 is near the floor of the
+measure, down past -3 loses periodicity, and song 123 (loud, dense) is hit three times harder than the others. `remarks`
+warns past ±3. Where it *sounds* damaged only an ear can say; periodicity also rises upwards for a reason that is not
+damage, so read it only downwards.
+
+**Syllable onsets** (found by this module's own finder, which misses soft ones; "grid" is the distance to the nearest
+sixteenth, where a random onset at these tempos would score about 30 ms):
+
+| | song 41 | song 57 | song 69 | song 123 |
+| --- | --- | --- | --- | --- |
+| in the song, to its own grid | 18 | 37 | 36 | 32 |
+| stretched whole (8 to 12 % off), to remix grid | 15 to 23 | 33 to 38 | 34 to 41 | 31 to 36 |
+| the same, off its own musical place | 4 | 3 to 4 | 3 to 4 | 3 |
+| phrases re-placed, to remix grid | 17 | 11 to 20 | 16 to 24 | 11 to 21 |
+| the same span stretched whole, to remix grid | 21 | 24 to 37 | 29 to 40 | 18 to 36 |
+| phrases re-placed, off the planned place | 5 | 3 to 5 | 3 to 4 | 3 to 4 |
+
+All in ms. By the loudness envelope against the plan (half-second windows), re-placed takes sit 0 to 2 ms off, 90 % within 7.
+
+**The price of re-placing:** a syllable moves away from its own musical place. At speed 1.25 to 1.49 (faster): 15 to 22 ms
+(worst 260). At 0.80: 114 ms (worst 340). Half time, speed 0.56 to 0.77: 160 to 590 ms (worst 1.9 s). The producer should
+pick the `stretch` that needs the smaller change; `remarks` names it.
+
+**Cleaning.** In frames with no word within 0.5 s and 30 dB under the loud level, the median level went from -81 to -92 dB
+to -125 to -136 dB, 89 to 96 % of them turned down 20 dB or more. Their *average* fell only 1.4 to 1.9 dB (-56 to -63 dB
+before): it is made by the frames 30 to 40 dB under, which the gate keeps as tails. The splitter left little there to
+begin with. Rumble under 60 Hz: down 23 to 39 dB. Word endings, gate run without the words: 0 of 854 audible endings turned
+down 3 dB or more. De-ess and evening were not measured on their own.
+
+**Tricks** on four songs: right lengths, finite, under 2.1 s each. The pad's level swings 1.5 to 5.4 dB; on a rapped song
+(41) there is no held vowel to draw out and it is weak.
+
+## The singer's chain (`voice_chain`, fifty steps 11 to 18 and 41 to 48)
+`singer(style)` gives the voice track's `strip`, `sends` and `duck` in the score's notation; `sing(take, bpm, style)` applies
+strip, echo and room to one take; `throws(take, bpm, at, style)` is the `echo` move for last words. Only the desk's
+devices: EQ (body), two 2:1 compressors, EQ (presence and air), de-esser; returns `echo` (on the beat, ping-pong, down 6 dB
+under the singer) and `room`. The kick's duck of the voice is 1 to 2 dB in club, house and Afro house. The music giving way
+around the middle is already the renderer's (`render_mix.ROOM`).
+
+**To use it**, a score's voice track takes `strip` and `sends` from `singer(style)` (the renderer keeps a written strip as
+it is). Nothing does that yet: a track without `strip` still gets `devices_presets`' voice chain.
+
+**Against the yardstick** (the lead's measure of one human remix, song 66: its voice against the original's). Song 66 at
+128, song 99 at 125, song 100 at 122, `house`, the whole voice; each against the same take untreated.
+
+| dB | 160 | 200 | 500 | 2.5k | 5k | 6.3k | 8k | 10k | 12.5k | 16k |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| the remixer | +3.4 | +2.2 | -1.3 | +1.6 | +2.4 | +3.5 | +3.4 | +4.6 | +4.4 | +1.7 |
+| chain, song 66 (tuned on it) | +3.2 | +2.6 | -0.6 | +1.8 | +3.1 | +3.1 | +3.5 | +4.2 | +3.9 | +2.0 |
+| chain, song 99 | +3.4 | +3.2 | -0.1 | +1.9 | +3.0 | +4.0 | +4.8 | +3.6 | +4.2 | +1.7 |
+| chain, song 100 | +4.7 | +3.4 | -0.3 | +1.3 | +3.0 | +3.3 | +3.7 | +4.3 | +5.4 | +3.2 |
+
+| | remixer (original to remix) | song 66 | song 99 | song 100 |
+| --- | --- | --- | --- | --- |
+| median syllable under the loud ones, dB | 5.1 to 3.6 | 3.2 to 1.9 | 3.3 to 1.8 | 1.6 to 1.1 |
+| quietest quarter, dB | 10.3 to 8.0 | 6.1 to 4.2 | 6.0 to 3.7 | 3.2 to 2.7 |
+| peak over average, dB | 13.2 to 12.3 | 13.3 to 11.9 | 13.1 to 11.5 | 11.4 to 10.5 |
+| sides against middle, 200 Hz to 2 kHz | -4.0 to -6.4 | -7.9 to -7.3 | -10.8 to -9.2 | -13.4 to -11.2 |
+| sides against middle, 2 to 8 kHz | +0.1 to -5.6 | -4.5 to -5.2 | -12.2 to -9.6 | -15.0 to -11.5 |
+| level in the pauses against the loud syllables | nearly silent to -20 | -47 to -30 | -47 to -34 | -47 to -43 |
+| 5 to 9 kHz in s sounds against the vowels | not measured | -13.0 to -14.1 | -13.1 to -15.4 | -12.4 to -14.3 |
+
+The syllable levels are this page's own definition (150 ms from each onset, loud = 90th percentile), which reads the same
+original's spread smaller than the lead's does (3.2 and 6.1 against 5.1 and 10.3; peak over average agrees), so compare the
+changes, not the values. The echo and room add side signal. The -20 dB of the remix includes beat that leaked through the
+splitter; ours is left drier, and `sends` is the knob. s sounds did not rise on any of the three.
+
+## Breaths, pops, de-esser, stray notes, cuts (board row 9)
+Songs 66 (at 128) and 99 (at 125); nothing heard.
+
+| 5 to 9 kHz in s sounds against the vowels, dB | song 66 | song 99 |
+| --- | --- | --- |
+| split voice, untouched | -12.5 | -12.3 |
+| cleaned take | -15.3 | -16.3 |
+| **rendered** by the renderer, singer's chain without its de-esser | -7.6 | -8.0 |
+| rendered, whole chain | -13.8 | -14.1 |
+
+32 bars each; 62 s frames on song 66, only 9 on song 99.
+- **Breaths:** 41 on song 66 (9.9 a minute), 31 on song 99 (6.2). Median from 9 to 16, and from 13 to 18 dB under the
+  loud level; none turned down 20 dB or more. **Pops:** 0 and 1 places touched. A test has one made pop and breath.
+- **Cut points** (a pause of an eighth at 24 dB under loud; a breath lies under that): 12.6 a minute on 66, 8.3 on 99. Of
+  the lead's seven good places on 66, ours has 19.0, 26.25 (26.1), 53.75 (53.9), 80.75 (80.65) and 118.0. At 42.2 and
+  96.85 the voice is 15 and 21 dB under loud, so no pause is found there.
+- **Stray notes:** none found on 66 (39 held notes) or 99 (93). The correction has run on made signals only.
+
+## A take never loses the singer
+An end of a take trims at most the one word or bit of a syllable it cuts (0.45 s at most); a span inside a long phrase
+plays and `remarks` says it starts or ends inside a phrase, with the nearest pause. If cleaning and cutting would still
+leave a span 20 dB or more under its stem (where the stem is audible), it plays as the splitter gave it, stretched whole.
+The test for this found a real hole: at a big tempo change, singing too quiet to count as a phrase was dropped. Song 33
+(the ears builder's report of a nearly silent take) was not reproduced on the current code: of all 2, 4 and 8 bar spans
+with word timings, only those from bar 31 lose more than 8 dB (15 to 16), being one cut word's tail before six silent
+bars. The report probably came from an older join.
+
+## Loops and chops (board row 10)
+`voice_loops`: lines run from pause to pause (0.5 to 4.25 bars), ranked by: comes back, on the hook or chorus, strong,
+clearly pitched, no music leaking round it, 1.5 to 2.5 bars, starts on or just before a beat. Shapes: whole then halved,
+call and answer (the song's own melody at its hook, else the hook on a recorded instrument; never a synth), chopped
+syllables, held word, and a build of 4, 8 or 16 bars in two variants. Names end in the drop's bar. The halved line and the chops cut inside a line, at a syllable. `lower` adds a copy 3 to 5 semitones under.
+
+On songs 66, 99 and 100: four candidates each (of 110, 46 and 19 lines), none cut in singing at either end, on the cleaned
+voice or the untouched split; every shape of the best line passes `score.check` and renders (the answer track was left
+out of the render). 15 to 19 s a song to rank. Which line is the better one is a reading, not a taste.
+
+**Heard order:** the ears builder makes the clips with `listening` and writes its verdicts with `heard`; `ranked` then
+offers the lines in that order, its own score breaking ties. No listening has happened yet, and no paid call was made.
+
+## Vocal plans (DJAI-716)
+`voice_plan` reads every line between two pauses (weak, buried under music, not clearly pitched, repeating an earlier
+one), then proposes plans: **A** every line once, **B** the weakest left out (about 78 %), **C** as few lines as allowed.
+Each names the lines of every verse, the lines left out with why, the drop's line, and another loop for the second build.
+Under 70 % a plan is refused. **The share** is sung time heard against sung time of the song, a line that comes back
+counted once (`share`; the checks should read this one, not a count of lyric lines).
+The reading (half, own, double) is the one nearest the singer's own speed, faster counting double, with what each does
+to the words said in numbers.
+
+| | song 66 to 128 | song 99 to 125 | song 100 to 122 |
+| --- | --- | --- | --- |
+| lines, repeats | 34, 1 | 36, 11 | 26, 5 |
+| plan A share, bars | 100 %, 184 | 100 %, 200 | 100 %, 176 |
+| plan B | 78 %, 152 | 79 %, 160 | 79 %, 144 |
+| plan C | 70 %, 144 | 71 %, 152 | 70 %, 136 |
+
+All nine pass `score.check` and render (voice only), 46 to 81 s each. Limits: a line is what lies between two pauses, not
+a line of the text (these folders have no words); a repeat is found by its pitches, so a rapped repeat can be missed and
+then counts twice; the verses are as long as their lines need, the form is a plain default (`plans(..., form=)` takes
+another); the tempo advice rests on the same three near-tempo songs plus made signals.
+
+**Lines outside this part's files:** `agent.TOOLS` has `"vocal_plan": voice_plan.tool` and `"loops": voice_loops.tool`; `render.py` passes the remix's
+tempo to `voice.chop`, so that a chop's beats are the remix's and loops stay on the grid.
+
+## What phrase fitting can and cannot do
+Song 100 (dense singing, no word timings), the plan over the whole song at each speed (speed = (remix bpm / song bpm) /
+stretch); no audio was judged.
+
+| speed | sung time over 12 % off its own speed | silent holes inside lines, median (worst) | syllables off their musical place, median |
+| --- | --- | --- | --- |
+| 0.62 | 9 % | 0.78 s (1.3) | 0.30 s |
+| 0.72 | 10 % | 0.42 s (0.8) | 0.17 s |
+| 0.80 | 9 % | 0.23 s (0.3) | 0.08 s |
+| 1.20 | 95 % | none | 0.02 s |
+| 1.47 | 98 % | none | 0.02 s |
+
+**Re-placing helps only when the song is slowed.** When it must go faster there are no gaps to give: every phrase must be
+over before the next begins, so the words run at almost the full change. So a song of 66 to 98 BPM goes into 108 to 117
+with `stretch` 2 (speed 0.55 to 0.89), one of 131 to 195 with `stretch` 1, and below about 0.8 the lines come apart.
+Keeping whole lines at a faster reading is not possible by placing alone; the producer would have to leave lines out.
+
+## What the numbers cannot tell
+- None of them says how it sounds: not whether the words are clear, the stretch audible or the singer still themselves.
+- Spectrum and envelope differences are against the untouched voice; a small number can still hide phasiness, and "0 dB"
+  is not reachable (an unchanged pitch already measures about 0.6 to 0.9 on the envelope).
+- Onset figures see only syllables whose start the finder hears; distance to the grid cannot tell a wanted push or drag
+  from an error.
+- Pitch error says the harmonics sit where asked, not that the note is in tune with the new music.
+- Word endings rest on transcription times that are themselves off by up to a few tenths of a second.
+- Four songs of one store; no claim for other voices.
+
+## Word times
+Folders made with `sections=False` (all of mine, and `deck --no-sections`) have no `words.json`: that option skips the
+hearing. Without words an end of a take silences 0.45 s at most (the join's 40 % of a phrase is gone). Separately, on this
+machine the set-up before the session (`tools/ops/setup_env.sh`, its `snapshot_download` line) had left the Whisper
+snapshot without `model.bin`; why, I cannot tell. The same call run again fetched it. Whether a `sections=True` build on
+such a machine ends up without words was not tried.
+
+## Limits
+- Words are a transcription: its times are rough, and it missed up to 31 % of the sung time of one song.
+- The syllable finder is the same one that places and measures; it cannot see what it misses.
+- A phrase split "before a syllable" (legato, no words) can fall inside a word.
+- Leftovers that are as loud as quiet singing, or lie under the singing, are not removed.
+- The cleaned voice of a whole song is kept in memory per song and part (about 80 MB).
+
+## Missing
+Listening. Lead and backing parts (the song folder has none). A breath finder (breaths within 0.18 s before a phrase stay,
+others are gated with the rest). Comparison with the booth's FFmpeg R2 on the same voices.

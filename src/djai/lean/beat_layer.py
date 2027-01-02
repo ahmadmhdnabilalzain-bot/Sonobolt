@@ -1725,14 +1725,14 @@ def underlay(song: Song, bars: list[int], *, phase_bar: int | None = None, libra
                 info["intro_drums_moved_ms"] = round(late / rate * 1000, 1)
         heard, taken, before = layer, own, layer - own
         rest_low = _band(_mono(song.mix[start - lead : end] - song.stems["drums"][start - lead : end]), rate, *SONG_STROKE_HZ)
-        ours, hits, ahead = None, [], 0
+        ours, struck, ahead = None, [], 0  # ours: the made beat's own kicks, and where they are struck
         if not donor and kicks[0] is not None and kicks[1]:
             full = np.zeros((end - start + n, 2), np.float32)
             full[n : n + len(part)] = kicks[0][: len(part)]
             ours = full[n - lead : n - lead + span] * np.float32(gain)
-            hits, ahead = [k - (n - lead) for k in kicks[1]], kicks[2]
-        if ours is not None and hits:
-            new, moved, left = _one_stroke(ours, rest_low, hits, ahead, rate)
+            struck, ahead = [k - (n - lead) for k in kicks[1]], kicks[2]
+        if ours is not None and struck:
+            new, moved, left = _one_stroke(ours, rest_low, struck, ahead, rate)
             heard = layer + (new - ours)
             info["kicks_moved"] = len(moved)
             info["kicks_left_out"] = len(left)

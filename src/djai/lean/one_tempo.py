@@ -195,8 +195,9 @@ def attacks(x: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 # ------------------------------------------------------------------ numbering
-def _steady_runs(beats: np.ndarray, period: float) -> list[tuple[int, int, float]]:
-    """(first, last, beat period) of the runs of tracked beats that can be counted."""
+def _steady_runs(beats: np.ndarray, period: float, wanders: bool = False) -> list[tuple[int, int, float]]:
+    """(first, last, beat period) of the runs of tracked beats that can be counted. ``wanders``: the song holds no one pulse
+    (``pulse.read``), so a steady stretch a few percent off the usual beat is a run of its own too."""
     d = np.diff(beats)
     n = np.round(d / period)
     fits = (n >= 1) & (n <= 2) & (np.abs(d / np.maximum(n, 1) / period - 1) < RUN_TOL)
@@ -219,7 +220,8 @@ def _steady_runs(beats: np.ndarray, period: float) -> list[tuple[int, int, float
     while i + TEMPO_CHANGE_RUN <= len(d):
         seg = d[i : i + TEMPO_CHANGE_RUN]
         m = float(np.median(seg))
-        simple = min(abs(m / period / r - 1) for r in (0.5, 2 / 3, 0.75, 1.0, 4 / 3, 1.5, 2.0))
+        # near the song's own beat, uneven beats a few percent off it fit neither pass: in a song that wanders that is a run
+        simple = min(abs(m / period / r - 1) for r in (0.5, 2 / 3, 0.75, 4 / 3, 1.5, 2.0, *(() if wanders else (1.0,))))
         if (
             used[i : i + TEMPO_CHANGE_RUN].any()
             or np.abs(seg / m - 1).max() > RUN_TOL
@@ -237,11 +239,11 @@ def _steady_runs(beats: np.ndarray, period: float) -> list[tuple[int, int, float
     return sorted(runs)
 
 
-def number_beats(beats: np.ndarray, period: float, strength) -> tuple[np.ndarray, np.ndarray, dict]:
+def number_beats(beats: np.ndarray, period: float, strength, wanders: bool = False) -> tuple[np.ndarray, np.ndarray, dict]:
     """Beat number of every trustworthy tracked beat. ``strength(times)`` is the drum attack weight at those times,
     used to tell an off-beat run from a real one. Returns (numbers, times, info)."""
     beats = np.unique(np.asarray(beats, float))
-    runs = _steady_runs(beats, period)
+    runs = _steady_runs(beats, period, wanders)
     info = {"runs": len(runs), "offbeat_runs": 0, "uncounted_gaps": 0}
     if not runs:
         k = np.round((beats - beats[0]) / period).astype(int)
@@ -268,7 +270,7 @@ def number_beats(beats: np.ndarray, period: float, strength) -> tuple[np.ndarray
                 info["offbeat_runs"] += 1
             else:
                 info["uncounted_gaps"] += 1
-        step = max(1, int(round(n)))
+        step = max(1, int(round(n))) if gap > 1e-6 else 0       # two runs that meet on one beat: it is that beat, not the next
         pieces[i][0] = k + (near[0][-1] + step if i > main else near[0][0] - step - k[-1])
     k = np.concatenate([p[0] for p in pieces])
     t = np.concatenate([p[1] for p in pieces])
@@ -1254,10 +1256,11 @@ def render(
         info.update(method="one_ratio", ratio=round(ratio, 6))
         return {name: one_ratio(x, ratio, rate, n_out) for name, x in arrays.items()}, info
     if peak > VARISPEED_MAX and shutil.which("rubberband"):
+        # never a pin on the first sample, of either side: Rubber Band then moves the whole piece (22 ms on a real drum stem)
         keys = [
-            (int(round(s * rate)), int(round(o * rate)))
-            for o, s in zip(out_t, src_t)
-            if 0 < s * rate < n_src - 1 and 0 < o * rate < n_out - 1
+            (a, b)
+            for a, b, o, s in ((int(round(s * rate)), int(round(o * rate)), o, s) for o, s in zip(out_t, src_t))
+            if 0 < a and 0 < b and s * rate < n_src - 1 and o * rate < n_out - 1
         ]
         info["method"] = "rubberband_timemap"
         # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
@@ -1806,12 +1809,14 @@ def remake(
     clock: bool = False,
     guard: Callable | None = None,
     one_line: bool = False,
+    wanders: bool = False,
 ) -> Song:
     """``extra``: more cuts of the same song (instrumental, beat and bass), moved in time exactly as it is and returned in
     ``stems`` too; nothing is measured on them. ``nudges``: ``(source times s, beats late)`` corrections of the time
     map, applied in turn (``bar_mend``). ``guard``: ``map_guard.keep_where_played``, which keeps the followed map where
     a later step would lay bars beside what is played. ``one_line``: ``beats_s`` is a steady grid (``pulse``): the map is
     the straight line through it and no step bends it. ``clock``: report ``source_s``, the source time of every beat of every bar.
+    ``wanders``: the song holds no one pulse (``number_beats``).
 
     The whole song at one exact tempo (``bpm`` forces it; else the nearest whole number to the song's own).
     Never raises for musical reasons: a doubtful result has ``report["confidence"] == "low"`` and a reason.
@@ -1843,13 +1848,13 @@ def remake(
         j = np.where(np.abs(times[i - 1] - ts) < np.abs(times[i] - ts), i - 1, i)
         return np.where(np.abs(times[j] - ts) < 0.05, strength[j], 0.0)
 
-    k, t, numbering = number_beats(beats, period, weight_at)
+    k, t, numbering = number_beats(beats, period, weight_at, wanders)
     dotted = dotted_count(stems["drums"], rate, period)
     counted, downs_again = recount_dotted(downbeats, 0.75 * period) if dotted else (np.zeros(0), downbeats)
     dotted = dotted if len(counted) >= 16 else None
     if dotted:
         beats, downbeats, period = counted, downs_again, 0.75 * period
-        k, t, numbering = number_beats(beats, period, weight_at)
+        k, t, numbering = number_beats(beats, period, weight_at, wanders)
         reasons.append(f"the tracker counted {dotted['tracked_bpm']:g} BPM; the drums repeat every three of those beats "
                        f"and pulse at {dotted['bpm']:g} BPM, so the song was counted there")
     ks, beat_t, map_info = beat_map(k, t, times, strength, duration, period)

@@ -1,0 +1,403 @@
+"""Build-ups (DJAI-683): the bars before a drop, nine kinds, each 4, 8 or 16 bars, as parts of a score.
+
+The shape is the one measured on released remixes: the beat keeps running while its lows leave step by step, something
+doubles or opens or swells on top of it, then a hole of half a bar (a 4 bar build) or a bar, where the beat stops and only
+the tails, a reverse hit or a thrown word carry into the drop.
+
+A build is a body (its kind) and a few effects off a shelf. ``need_different`` says when two builds of one remix are too
+alike, ``builds_in`` reads the builds of a finished score back from the ``why`` marks. Nobody has heard any of them.
+"""
+from __future__ import annotations
+
+import math
+import re
+
+from . import pattern_tools as pt, sound_registry
+from .drum_judge import LEVELS
+from .score import midi
+
+LENGTHS = (4, 8, 16)
+GENTLE = ("afro_house", "amapiano")          # no snare roll and no impact unless asked
+KINDS = {
+    "snare": "a snare or clap roll that doubles, quarters to thirty-seconds",
+    "hand_drums": "a darbuka or frame drum roll that doubles",
+    "toms": "a tom roll that doubles, the low tom marking the bars",
+    "chord_pulse": "the chord pulsing faster and faster while its filter opens",
+    "swell": "strings or a pad held, swelling and opening",
+    "riff": "the song's own riff or hook coming through an opening filter",
+    "loop": "the singer's line looped every 2 bars, then 1, a half, a quarter",
+    "held_word": "the end of the sung line, shorter and shorter, into a room that grows",
+    "tease": "short drum calls and answers that crowd up, with the start of the sung line if one is given",
+    "widen_then_alone": "no beat: the music opens wide under a rising noise, then for the last bar closes narrow, loses its lows "
+                        "and leaves the sung line alone in front",
+}
+QUIET = ("widen_then_alone",)                # no running beat: one of a remix's two builds, beside one that drives
+NEEDS = {"riff": "tune", "loop": "voice", "held_word": "voice", "widen_then_alone": "voice"}
+LOOP_SPANS = {4: (2, 0.75, 0.5, 0.25), 8: (2, 2, 1.5, 1.5), 16: (6, 4, 3, 2)}      # bars looped every 2, 1, 1/2, 1/4 bar
+EFFECTS = {                                  # each body takes the first that it can of its own list
+    "snare": ("noise_riser", "roll_climb", "crash", "reverse_hit", "impact", "sub_drop", "falling_sweep"),
+    "hand_drums": ("roll_climb", "reverse_hit", "pitched_riser", "echo_throw", "crash", "falling_sweep"),
+    "toms": ("roll_climb", "noise_riser", "sub_drop", "growing_room", "crash", "impact"),
+    "chord_pulse": ("pitched_riser", "growing_room", "falling_sweep", "reverse_hit", "crash", "noise_riser"),
+    "swell": ("growing_room", "reverse_hit", "sub_drop", "falling_sweep", "crash", "pitched_riser"),
+    "riff": ("noise_riser", "echo_throw", "reverse_hit", "impact", "crash", "pitched_riser"),
+    "loop": ("echo_throw", "reverse_voice", "pitched_riser", "falling_sweep", "crash", "noise_riser"),
+    "held_word": ("reverse_voice", "growing_room", "sub_drop", "reverse_hit", "crash", "falling_sweep"),
+    "tease": ("echo_throw", "sub_drop", "impact", "reverse_hit", "noise_riser", "crash"),
+    "widen_then_alone": ("crash",),
+}
+LOWS = (30, 60, 110, 180, 300)               # the beat's high-pass, step by step
+DOWN = {"kick": 16, "clap": 8, "hat": 8}      # dB the beat sits under its usual level, so the drop comes in louder
+BED, BODY = 6, -1                            # dB of the bed and of every body track, set by measuring on one song
+_MARK = re.compile(r"^build@([\d.]+) (\w+) \| ([\w ]+):")
+_MADE = {"club": ("kick.punch", "clap.club", "hat.closed"), "afro_house": ("kick.afro", "snare.rim", "shaker.soft"),
+         "amapiano": ("kick.afro", "snare.rim", "shaker.soft")}
+_BEAT = {"kick": "X...X...X...X...", "clap": "....X.......X...", "hat": "x.o.x.o.x.o.x.o."}
+_SOFT_BEAT = {**_BEAT, "hat": "xgogxgogxgogxgog"}
+_ROLL = {1: "x...x...x...x...", 2: "x.x.x.x.x.x.x.x.", 4: "x" * 16, 8: "x" * 32}
+
+
+def _first(*names: str) -> str:
+    """The first of these sounds that this machine can play (the last is a made one)."""
+    known = sound_registry.sounds()
+    return next((n for n in names[:-1] if n in known and known[n].ready()), names[-1])
+
+
+def _tonic(key: str) -> tuple[int, str]:
+    name, _, mode = key.strip().partition(" ")
+    return int(midi(f"{name}3")) % 12, mode.strip() or "major"
+
+
+def _chord_at(chords: list | None, bar: float, key: str) -> str:
+    if chords:
+        before = [c for at, c in chords if at <= bar]
+        return before[-1] if before else chords[0][1]
+    pc, mode = _tonic(key)
+    return pt.ROOTS[pc] + ("m" if any(w in mode for w in ("minor", "dorian", "phrygian", "locrian")) else "")
+
+
+def _stages(a: float, b: float) -> list[tuple[float, float]]:
+    """Four stretches from a to b, each shorter than the one before, cut on beats."""
+    cuts = [a] + [a + round((b - a) * share * 4) / 4 for share in (0.4, 0.7, 0.85)] + [b]
+    return list(zip(cuts, cuts[1:]))
+
+
+def _clip_bars(a: float, b: float) -> int:
+    return max(math.ceil(b - a - 1e-9), 1)
+
+
+def _line(voice_line, voice_bar) -> tuple[float, float] | None:
+    """``(song bar it starts on, song bar it ends on)`` of the sung line given, or None."""
+    if voice_line is None:
+        return (voice_bar, voice_bar + 2) if voice_bar else None
+    try:
+        a, b = (voice_line.get("start", voice_line["from"]), voice_line["to"]) if isinstance(voice_line, dict) else voice_line
+    except (KeyError, TypeError, ValueError):
+        a, b = 1, 0
+    if not b > a >= 1:
+        raise ValueError("voice_line is [from, to] in song bars, or a line of the loops tool")
+    return a, b
+
+
+class _Build:
+    def __init__(self, kind, start, bars, style, key, effects, line, tune, chords):
+        self.kind, self.start, self.style, self.key = kind, start, style, key
+        self.drop = start + bars
+        self.end = self.drop - (1 if bars > 4 or kind in QUIET else 0.5)          # the hole, or the bar of the voice alone
+        self.bars, self.effects, self.line, self.tune, self.chords = bars, effects, line, tune, chords
+        self.voice_bar = line[0] if line else None
+        self.tracks, self.fx, self.chops, self.bodies = [], [], {}, []
+
+    def mark(self, ingredients: str, words: str) -> str:
+        return f"build@{self.start:g} {self.kind} | {ingredients}: {words}"
+
+    def track(self, name, sound, ingredients, words, *plays, **more):
+        self.tracks.append({"name": f"b{self.start:g} {name}", "sound": sound, "why": self.mark(ingredients, words), **more,
+                            "play": list(plays)})
+        return self.tracks[-1]
+
+    def effect(self, kind, ingredient, words, **where):
+        self.fx.append({"kind": kind, **where, "why": self.mark(ingredient, words)})
+
+    def chop(self, tag: str, bar: float, beats: float, ingredient: str) -> str:
+        name = f"b{self.start:g}{tag}"
+        self.chops[name] = {"part": "voice", "from": bar, "beats": beats, "root": "A3", "why": self.mark(ingredient, "the singer")}
+        return f"chop.{name}"
+
+    def body(self, name, sound, words, *plays, **more):
+        """A track of the body: it takes the room and the climb that the effects ask of it."""
+        tags = " ".join([self.kind] + [e for e in ("growing_room", "roll_climb") if e in self.effects])
+        more["level"] = more.get("level", 0) + BODY
+        track = self.track(name, sound, tags, words, *plays, **more)
+        if "growing_room" in self.effects:
+            track.setdefault("moves", {})["hall"] = [[self.start, -30], [self.end, -6, "slow"]]
+        self.bodies.append(track)
+        return track
+
+    def cut_body(self):
+        """The body stops dead at the hole: a hit made just before it would else ring through."""
+        for track in self.bodies:
+            points = track.setdefault("moves", {}).get("level") or [[self.start, 0]]
+            points = [[self.end - 0.01, *p[1:]] if p[0] >= self.end else p for p in points]
+            track["moves"]["level"] = points + [[self.end, -60, "hold"]]
+
+    def lows(self) -> list:
+        """The high-pass that takes the low end away, step by step up to the hole."""
+        step = (self.end - self.start) / len(LOWS)
+        return [[round(self.start + i * step, 3), hz] + (["hold"] if i else []) for i, hz in enumerate(LOWS)]
+
+    # ---- the running beat and the bed under it ---------------------------------------------------------------------------------------------
+
+    def beat(self):
+        kit = {"afro_house": "afro"}.get(self.style, self.style)
+        made = _MADE.get(self.style, _MADE["club"])
+        patterns = _SOFT_BEAT if self.style in GENTLE else _BEAT
+        lows = self.lows()
+        for piece, fallback in zip(("kick", "clap", "hat"), made):
+            moves = {"highpass": lows} if piece == "kick" else {"level": [[self.start, -12], [self.end, 4]]} if piece == "hat" else {}
+            plays = [{"pattern": patterns[piece], "from": self.start, "to": self.end}]
+            if piece == "hat":                                          # the hats double over the last quarter
+                turn = _stages(self.start, self.end)[2][0]
+                plays = [{**plays[0], "to": turn}, {"pattern": "x" * 16, "from": turn, "to": self.end}]
+            self.track(f"beat {piece}", _first(f"kit.{kit}_{piece}", fallback), "beat", "the running beat",
+                       *plays, level=LEVELS[piece] - DOWN[piece],
+                       **({"moves": moves} if moves else {}))
+        chord = pt.voice_chord(_chord_at(self.chords, self.start, self.key), "close", low="C3")
+        length = (self.drop - self.start) * 16
+        self.track("bed", "pad.warm", "beat", "the music runs on under the build, opening, and stays, lower, through the hole",
+                   {"notes": [[1, 1, length, p, 0.8] for p in chord], "bars": _clip_bars(self.start, self.drop),
+                    "from": self.start, "to": self.drop},
+                   moves={"lowpass": [[self.start, 600], [self.drop, 14000, "slow"]],
+                          "level": [[self.start, 0], [self.end, -6, "hold"]]}, level=BED)
+        if "noise_riser" not in self.effects:      # without air on top the tone ends far under the released builds'
+            self.effect("riser", "beat", "a quiet climb of noise", **{"from": self.start + (self.end - self.start) / 2,
+                                                                      "to": self.end}, level=-1)
+        if self.chords:
+            root = 36 + pt._chord(_chord_at(self.chords, self.start, self.key))[0]
+            self.track("beat bass", "bass.sub", "beat", "the bass runs on and loses its lows with the kick",
+                       {"notes": [[1, 1, 7, root, 0.8], [1, 9, 7, root, 0.8]], "bars": 1, "from": self.start, "to": self.end},
+                       level=-3, moves={"highpass": lows})
+
+    # ---- bodies -------------------------------------------------------------------------------------------------------
+
+    def _roll(self, name, sound, words, ramp=(-5, 0), highpass=False, **more):
+        """Quarters, eighths, sixteenths, thirty-seconds; the last two climb in pitch when the shelf says so."""
+        plays = []
+        for i, ((a, b), per) in enumerate(zip(_stages(self.start, self.end), (1, 2, 4, 8))):
+            if i < 2 or "roll_climb" not in self.effects:
+                plays.append({"pattern": _ROLL[per], "from": a, "to": b})
+                continue
+            count = int(round((b - a) * 4 * per))
+            rows = []
+            for k in range(count):
+                at, done = k * 4 / per, (i - 2 + k / count) / 2          # sixteenths into the stretch; share of the climb
+                rows.append([int(at // 16) + 1, at % 16 + 1, round(0.6 + 0.4 * done, 2), round(7 * done, 1)])
+            plays.append({"hits": rows, "bars": _clip_bars(a, b), "from": a, "to": b})
+        moves = {"level": [[self.start, ramp[0]], [self.end, ramp[1]]]}
+        self.body(name, sound, words, *plays, moves={**moves, "highpass": self.lows()} if highpass else moves, **more)
+
+    def snare(self):
+        sound = "snare.rim" if self.style in GENTLE else "snare.tight"
+        self._roll("roll", sound, KINDS["snare"], role="percussion")
+
+    def hand_drums(self):
+        self._roll("roll", _first("hit.darbuka_tek", "perc.frame_tek"), KINDS["hand_drums"])
+        self.body("dum", _first("hit.darbuka_dum", "perc.frame_doum"), "marks each bar",
+                  {"pattern": "X.......x.......", "from": self.start, "to": self.end}, level=-2,
+                  moves={"highpass": self.lows()})
+
+    def toms(self):
+        self._roll("roll", "perc.tom_mid", KINDS["toms"], ramp=(-3, -2), highpass=True)
+        self.body("low tom", "perc.tom_low", "marks each bar", {"pattern": "X.........x.....", "from": self.start, "to": self.end},
+                  level=-3, moves={"highpass": self.lows()})
+
+    def tease(self):
+        figures = ("..............x.", "......x.......xx", "..x...x...xx..xx", "x.xxx.xxx.xxxxxx")
+        for name, sound, shift in (("call", "perc.conga_low", 0), ("answer", "perc.conga_high", 3)):
+            plays = [{"pattern": f[-shift:] + f[:-shift] if shift else f, "from": a, "to": b}
+                     for f, (a, b) in zip(figures, _stages(self.start, self.end))]
+            self.body(name, sound, KINDS["tease"], *plays, moves={"level": [[self.start, -4], [self.end, -4]], "highpass": self.lows()})
+        if self.line:
+            self.sung("line", self.line[0], min(2, self.line_beats()), echo=-6, hall=-10)
+
+    def chord_pulse(self):
+        pitches = pt.voice_chord(_chord_at(self.chords, self.start, self.key), "open")
+        plays = []
+        first, second, third, last = _stages(self.start, self.end)
+        for (a, b), every in ((first, 4), (second, 2), ((third[0], last[1]), 1)):
+            notes = [[1, s + 1, every * 0.7, p, 0.75] for s in range(0, 16, every) for p in pitches]
+            plays.append({"notes": notes, "bars": 1, "from": a, "to": b})
+        self.body("pulse", "chords.supersaw", KINDS["chord_pulse"], *plays,
+                  moves={"values.bright": [[self.start, 0.05], [self.end, 0.9, "slow"]], "level": [[self.start, -10], [self.end, 0]]})
+
+    def swell(self):
+        sound = _first("strings.section", "pad.warm")
+        bars = _clip_bars(self.start, self.end)
+        length = (self.end - self.start) * 16
+        notes = [[1, 1, length, p, 0.8] for p in pt.voice_chord(_chord_at(self.chords, self.start, self.key), "spread")]
+        self.body("swell", sound, KINDS["swell"], {"notes": notes, "bars": bars, "from": self.start, "to": self.end},
+                  moves={"lowpass": [[self.start, 400], [self.end, 14000, "slow"]], "level": [[self.start, -10], [self.end, 1]]})
+
+    def riff(self):
+        self.body("riff", "lead.pluck", KINDS["riff"], {"tune": self.tune, "from": self.start, "to": self.end},
+                  moves={"lowpass": [[self.start, 350], [self.end, 14000, "slow"]], "level": [[self.start, -6], [self.end, 1]]})
+
+    def line_beats(self) -> float:
+        return float(min(max(round((self.line[1] - self.line[0]) * 4), 1), 8))
+
+    def sung(self, name: str, bar: float, beats: float, echo: float, hall: float):
+        """The sung cut, again every 2 bars, 1, a half, a quarter; opening, and wetter toward the hole."""
+        sound = self.chop(name[0], round(bar, 3), beats, self.kind)
+        plays, at = [], self.start
+        for span, every in zip(LOOP_SPANS[self.bars], (32, 16, 8, 4)):
+            plays.append({"hits": [[1, s + 1, 0.9] for s in range(0, 16, every)], "bars": max(every // 16, 1),
+                          "from": at, "to": at + span})
+            at += span
+        track = self.body(name, sound, "the sung line, shorter and shorter", *plays, choke=f"b{self.start:g} voice",
+                          role="voice", level=-6)
+        opening = {"lowpass": (900, 16000), "echo": (-30, echo), "hall": (-30, hall)}
+        track.setdefault("moves", {}).update({what: [[self.start, low], [self.end, high, "slow"]]
+                                              for what, (low, high) in opening.items()})
+        return track
+
+    def loop(self):
+        self.sung("loop", self.line[0], self.line_beats(), echo=-8, hall=-12)
+
+    def held_word(self):
+        beats = min(4.0, self.line_beats())
+        track = self.sung("word", self.line[1] - beats / 4, beats, echo=-8, hall=-4)
+        track["fx"] = [{"kind": "reverb.drop", "at": max(self.end - 2, self.start), "beats": 4 * min(2, self.end - self.start),
+                        "level": -6}]
+
+    # ---- the quiet form ------------------------------------------------------------------------------------------------
+
+    def widen_then_alone(self):
+        """Measured on one released remix: the music holds its level, widens and brightens under a soft noise; in the last full
+        bar it closes narrow and loses its lows, and a sung line stands in front; the drop is wide again and much louder."""
+        b, last, d = self.start, self.end, self.drop
+        chord = _chord_at(self.chords, b, self.key)
+
+        def held(pitches) -> dict:
+            return {"notes": [[1, 1, (d - b) * 16, p, 0.8] for p in pitches], "bars": _clip_bars(b, d), "from": b, "to": d}
+
+        def widening(most: float) -> list:
+            return [[b, 1.0], [last, most, "slow"], [last, 0.85, "hold"]]
+
+        cut = [[b, 30], [last, 65], [last, 95, "hold"]]
+        words = "the music opens wide, then closes and thins"
+        self.track("pad", "pad.warm", self.kind, words, held(pt.voice_chord(chord, "spread")), level=-0.5, sends={"hall": -12},
+                   moves={"width": widening(1.4), "highpass": cut, "level": [[b, 0], [last, -5, "hold"]]})
+        self.track("wide", "chords.supersaw", self.kind, words, held(pt.voice_chord(chord, "open", low="C3")), level=-1.5, sends={"hall": -8},
+                   moves={"width": widening(1.5), "highpass": cut, "lowpass": [[b, 11000], [last, 18000]],
+                          "level": [[b, -4], [last, 0], [last, -6, "hold"]]})
+        self.track("low", "bass.sub", self.kind, "the low note, thinned a little, then cut",
+                   held([36 + pt._chord(chord)[0]]), level=-2.5, moves={"highpass": cut})
+        self.effect("riser", self.kind, "a soft noise rising from nothing", **{"from": b, "to": last}, level=-16)
+        sound = self.chop("s", round(self.line[0], 3), min(4.0, self.line_beats()), self.kind)
+        self.track("alone", sound, self.kind, "the sung line, alone in front",
+                   {"hits": [[1, 1, 1.0]], "bars": 1, "from": last, "to": d}, role="voice", level=-3)
+
+    # ---- the shelf ----------------------------------------------------------------------------------------------------
+
+    def shelf(self):
+        b, e, d = self.start, self.end, self.drop
+        for name in self.effects:
+            if name == "noise_riser":
+                self.effect("riser", name, "noise and tone climbing in key, stops at the hole", **{"from": b, "to": e},
+                            level=-5 if self.style in GENTLE else -1)
+            elif name == "pitched_riser":
+                pc, mode = _tonic(self.key)
+                steps = [c / 100 for c in pt.SCALES.get(mode, pt.SCALES["minor"])]
+                notes = [[k // 2 + 1, 8 * (k % 2) + 1, 8, 48 + pc + 12 * (k // len(steps)) + steps[k % len(steps)], 0.7]
+                         for k in range(int(round((e - b) * 2)))]
+                notes = [[*n[:3], min(n[3], 88), n[4]] for n in notes]
+                self.track("riser tone", "lead.pluck", name, "up the scale, a step each half bar",
+                           {"notes": notes, "bars": _clip_bars(b, e), "from": b, "to": e},
+                           moves={"level": [[b, -14], [e, -4]]})
+            elif name == "reverse_hit":
+                self.effect("reverse", name, "swells through the hole into the drop", at=d, level=-4)
+            elif name == "reverse_voice":
+                sound = self.chop("r", self.voice_bar, 1, name)
+                self.track("reverse voice", sound, name, "a word sucked backwards through the hole",
+                           {"pattern": "x...............", "from": e, "to": d}, role="voice", level=-6,
+                           fx=[{"kind": "delay.reverse", "at": e, "beats": 4 * (d - e), "level": -10}])
+            elif name == "echo_throw":
+                sound = self.chop("t", self.voice_bar, 1, name) if self.voice_bar else "clap.big"
+                self.track("throw", sound, name, "the last hit, left behind as an echo into the hole",
+                           {"pattern": "x...............", "from": e - 0.25, "to": d}, level=-6,
+                           fx=[{"kind": "delay.dub", "at": e - 0.25, "beats": 8, "level": -12}], **({"role": "voice"} if self.voice_bar else {}))
+            elif name == "falling_sweep":
+                self.effect("downlifter", name, "falls away after the drop begins", **{"from": d, "to": d + 2}, level=-8)
+            elif name == "sub_drop":
+                note = 33 + (_tonic(self.key)[0] - 33) % 12
+                self.track("sub drop", "bass.808", name, "one long falling sub on the drop's first beat",
+                           {"notes": [[1, 1, 14, note, 1.0]], "bars": 1, "from": d, "to": d + 1})
+            elif name == "crash":
+                self.effect("crash", name, "lands the drop", at=d, level=-4)
+            elif name == "impact":
+                self.effect("impact", name, "the landing's weight", at=d, level=-4)
+
+
+def _effects(kind: str, style: str, line, not_like: set, seed: int) -> list[str]:
+    able = [e for e in EFFECTS[kind] if not (e == "reverse_voice" and not line) and not (e == "impact" and style in GENTLE)]
+    turn = seed % len(able)
+    able = able[turn:] + able[:turn]
+    return sorted(able, key=lambda e: e in not_like)[:3 if style in GENTLE else 4]
+
+
+def build(kind: str | None, from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", seed: int = 0,
+          voice_bar: float | None = None, tune: str | None = None, chords: list | None = None,
+          not_like: list | None = None, voice_line: list | dict | None = None) -> dict:
+    """One build from ``from_bar`` to its drop ``bars`` later: ``{"kind", "from", "to", "drop_at", "tracks", "fx", "chops",
+    "ingredients"}``. ``kind`` None: chosen, among those the material allows and unlike ``not_like`` (an earlier build's
+    ingredients)."""
+    if bars not in LENGTHS:
+        raise ValueError(f"a build is 4, 8 or 16 bars, not {bars}")
+    line = _line(voice_line, voice_bar)
+    have, seen = {"tune": tune, "voice": line}, set(not_like or [])
+    if kind is None and seen and not seen & set(QUIET) and line:
+        kind = QUIET[0]                                          # the second build of a remix: unlike a driving one
+    if kind is None:
+        able = [k for k in KINDS if (k not in NEEDS or have[NEEDS[k]]) and not (k == "snare" and style in GENTLE) and k not in seen
+                and k not in QUIET]
+        able = able or [k for k in KINDS if k not in NEEDS]
+        turn = seed % len(able)
+        able = able[turn:] + able[:turn]
+        kind = min(able, key=lambda k: len(seen & set(_effects(k, style, line, seen, seed))))
+    if kind not in KINDS:
+        raise ValueError(f"no build kind {kind!r}: {', '.join(KINDS)}")
+    if kind in NEEDS and not have[NEEDS[kind]]:
+        raise ValueError(f"the {kind} build needs {NEEDS[kind]}"
+                         + (" (voice_line [from, to] of the loops tool, or voice_bar, in song bars)" if NEEDS[kind] == "voice"
+                            else " (\"hook\" or \"riff\")"))
+    effects = _effects(kind, style, line, seen, seed)
+    made = _Build(kind, from_bar, bars, style, key, effects, line, tune, chords)
+    if kind not in QUIET:
+        made.beat()
+    getattr(made, kind)()
+    made.cut_body()
+    made.shelf()
+    return {"kind": kind, "from": from_bar, "to": made.drop, "drop_at": made.drop, "tracks": made.tracks, "fx": made.fx,
+            "chops": made.chops, "ingredients": [kind, *effects]}
+
+
+def builds_in(score: dict) -> list[dict]:
+    """The builds of a score, read back from their marks: ``{"kind", "from", "ingredients"}``, first first."""
+    found: dict[tuple[float, str], set[str]] = {}
+    items = [*(score.get("tracks") or []), *(score.get("fx") or []), *(score.get("chops") or {}).values()]
+    for item in items:
+        if mark := _MARK.match(str(item.get("why", ""))):
+            found.setdefault((float(mark[1]), mark[2]), set()).update(mark[3].split())
+    return [{"kind": kind, "from": at, "ingredients": sorted(words - {"beat"} | {kind})} for (at, kind), words in sorted(found.items())]
+
+
+def need_different(a: dict, b: dict) -> str | None:
+    """None when two builds of one remix are different enough; else the fault in words."""
+    one, two = set(a["ingredients"]), set(b["ingredients"])
+    both = sorted(one & two)
+    where = f"the builds at bar {a['from']:g} and bar {b['from']:g}"
+    if a["kind"] == b["kind"]:
+        return f"{where} are both the {a['kind']} kind: make the second another kind"
+    if len(both) > min(len(one), len(two)) / 2:
+        return f"{where} share {', '.join(both)}: more than half of their ingredients; change the effects of one"
+    return None

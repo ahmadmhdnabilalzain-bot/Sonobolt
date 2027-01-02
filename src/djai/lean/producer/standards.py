@@ -1,0 +1,279 @@
+"""The standards desk (DJAI-712): a render held against ``standards.toml``, which says every target, its range, its source
+and how sure it is. A fault says what is off, where, and which word of the engineer's trouble list it belongs to.
+``engineer`` picks the moves and renders again.
+
+Drops are judged for tone, dynamics, loudness and width; sung verses for their level under the drop and for the singer.
+The tracks' figures are taken where the renderer gives them, before buses and master. Measured, not heard."""
+from __future__ import annotations
+
+import json
+import tomllib
+from functools import cache
+from pathlib import Path
+
+import numpy as np
+
+from . import devices, devices_space, passage
+from .render_mix import loudness
+
+FILE = Path(__file__).with_name("standards.toml")
+RELEASES = Path(__file__).resolve().parents[4] / "docs" / "research" / "producer" / "releases-measured.json"
+GROUPS = {"voice": ("voice",), "drums": ("kick", "snare", "hats", "percussion"), "bass": ("bass",),
+          "other": ("chords", "lead", "texture", "song", "fx")}
+# third octaves are judged by region, each by its worst third
+REGIONS = {"50 to 100 Hz": (45, 112), "126 to 317 Hz": (112, 355), "400 to 1600 Hz": (355, 1800),
+           "2 to 5 kHz": (1800, 5700), "6 to 13 kHz": (5700, 14400)}
+REGION_WORDS = {"50 to 100 Hz": ("thin", "boomy"), "126 to 317 Hz": ("thin", "muddy"), "400 to 1600 Hz": ("thin", "muddy"),
+                "2 to 5 kHz": ("the voice is buried", "harsh"), "6 to 13 kHz": ("small", "harsh")}
+WEIGHT = {"high": 1.0, "medium": 1.0, "low": 0.5}
+
+
+@cache
+def table() -> dict:
+    return tomllib.loads(FILE.read_text(encoding="utf-8"))
+
+
+@cache
+def releases() -> dict:
+    return json.loads(RELEASES.read_text(encoding="utf-8"))
+
+
+def standard(name: str, style: str | None = None) -> dict:
+    """One row of the table with ``low`` and ``high`` for ``style``."""
+    row = next(s for s in table()["standard"] if s["id"] == name)
+    if style in row.get("by_style", {}):
+        row = row | dict(zip(("low", "high"), row["by_style"][style]))
+    return row
+
+
+def third_range() -> tuple[list[float], list[float]]:
+    """Per third octave of ``passage.CENTRES``: the lowest and highest level the releases allow."""
+    slack = table()["tone"]["tolerance_db"]
+    return ([row[0] - slack for row in releases()["thirds_db"]], [row[2] + slack for row in releases()["thirds_db"]])
+
+
+# ------------------------------------------------------------------------------------------------ measuring a render
+def sections(score: dict, rendered) -> list[tuple[str, str, int, int]]:
+    """(``drop``, ``verse`` or ``build``, its name, first frame, frame after)."""
+    out = []
+    for s in score.get("sections") or []:
+        kind = {"drop": "drop", "verse": "verse", "pre": "verse", "build": "build"}.get(s["kind"])
+        a, b = max(rendered.at(s["from"]), 0), min(rendered.at(s["to"]), len(rendered.mix))
+        if kind and b - a >= rendered.rate:
+            out.append((kind, s.get("name") or s["kind"], a, b))
+    return out
+
+
+def _square(x: np.ndarray) -> float:
+    return float(np.mean(np.square(x, dtype=np.float64)))
+
+
+def _track_bands(x: np.ndarray, rate: int) -> dict:
+    """What one track puts into a passage: power by region, sub and voice band, and its side power."""
+    hz, left = passage.spectrum(x[:, 0], rate)
+    right = passage.spectrum(x[:, 1], rate)[1]
+    power = (left + right) / 2
+    side = passage.spectrum((x[:, 0] - x[:, 1]) / 2, rate)[1]
+    return {"thirds": passage.thirds(hz, power, 1.0), **{name: passage.band(hz, power, a, b) for name, (a, b) in REGIONS.items()},
+            "sub": passage.band(hz, power, 10, 45), "low": passage.band(hz, power, 40, 140),
+            "voice band": passage.band(hz, power, 1000, 4000), "over 150": passage.band(hz, power, 150, 20000), "air": passage.band(hz, power, 5700, 20000),
+            "low side": passage.band(hz, side, 20, passage.LOW_HZ), "side": float(side.sum()), "square": _square(x)}
+
+
+def measure(score: dict, rendered) -> dict:
+    """``{"passages": [{"kind", "name", "mix": figures, "lufs", "tracks": {name: bands}}], "master": the renderer's
+    report, "roles": {track: role}, "peaks": {track: its highest sample, dBFS}, "masked_bars": how many}``."""
+    rows = rendered.report["tracks"]
+    found = sections(score, rendered)
+    passages = []
+    for kind, name, a, b in found:
+        figures = passage.figures(rendered.mix[a:b], rendered.rate)
+        if figures:
+            passages.append({"kind": kind, "name": name, "frames": (a, b), "mix": figures,
+                             "lufs": loudness(rendered.mix[a:b], rendered.rate), "tracks": {}})
+    roles = {name: row["role"] for name, row in rows.items()}
+    # every track is asked for once (the renderer makes it anew each time); per drop the tracks are also summed, before
+    # any bus or master, with the kick's and snare's apart, to see what the hits lose on the way
+    sums = {i: (np.zeros((b - a, 2), np.float32), np.zeros((b - a, 2), np.float32))
+            for i, (a, b) in enumerate(p["frames"] for p in passages) if passages[i]["kind"] == "drop"}
+    for track in rendered.tracks:
+        x = rendered.tracks[track]
+        for i, p in enumerate(passages):
+            a, b = p["frames"]
+            if i in sums:
+                sums[i][0][:] += x[a:b]
+                if roles[track] in ("kick", "snare"):
+                    sums[i][1][:] += x[a:b]
+            if _square(x[a:b]) > 1e-9:
+                p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+    lost = {(s.get("name") or s.get("kind")): s["attack_lost_db"]
+            for s in (rendered.report.get("master") or {}).get("sections") or [] if "attack_lost_db" in s}
+    for i, (total, struck) in sums.items():
+        passages[i]["attack_lost_db"] = lost.get(passages[i]["name"])
+        a, b = passages[i]["frames"]
+        at = passage.hits(struck, rendered.rate) if _square(struck) > 1e-9 else []
+        passages[i]["attack"] = {"before": passage.attack(total, at, rendered.rate),
+                                 "after": passage.attack(rendered.mix[a:b], at, rendered.rate)}
+    masked = set()
+    for name, row in rows.items():
+        if row["role"] == "voice":
+            for part in filter(None, str(row.get("masked_bars") or "").split(", ")):
+                a, _, b = part.partition("-")
+                masked.update(range(int(a), int(b or a) + 1))
+    peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
+    return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
+            "masked_bars": len(masked)}
+
+
+def leader(p: dict, roles: dict) -> str | None:
+    """Who leads this drop, as the score says it: its lead tracks when any sounds there, else the singer."""
+    if any(roles[n] == "lead" for n in p["tracks"]):
+        return "lead"
+    return "voice" if any(roles[n] == "voice" for n in p["tracks"]) else None
+
+
+def over_150(p: dict, roles: dict) -> dict:
+    """Power above 150 Hz of the lead, the singer, the drums, the bass and the rest."""
+    of = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",),
+          "rest": ("chords", "texture", "song", "fx")}
+    return {part: sum(b["over 150"] for n, b in p["tracks"].items() if roles[n] in who) for part, who in of.items()}
+
+
+def _group(p: dict, roles: dict, group: str, key: str) -> float:
+    return sum(bands[key] for name, bands in p["tracks"].items() if roles[name] in GROUPS[group])
+
+
+# ------------------------------------------------------------------------------------------------ judging
+def _fault(row: dict, where: str, value: float, **more) -> dict | None:
+    low, high = row.get("low"), row.get("high")
+    off = value - low if low is not None and value < low else value - high if high is not None and value > high else 0.0
+    if abs(off) < 0.05:
+        return None
+    return {"id": row["id"], "where": where, "value": round(float(value), 2), "low": low, "high": high, "off": round(float(off), 2),
+            "severity": round(abs(off) / row["scale"] * WEIGHT[row["sure"]], 2), "unit": row.get("unit", ""),
+            "trouble": row.get("low_trouble" if off < 0 else "high_trouble"), "sure": row["sure"], **more}
+
+
+def _tone(p: dict) -> list[dict]:
+    low, high = third_range()
+    sure = table()["tone"]["sure"]
+    out = []
+    for region, (a, b) in REGIONS.items():
+        offs = [(v - lo if v < lo else v - hi if v > hi else 0.0, c, v, lo, hi)
+                for c, v, lo, hi in zip(passage.CENTRES, p["mix"]["thirds_db"], low, high) if a <= c < b]
+        off, centre, value, lo, hi = max(offs, key=lambda o: abs(o[0]))
+        if abs(off) >= 0.1:              # the range already holds the allowed 3 dB: any step beyond is a fault
+            out.append({"id": "tone", "where": p["name"], "region": region, "hz": round(centre), "value": value, "low": round(lo, 1),
+                        "high": round(hi, 1), "off": round(off, 1), "severity": round(abs(off) / 2 * WEIGHT[sure], 2), "unit": "dB",
+                        "trouble": REGION_WORDS[region][off > 0], "sure": sure})
+    return out
+
+
+def returns_settings(score: dict) -> list[tuple[str, float, float]]:
+    """(where, pre-delay ms, high-pass Hz) of every long reverb: the desk's returns the score sends to, and any in a strip."""
+    used = {kind for t in score.get("tracks") or [] for kind in [*(t.get("sends") or {}), *(t.get("moves") or {})]
+            if kind in ("room", "hall")}
+    found = [(f"return {name}", devices.returns(name).set) for name in sorted(used)]
+    strips = [*(score.get("tracks") or []), *(score.get("buses") or {}).values()]
+    found += [("a strip", {"space": "room", "predelay_ms": -1, "low_hz": 250} | d) for s in strips for d in s.get("strip") or []
+              if d.get("kind") == "reverb"]
+    out = []
+    for where, s in found:
+        space = s["space"]
+        if space == "room":
+            continue
+        delay = s["predelay_ms"] if s["predelay_ms"] >= 0 else devices_space.ROOMS[space][2]
+        out.append((f"{where} ({space})", float(delay), float(s["low_hz"])))
+    return out
+
+
+def judge(score: dict, got: dict) -> list[dict]:
+    """The faults, the worst first."""
+    style, roles, out = score.get("style"), got["roles"], []
+
+    def hold(name: str, where: str, value, **more):
+        if value is not None and (fault := _fault(standard(name, style), where, value, **more)):
+            out.append(fault)
+
+    drops = [p for p in got["passages"] if p["kind"] == "drop"]
+    verses = [p for p in got["passages"] if p["kind"] == "verse" and any(roles[n] == "voice" for n in p["tracks"])]
+    for p in drops:
+        mix, where = p["mix"], p["name"]
+        out += _tone(p)
+        hold("slope", where, mix["slope_db_oct"])
+        for name, key in (("low_mid", "low_mid_db"), ("sub", "sub_db"), ("peak_over_average", "peak_over_average_db"),
+                          ("low_side", "low_side_db"), ("correlation", "correlation"), ("mono_loss", "mono_loss_db")):
+            hold(name, where, mix[key])
+        hold("loudness", where, p["lufs"])
+        drums, bass = _group(p, roles, "drums", "low"), _group(p, roles, "bass", "low")
+        if drums > 0 and bass > 0:
+            hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
+        # the renderer measures it on the audio that goes into its master; only without that, from the tracks summed
+        if (lost := p.get("attack_lost_db")) is not None:
+            hold("attack_loss", where, lost)
+        elif (a := p.get("attack")) and a["before"] is not None and a["after"] is not None:
+            hold("attack_loss", where, a["before"] - a["after"])
+        if who := leader(p, roles):
+            parts = over_150(p, roles)
+            if parts["drums"] > 0 and parts[who] > 0:
+                hold("lead_over_drums", where, passage.db(parts[who]) - passage.db(parts["drums"]), leader=who)
+                other = max(v for part, v in parts.items() if part != who)
+                if other > 0:
+                    hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
+                         rival=max((part for part in parts if part != who), key=lambda part: parts[part]))
+    for build, drop in zip(got["passages"], got["passages"][1:]):
+        if build["kind"] == "build" and drop["kind"] == "drop":
+            hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
+    if drops and verses:
+        drop = float(np.median([p["lufs"] for p in drops]))
+        for p in verses:
+            hold("verse_under_drop", p["name"], drop - p["lufs"])
+    # the singer stands over the music where the singer leads: a verse, or a drop no lead track plays in
+    for p in [*(d for d in drops if leader(d, roles) == "voice"), *verses]:
+        voice = _group(p, roles, "voice", "voice band")
+        rest = sum(_group(p, roles, g, "voice band") for g in ("drums", "bass", "other"))
+        if voice > 1e-9 and rest > 0:
+            hold("voice_over_music", p["name"], passage.db(voice) - passage.db(rest))
+    hold("voice_masked", "the remix", float(got["masked_bars"]))
+    master = got["master"]
+    hold("limiting", "the master", master.get("max_limiting_db"))
+    hold("true_peak", "the master", master.get("true_peak_dbtp"))
+    # the renderer says how deep it clipped; it may go past the style's own where the limiter would pass its cap
+    hold("clip", "the master", master.get("clip_db", devices.master_for(style or "house").get("clip_db", 0.0)))
+    for where, delay, highpass in returns_settings(score):
+        hold("reverb_predelay", where, delay)
+        hold("reverb_highpass", where, highpass)
+    return sorted(out, key=lambda f: -f["severity"])
+
+
+def penalty(faults: list[dict]) -> float:
+    return round(sum(f["severity"] for f in faults), 2)
+
+
+def line(f: dict) -> str:
+    what = f"{f['region']} at {f['hz']} Hz" if f["id"] == "tone" else standard(f["id"])["what"]
+    allowed = " to ".join(f"{v:g}" for v in (f["low"], f["high"]) if v is not None)
+    if f["low"] is None:
+        allowed = f"at most {f['high']:g}"
+    elif f["high"] is None:
+        allowed = f"at least {f['low']:g}"
+    return (f"{f['where']}: {what} is {f['value']:g} {f['unit']} (allowed {allowed}; sure: {f['sure']})"
+            + (f" -> {f['trouble']}" if f["trouble"] else ""))
+
+
+def notes(got: dict) -> list[str]:
+    """What is allowed and still worth saying."""
+    limiting, over = got["master"].get("max_limiting_db"), standard("limiting")["note_over"]
+    if limiting is not None and over < limiting <= standard("limiting")["high"]:
+        return [f"the limiter takes {limiting:g} dB, over {over:g}: attacks begin to suffer"]
+    return []
+
+
+def report(score: dict, rendered) -> str:
+    """The desk as the text the producer reads."""
+    got = measure(score, rendered)
+    if not any(p["kind"] == "drop" for p in got["passages"]):
+        return "standards: no drop in what was rendered; render the whole remix to judge it"
+    faults = judge(score, got)
+    head = f"standards: {len(faults)} fault(s), weight {penalty(faults):g}. Measured, not heard."
+    return "\n".join([head, *map(line, faults), *notes(got)])

@@ -91,3 +91,15 @@ def test_the_bar_where_a_song_leaves_its_tempo_is_named():
     one_odd_bar = steady.copy()
     one_odd_bar[200:] += 0.3
     assert bar_mend.tempo_leaves(one_odd_bar) is None
+
+
+@pytest.mark.parametrize("steady, line_unread, wins", [(True, 1, "line"), (False, 1, "followed"), (False, 0, "line")])
+def test_a_song_of_no_one_pulse_is_not_laid_on_a_line_that_could_not_be_read(steady, line_unread, wins):
+    """A line that stretches nothing damages no hit: where its drift cannot be read, that says nothing of a song that wanders."""
+    def built(unread, doubled):
+        return SimpleNamespace(report={"bar_check": {"off": []}, "max_speed_change_pct": 0.0,
+                                       "hit_damage": {"missing": 0, "weaker": 0, "doubled": doubled},
+                                       "drift_over": {"song_drift": None if unread else 0, "grid_drift": 0}})
+
+    found = {"followed": built(1, 1), "line": built(line_unread, 0)}
+    assert bar_mend._fewest(found, lambda song: bar_mend.damage(song, None, None), steady) == wins

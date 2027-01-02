@@ -745,4 +745,40 @@ Includes track analysis.
 - [x] DJAI-679 Helpers wrapped up, checkpoints on their branches, handover of 29 December written.
 - [ ] DJAI-680 All repairs joined into one engine and proven; open helper work finished; handover updated in detail.
 - [ ] DJAI-681: the lead goes on from the handover with sub-sessions: prove the joined engine (123 and 69 byte for byte), finish the helpers' work, then all 99.
+- [ ] DJAI-682 The DJ judges with the Qwen listener on (leads only, measured again), inside the US$8; needs its key on the new account.
+- [~] DJAI-683 The producer: an agent that remixes a whole song. Plan and contract written (`docs/PRODUCER-AGENT.md`), score format built and tested; the rest is being built. Nothing heard.
+- [ ] DJAI-684 The producer hears through the DJ's listening model: the original first, then his own renders, with a cap in dollars.
+- [ ] DJAI-685 Remix rules: voice stays, song recognised at once, tune on any instrument, drums all new, more energy than the original; five styles first; free sounds first.
+- [~] DJAI-686 Every sub-session looked at every ten minutes while any works.
+- [ ] DJAI-687 Case studies of known remixers in the knowledge pool, with sources.
+- [ ] DJAI-688 Survey of FL Studio, Ableton Live and Logic Pro against our engine, and our own version of what is missing.
+- [~] DJAI-689 Nothing is called done before it is tested, proven on real songs, merged to main and main is green.
+- [x] DJAI-690 Up to 25 sub-sessions: 5 on LIWA 1, 20 on the producer, opened 1 January 2027.
+- [~] DJAI-691 The owner's three example sets (store 66, 99, 100 and four human remixes): finished files measured; their parts are being split and compared.
+- [~] DJAI-692 A remix's level: -1 dBTP, loudness by style between -7 and -11 LUFS. The devices' master is built for it; not joined, not heard.
+- [x] DJAI-693 Upgrades and the step-by-step plan put to the owner before any remix.
+- [~] DJAI-694 Sounds are shown on the melody of his own song, in key, in a full mixed beat. First sounds refused by him on 1 January; a new demo on song 66's chorus is being made.
+- [ ] DJAI-695 Our own generator for every element of a song, at the level of the products he named; builders at work, nothing accepted.
+- [ ] DJAI-696 Each sound held against the human remixes and then his ear; real oriental recordings with commercial rights searched for and fetched.
+- [ ] DJAI-697 Mixing and mastering in a professional engineer's order, every step tied to knowledge, tool and check.
+- [ ] DJAI-698 The producer and the DJ as a team with one knowledge pool, and each alone for single requests.
+- [ ] DJAI-699 The fifty steps as the producer's working order, each with knowledge, tool, check and test.
+- [~] DJAI-700 Every demo for the owner carries the melody MIDI, before and after stems, key and tempo, and the singer over the new beat. Two demos of store 66 sent this way on 1 January; not yet built into the producer.
+- [~] DJAI-701 Whole-song plan first, drop built from the singer's best loop, at least 70 % of the lyrics kept. Shown by hand on one 55 second passage of store 66; the general reader is being built.
+- [~] DJAI-702 The drop's tune is the song's own hook or a loop of its singer, on a fitting instrument. Second demo refused by the owner; third demo sent, not yet judged by him.
+- [ ] DJAI-703 Taste gate that works without the owner: candidates, an exam for the judge, fallback, honest refusal. Being built.
+- [~] DJAI-704 Qwen listens before the build and at every comparison. Done by hand for the third demo; being built into the producer.
+- [x] DJAI-705 No spending cap on listening and thinking while we build; total still reported. GPU rental and purchases still asked first.
+- [~] DJAI-706 Melody of song 21 at 70-80 %: chords, bass and hook treatment corrected in the full-length trial; owner's verdict open.
+- [~] DJAI-707 Full-length remix to judge: first one sent (song 21, 4:02); the producer itself must deliver one every time.
+- [~] DJAI-708 MIDI for the producer: no licensed source of ready song MIDI found; reader from the recording to be tested, free pattern MIDI being collected.
+- [~] DJAI-709 Example set 4: tempo, form, tone measured; parts being split.
+- [~] DJAI-710 Example set 5 (Afro house): tempo, form, tone measured; parts being split.
+- [ ] DJAI-711 Kick (tuning, click, body), build-ups (8 bars, effects, each different), low bass in every section that has a beat or a singer, mix and master: as tools with checks.
+- [ ] DJAI-712 Quality checks against standards and many releases, not one remix; the liked remix's form stored as a form to choose.
+- [ ] DJAI-713 All missing producer parts built, joined, green and on main before the next remix goes to the owner.
+- [~] DJAI-714 Example set 6: tempo and levels measured; form, tone and parts open.
+- [~] DJAI-715 Nothing to download by hand for the owner: request withdrawn; oud, zurna, riq from sources we can fetch ourselves, or named as missing.
+- [ ] DJAI-716 The DJ takes over the producer's tools: plan in `docs/DJ-FROM-PRODUCER.md`; build after the producer is on main and LIWA 1 is delivered.
+- [ ] DJAI-717 Privacy of the public repository: parked by the owner, everything stays as it is until the owner brings it up.
 - [ ] DJAI-674 Next version of our splitter: as clean as VirtualDJ's by the owner's ear, and faster; not now, maybe next month, when he says so.

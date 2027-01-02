@@ -1,0 +1,283 @@
+# Producer: recorded instruments (`sounds_instruments.py`)
+
+Implemented and measured. **Nobody has listened to any of it**: nothing here is accepted by ear.
+
+## What it is
+- `src/djai/lean/producer/sounds_instruments.py`: a small sampler of our own and a table of 32 instruments, registered as "notes"
+  sounds. Per note: the nearest recording, shifted to the exact pitch (fractions of a semitone too), a velocity layer, round
+  robin by the note's number, release fade, loops for bowed, blown and sung sounds, short legato on the one-voice instruments,
+  and a recording that swells is cut in to where it is about half way up, so that it is on the beat and nothing sounds before
+  (`attack` puts a swell back).
+- `pack_inst_*.json`: pinned by SHA-256, read by the hits builder's `packs.py`. No audio in Git.
+- Parameters of every instrument: `release` (s), `attack` (extra swell, s), `bright` (dB above 3 kHz).
+
+## Which packs a machine needs
+An instrument whose files are missing is left out of the manual, so a machine fetches only what it should play.
+**Minimum for Arabic pop (`CORE_PACKS`), about 340 MB:**
+
+    PYTHONPATH=src python -m djai.lean.producer.packs fetch
+
+Credits owed, licence re-check and the set-up variable: `20270101-producer-credits.md`.
+
+It gives `piano.house`, `strings.section`, `strings.violin`, `wind.flute` (+ short), `reed.oboe`, `zither.tranh`, `guitar.nylon`,
+`bass.upright`. Everything is about 1.05 GB; the rest by need:
+
+| Pack | MB | Instruments |
+|---|---|---|
+| `inst_strings_short` | 103 | `strings.stabs`, `strings.pizz`, `strings.violin_short` |
+| `inst_salamander` | 94 | `piano.grand` |
+| `inst_vcsl_keys` | 114 | `epiano.fm`, `organ.pipe`, `reed.sax` |
+| `inst_mallets` | 95 | `mallet.*` |
+| `inst_shiny`, `inst_blackgreen` | 85 | `guitar.steel`, `guitar.electric`, `guitar.muted` |
+| `inst_choir` | 3 (175 downloaded, once) | `choir.ah` |
+| `inst_bbbass`, `inst_erhu`, `inst_zither` | 110 | `bass.finger`, `fiddle.*`, `zither.prime` |
+| `inst_rhodes`, `inst_wurli`, `inst_brass`, `inst_bagpipe`, `inst_accordion` | 62 | `epiano.rhodes`, `epiano.wurli`, `brass.stabs`, `reed.chanter`, `organ.accordion` |
+
+## Licences
+Read on 1 January 2027 from each repository's licence or readme file; the words are in each manifest (`evidence`) with a link.
+CC0: VCSL, VSCO 2 CE, the Karoryfer basses and guitars, erhu, Hungarian zither, FreePats guitar, accordion and bagpipe.
+**CC-BY, credit must be shown** (`credits()` in `packs.py` writes it): Salamander Grand Piano by Alexander Holm (3.0), jRhodes3d
+by Jeff Learman (4.0), Wurlitzer EP200 by Greg Sullivan (3.0), and the choir: epic-choir by thepok, made from VocalSet
+(Wilkins, Seetharaman, Wahl, Pardo 2018), CC BY 4.0. The choir pack is a third party's derived work: its credit names the
+source, which I did not check file by file. A reading of licence texts, not legal advice.
+
+Refused: OUD LAB (bans editing and redistributing), Luciela-Qanun (no licence for the library), the shehnai and sitar in the
+Discord GM bank (stated CC0 by the contributor, but they cover ranges no such instrument plays, so their origin is unclear),
+Florestan choir soundfont (origin unknown), NSynth (16 kHz mono), several Hugging Face sets without provenance.
+
+## Measured
+Container, 4 CPU cores, real recordings. One written 8-bar phrase (122 bpm, rast: its third and seventh are quarter tones) on
+every instrument, placed low, middle and high in its range, at velocity 0.8 and 0.45.
+
+- **Recordings off their named note**: what the tuner takes out (top layer, notes in the range).
+- **Rendered pitch**: each note of the phrase alone, held 1.5 s. "By overtones" is the tuner's own method on the output: it
+  shows the shifting and the choice of take are right, not that the method is. "By autocorrelation" is a second method; it
+  reads short, ringing and stiff-stringed notes differently, which is most of its larger values. The choir has no single pitch:
+  it is read as the average of its voices (the same method as its tuner). The 3-cent promise is tested on stand-ins.
+- **Loudness**: K-weighted loudest 400 ms of each note's first half second, all at velocity 0.8.
+- **Late**: time after the written start until the note is within 12 dB of its loudest, at its written length.
+- **Strikes**: the joined yardstick's reading, ms to half the peak. Nothing of any of these sounds before the written start.
+- **Clicks**: the whole phrase with its legato; a 5 ms frame counts when its sharpest turn stands 4 times above its
+  neighbours', away from the written starts. Ends and beginnings are silent.
+
+| Sound | Range (MIDI) | Recordings off their named note: median / worst (c) | Rendered pitch by overtones: median / 95% / worst (c) | by autocorrelation: median / 95% (c) | Loudness note to note: sd / spread (dB) | Late: median (95%) ms | Strikes, joined yardstick (ms) | Clicks |
+|---|---|---|---|---|---|---|---|---|
+| `piano.house` | 33-96 | 3 / 12 | 0.1 / 1 / 1 | 5.1 / 14 | 0.4 / 1.7 | -1 (2) | 4.6 | 0 |
+| `piano.grand` | 24-103 | 6 / 38 | 0.0 / 0 / 0 | 6.5 / 25 | 0.3 / 1.2 | 0 (3) | 4.3 | 0 |
+| `epiano.rhodes` | 31-94 | 4 / 16 | 0.0 / 0 / 0 | 0.1 / 1 | 0.2 / 1.3 | -3 (2) | 1.2 | 0 |
+| `epiano.wurli` | 36-90 | 3 / 9 | 0.0 / 0 / 1 | 0.2 / 1 | 0.1 / 0.4 | -2 (2) | 2.1 | 0 |
+| `epiano.fm` | 31-91 | 1 / 3 | 0.0 / 1 / 1 | 1.2 / 3 | 0.1 / 0.3 | -3 (-2) | 0.8 | 0 |
+| `organ.pipe` | 36-84 | 2 / 12 | 0.1 / 12 / 12 | 0.5 / 10 | 0.2 / 0.5 | 2 (8) | 5.9 | 0 |
+| `organ.accordion` | 47-82 | 17 / 34 | 0.0 / 1 / 2 | 8.6 / 12 | 0.1 / 0.3 | 1 (3) | 6.0 | 0 |
+| `strings.section` | 36-86 | 3 / 14 | 0.1 / 1 / 1 | 2.1 / 6 | 0.1 / 0.5 | 2 (5) | 5.4 | 0 |
+| `strings.stabs` | 36-86 | 5 / 16 | 0.2 / 1 / 1 | 4.1 / 18 | 0.2 / 0.5 | -1 (1) | 2.2 | 0 |
+| `strings.pizz` | 36-84 | 3 / 13 | 0.1 / 1 / 2 | 8.4 / 26 | 0.2 / 0.7 | 0 (2) | 4.8 | 0 |
+| `strings.violin` | 55-93 | 6 / 20 | 0.1 / 2 / 2 | 3.9 / 23 | 0.2 / 0.8 | 1 (4) | 6.0 | 0 |
+| `strings.violin_short` | 55-93 | 3 / 9 | 0.0 / 0 / 15 | 2.6 / 13 | 0.2 / 0.6 | -1 (0) | 3.7 | 0 |
+| `guitar.nylon` | 40-84 | 4 / 18 | 0.0 / 0 / 0 | 1.9 / 12 | 0.0 / 0.2 | 1 (2) | 5.9 | 0 |
+| `guitar.steel` | 40-84 | 2 / 7 | 0.0 / 0 / 0 | 4.6 / 13 | 0.1 / 0.4 | -3 (-1) | 0.7 | 0 |
+| `guitar.electric` | 40-86 | 9 / 15 | 0.0 / 0 / 0 | 1.9 / 5 | 0.1 / 0.3 | 2 (3) | 6.4 | 0 |
+| `guitar.muted` | 40-86 | 5 / 25 | 0.0 / 0 / 0 | 3.4 / 19 | 0.0 / 0.1 | 2 (2) | 6.0 | 0 |
+| `zither.tranh` | 45-84 | 5 / 38 | 0.1 / 1 / 1 | 4.7 / 14 | 0.1 / 0.4 | 0 (2) | 5.0 | 0 |
+| `zither.prime` | 67-96 | 26 / 46 | 0.0 / 3 / 3 | 3.4 / 8 | 0.0 / 0.1 | 0 (2) | 3.8 | 0 |
+| `wind.flute` | 60-93 | 0 / 4 | 0.0 / 1 / 1 | 0.3 / 7 | 0.2 / 0.9 | 1 (5) | 5.9 | 0 |
+| `wind.flute_short` | 67-96 | 5 / 22 | 0.1 / 5 / 11 | 6.1 / 26 | 0.2 / 0.6 | -1 (3) | 3.2 | 0 |
+| `reed.oboe` | 58-86 | 2 / 4 | 0.1 / 0 / 3 | 0.9 / 4 | 0.3 / 1.0 | 2 (3) | 6.3 | 0 |
+| `reed.chanter` | 65-81 | 39 / 62 | 0.0 / 1 / 1 | 1.8 / 9 | 0.1 / 0.4 | 1 (2) | 5.9 | 0 |
+| `reed.sax` | 55-86 | 1 / 5 | 0.1 / 0 / 1 | 0.7 / 2 | 0.1 / 0.8 | 1 (2) | 6.2 | 0 |
+| `fiddle.erhu` | 62-84 | 7 / 25 | 0.0 / 0 / 1 | 5.7 / 15 | 0.1 / 0.9 | 2 (9) | 5.9 | 0 |
+| `fiddle.erhu_short` | 62-84 | 11 / 42 | 0.0 / 0 / 0 | 1.8 / 11 | 0.1 / 0.4 | -1 (1) | 3.1 | 0 |
+| `brass.stabs` | 46-74 | 4 / 16 | 0.6 / 4 / 6 | 2.1 / 33 | 0.3 / 1.6 | -1 (2) | 5.9 | 0 |
+| `choir.ah` | 50-59 | 12 / 14 | 4.4 / 10 / 10 | not read | 0.3 / 1.5 | 4 (5) | 6.1 | 0 |
+| `mallet.marimba` | 41-96 | 2 / 4 | 0.0 / 1 / 2 | 1.3 / 16 | 0.2 / 0.9 | 0 (3) | 5.7 | 0 |
+| `mallet.kalimba` | 57-83 | 20 / 42 | 0.0 / 19 / 19 | 14.0 / 46 | 0.1 / 0.8 | -1 (0) | 2.9 | 0 |
+| `mallet.vibes` | 53-89 | 0 / 3 | 0.0 / 1 / 1 | 4.3 / 73 | 0.1 / 0.5 | 1 (3) | 5.8 | 0 |
+| `bass.upright` | 26-60 | 8 / 26 | 0.2 / 1 / 1 | 4.5 / 46 | 0.1 / 0.5 | 0 (2) | 6.3 | 0 |
+| `bass.finger` | 28-67 | 6 / 21 | 0.0 / 0 / 0 | 1.3 / 10 | 0.1 / 0.4 | 2 (3) | 5.9 | 0 |
+- Held notes of 10 s: no click at any loop seam or release; level round the loop within -4.0 to +2.5 dB (string section and
+  chanter move most). One small noise near 1 s in the solo violin's short-bow recording is in the file itself.
+- Speed: a 2-minute part of 250 to 2000 notes renders in 0.6 to 1.0 s (measured before the pack split; same code path).
+- Dense parts go over full scale (muted guitar chords peaked at 2.6): float, the renderer's balance and limiter must bring
+  them down.
+
+## The choir (measured again, 1 January, after the joined yardstick disagreed)
+**Two recordings of forty are left, D3 to B3 (MIDI 50 to 59).** The joined yardstick read `choir.ah` 48 cents flat at one note
+where my phrase test had said 3.8 cents on average. Read note by note over the old range of 47 to 80, by each of the first four
+overtones, at the start and round the loop: the overtones of one note stand up to 70 cents apart, because several singers at
+different pitches lead different overtones. The mean over the voices was more than 10 cents off on 11 of 34 notes at the start
+(worst 29): my 3.8 was a median over one phrase and hid them. The yardstick reads the strongest voice, not the mean; its value
+jumps by up to 64 cents on such a recording, but it was right that notes were off.
+
+Now, on every note from 50 to 59, by both readings, at the start (0.06-1 s), the middle (1-3 s) and in the loop (5.5-8.5 s):
+the mean of the voices within 6 cents, the strongest voice within 8. The other 38 recordings had more than 10 cents between
+the two readings or off the note somewhere. A choir over a wider range needs another source, or a made one.
+
+## Missing: no free note-by-note recording found
+Searched GitHub, Hugging Face, and (by web pages only) Freesound, FreePats, the sfzinstruments list and Zenodo; not exhaustive.
+The synth builder makes these:
+
+| Wanted | What stands in here meanwhile | As a made sound |
+|---|---|---|
+| **oud** | `guitar.nylon` low and picked | plucked string, fretless, double course |
+| **qanun** | `zither.tranh`, `zither.prime` | bright triple-string pluck with quick repeats |
+| **buzuq, saz** | `guitar.steel` | thin buzzy long-neck pluck |
+| **mizmar, zurna** | `reed.chanter`, `reed.sax`, `reed.oboe` | piercing double reed (blown pipe) |
+| **nay** | `wind.flute`, low and soft | breathy rim-blown pipe |
+| choir above B3 or below D3 | `choir.ah` in D3-B3 only | a formant choir |
+| tonewheel organ | `organ.pipe`, `organ.accordion` | drawbar organ and the house organ bass |
+| held brass | `brass.stabs` (short only) | brass swells |
+
+## For later: what Freesound would add
+Not taken up: the lead allows no new hosts for now (1 January 2027). The synth builder makes oud, qanun, nay, buzuq and mizmar.
+`cdn.freesound.org` serves preview files without a login (originals need one). Nothing below was downloaded or heard.
+
+Page opened by me, linking to CC0 1.0 (`freesound.org/people/<user>/sounds|packs/<id>/`):
+
+| Gives | User and id | What the page says | Checked |
+|---|---|---|---|
+| qanun | `barisbozkurt/sounds/211133` | every chromatic note, one MP3, 160 kbit/s mono; needs cutting into notes | that sound |
+| bouzouki (near buzuq) | `JustMog/packs/31055` | open strings and octaves of G, D, A, E; pick and thumb at several strengths, WAV | sound 553595 |
+| baglama / saz | `fcerim/packs/40093` | short-neck baglama notes, 2 s, 96 kbit/s MP3 | sound 719281 |
+
+Reported by a research helper with licences as the pages state them; **not opened by me**, so check before use:
+santoor `batchku/packs/581` (CC0, 15 pitches, mostly rolls), oud `hammondman/sounds/172682`, `172683`, `172684` (CC0, 3 notes
+only), duduk `blood_of_a_pomegranate/sounds/479213` (CC0, 1 note), zurna `cdrk/sounds/18661` (CC BY 4.0, 4 short samples),
+bansuri `sankalp/sounds/179694`-`179696` (CC BY 4.0, one note), accordion `Miles_Thompson/packs/31477` (CC0). No usable nay:
+the CC0 ones are melodies, not notes.
+
+The sampler reads one file per note; the qanun file needs a start and end per note, or cutting when it is fetched.
+
+## Limits
+- One or two layers and round robins, and some sets thinned to every third semitone, to keep the download small.
+- Legato has no portamento: the new note takes over by a 60 ms cross-fade.
+- `piano.house` is a Yamaha upright, brightened; there is no M1-style house piano among free recordings.
+- The FM piano and the saxello are CC0 recordings of a hardware synth and an unusual sax; they are what their names say.
+
+## Real oriental and African recordings (first batch, 1 January 2027)
+
+Implemented and measured; **nobody has heard them**. Recordings are fetched, never in Git.
+
+| Sound | Recording | Licence and where its words were read (1 January 2027) | Notes in the set | Open points |
+|---|---|---|---|---|
+| `zither.qanun` | Barış Bozkurt's qanun, cut by FUNtasia Audio ([release](https://github.com/funtasiaaudio/Luciela-Qanun/releases/tag/v1.0.0)) | CC0 1.0: the release's `CREDITS.txt`; the [recording's own page](https://freesound.org/people/barisbozkurt/sounds/211133/) linked CC0 1.0 | 36, every semitone 53–88, one strength | roll is computer-timed real plucks; only the needed part of the 401 MB archive is fetched; 5 takes trimmed where they sound twice |
+| `lute.sitar`, `lute.sitar_slide` | [Discord SFZ GM Bank](https://github.com/sfzinstruments/Discord-SFZ-GM-Bank) @7a9c478, sitar | its `readme.md`: "Sitar samples and SFZ contributed by Dr. Narayan Bhagawan Raikar with CC0 license." | 26 plain (36–79), 19 slides (48–79) | **origin doubtful**: most notes sit within 1 c of equal temperament, and nobody says how they were recorded. Owner's ear decides |
+| `wind.bamboo` | [NeoSoundFonts SP-Bamboo-Flute](https://github.com/NeoSoundFonts/SP-Bamboo-Flute) @bffe30a | `LICENSE`: CC0 1.0 Universal; README: "recorded by Simone Piervergili" | 12 (72–90), one strength | higher than a bansuri; README says some notes are distorted; its two trills are not used yet |
+| `mallet.balafon`, `mallet.balafon_muted` | [Hugo Kant's balafon](https://hugokant.com/samples/balafon) | the maker's page: "v1.0 - CC BY 3.0" (needs its credit line) | 22 pitches (MIDI 58–94), 4 strengths, 3 takes; damped strokes, 1 take | peaks reach +9 dBFS before the mix |
+
+Measured by the written 8-bar phrase (rast, two quarter tones, low/middle/high, two velocities): pitch worst 5 c or less by
+overtones (balafon by fundamental), loudness sd 0.4 dB or less, strike 3 ms or less after the written start, no clicks. That
+says nothing about how real or good they sound.
+
+What the sampler gained for them: a repeated note goes round its neighbours' recordings (`borrow`), soft notes are duller
+where there is one strength only (`touch`), `tremolo` strikes a long note again and again (qanun, sitar), a take that sounds
+twice is cut (`once`), bars are tuned by their fundamental (`bars`). `packs.py` can take one recording out of a Fantasia
+instrument file (`zip!file.fmsi!name.wav`). The four new packs are in `CORE_PACKS` (about 437 MB now). Of an archive over 64 MB only the members asked for are fetched.
+
+Refused: OUD LAB (GeorgeNaser/OUD-LAB): "Extract the samples for redistribution or use in another sampler or instrument" is
+forbidden. Not used: SP-Kora (CC0, but 7 files of 1 s or less).
+
+### What the hosts opened later on 1 January 2027 gave
+
+- `hugokant.com`: used (the balafon above).
+- `zenodo.org`: answers, with rate limits. No oud, ney or zurna audio with a usable licence was found there.
+- `remix.berklee.edu`: the [collection page](https://remix.berklee.edu/bisa/) says "These sounds are accessible for all under a
+  CC BY License" and links CC BY 4.0, but its file downloads answer with a Cloudflare "are you human" check (403). Not got
+  round. Nothing from it is used.
+- `freesound.org`: its search answers 403 to this machine and its `robots.txt` shuts `ClaudeBot` out of the whole site, so
+  nothing is fetched from it.
+
+**Closed (DJAI-715):** the owner does not download recordings file by file, and buying or commissioning is not on the table.
+What only those two sites had is **missing**: oud, riq, zurna, harmonium, Persian tar. Where an oud is wanted the producer
+uses a recording under its own name (`guitar.nylon`, `zither.qanun`, `lute.sitar`), never as an oud; for a riq,
+`hit.tambourine` is a tambourine.
+
+No free recording found: oud, ney, mizmar or zurna, buzuq, santur, rababa, bansuri, harmonium, riq, mirwas, tabl, talking
+drum, kora, tres.
+
+### Played by hand, softer, and heard by the machine listener (1 January 2027)
+
+The oriental instruments are now played unevenly (timing, strength, a few cents) with grace notes and rolls (plucked), scoops
+and falls (flute), set by `ornament`; their usual tone is softer (`bright` down 3 to 5 dB). The qanun no longer borrows
+neighbouring notes: with borrowing Qwen heard a banjo, without it a zither.
+
+Test: the song's own instrumental figure (`Material.figure`, store song 66, 1 bar looped 8 times, 125 BPM, with its quarter
+tones), asked openly and then in pairs against a computer-made sound of the same notes, both orders. Listener
+`qwen3.8-omni-flash`, about US$0.14 in all (token counts at the adapter's prices, not a bill). It is a weak listener
+(DJAI-682): these are leads, not verdicts, and no person has judged the sounds.
+
+| Sound | Named, alone / in a beat | Pair: "more like a real instrument" | Reading |
+|---|---|---|---|
+| `zither.qanun` (final setting) | koto; its second half alone: banjo / (beat, earlier setting: synthesizer) | real, in both orders | **borderline: goes back** |
+| `lute.sitar` | sitar / sitar | real, in both orders | named right twice |
+| `wind.bamboo` | flute / flute | "second" both times | named right; the pair says nothing |
+| `mallet.balafon` | xylophone / xylophone | "second" both times | its family only; the pair says nothing |
+
+Limits of the qanun naming: Qwen also calls the untouched qanun recordings "guzheng" and "koto", never "qanun", and calls them
+a "synthesizer" once a beat is under them. So a zither name is the best it can give, and its in-beat naming of a qanun tells
+nothing.
+
+### Row 20 of the board: under the recorded hook, and what is real
+
+Implemented and measured; nobody has heard it.
+
+- **`{"under": "melody", "song": [a, b], "from": x, "to": y}`** on a track with a sound (`doubling.py`): the sound plays on the
+  strokes of the song's own instrumental part, at their places in the bar, and the renderer sets it 7.5 dB under the take of
+  that part (`level` comes on top). Never under the singer (refused by the score check). Where a stroke lies in the song's
+  figure (`Material.figure`) it takes that figure's agreed pitch, quarter tone included; elsewhere it is read on its own and
+  folded to the figure's register. Song 66, bars 41 to 56: 143 strokes, 93 of them with a figure pitch.
+- **Played by hand**: uneven strikes, grace notes, rolls, short trills, slides from the note before, scoops and falls; plucked
+  strings ring on (qanun 1.8 s, sitar 1.5 s after the key).
+- **Honest names**: no sound's words say it is, or is near, another instrument. The producer's brief ends the sound list with
+  which instrument fits which song and what is missing (`sounds_instruments.GUIDE`).
+
+| Oriental instrument | Real recording (set, licence) |
+|---|---|
+| qanun | `zither.qanun`: Barış Bozkurt, CC0 |
+| sitar | `lute.sitar`, `lute.sitar_slide`: Discord SFZ GM Bank, CC0; origin unproven |
+| balafon | `mallet.balafon`: Hugo Kant, CC BY 3.0 |
+| darbuka | `hit.darbuka_*`: FreePats and VCSL, CC0 |
+| frame drum | `hit.frame_*`: VCSL, CC0 (not recorded as a daff) |
+| tabla | `hit.tabla_*`: Sonic Pi, CC0 on its word only |
+| oud, ney, mizmar or zurna, buzuq, santur, rababa, bansuri, harmonium, riq, mirwas, tabl, dhol, talking drum, kora, tres | **missing** |
+
+Made imitations carry some of the missing names (the synth builder's to rename), and the racks `rack.oud_soft`,
+`rack.ney_over_pad` and `rack.qanun_spark` do too (their builder's).
+Other recorded zithers and reeds are called by their own names: `zither.tranh` (Vietnamese dan tranh), `zither.prime`
+(Hungarian prime zither), `fiddle.erhu` (erhu), `reed.chanter` (bagpipe), `wind.bamboo` (a bamboo flute).
+
+
+### Which instrument for the song's own tune (row 12, `instrument_fit.best`)
+
+At most three recorded instruments, or none: from the instrumental figure (`Material.figure`), its quarter tones or maqam,
+range, speed, and what the original is heard to play. Each comes with the play that puts it under the recording
+(`{"under": "melody"}`), no ornament or looseness added, and the share of ornaments that would suit it alone. No figure on an
+instrument, or only a sung line, gives nothing. The points are our judgement, not measured.
+
+The qanun's notes were measured against the raw recordings (song 66's figure): same decay to 200 ms; 300 to 400 ms after the
+strike they were 1.9 dB lower because the key-off fade damped them, now 1.2 dB with the longest ring (3 s). The two halves of
+the riff measure alike (decay within 0.4 dB, brightness 1991 and 1999 Hz), so the listener's "banjo" on the second half is
+not in the notes.
+
+In a full beat (kick, clap, hats, sub; house style) the usual strip of a lead (EQ, saturation) moves no band of the qanun by
+more than 2 dB, and the renderer finds it not masked (no range where the rest is 12 dB louder in every band it lives in). Nothing
+was changed there. The listener also calls the untouched recordings a "synthesizer" under a beat.
+
+### Songs 66, 99 and 100: the instrument offered, and the drop's level (1 January 2027)
+
+`instrument_fit.best`: song 66 gets `zither.qanun`, then `strings.violin`, then `strings.violin_short`, all in the song's own
+octave (its figure has quarter tones; the reader marks it "unsure"). Songs 99 and 100 get **nothing**: the only figure that
+returns is in the bass, so the recorded tune stands alone.
+
+Share of each part in what lies over 150 Hz, first drop of the demo builder's full beat (house), with the recorded melody part
+leading. Not a real remix score, and no person has heard it.
+
+| Song | Music at tune level +0 / +2 / +4 / +6 dB | Voice, drums, bass at +4 |
+|---|---|---|
+| 66 (qanun under) | -5.4 / -4.5 / -3.5 / -2.6 | -5.6, -6.0, -15.9 |
+| 99 | -5.3 / -4.3 / -3.4 / -2.5 | -6.0, -5.6, -16.4 |
+| 100 | -5.3 / -4.3 / -3.3 / -2.5 | -5.9, -6.0, -15.8 |
+
+The released remix of song 66 has music -3.7, drums -6.8, voice -9.9, bass -9.7 (the lead's split). So a tune that leads a drop
+wants about +4 on its track (or the house lead balance raised: production's table). The bass over 150 Hz is about 6 dB short in
+all three.
+

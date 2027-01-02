@@ -1,0 +1,100 @@
+# The producer's melody and chord sounds (1 January 2027, DJAI-683)
+
+**State: implemented and measured on test notes. Nobody has heard any of it, and it has not been used in a remix.**
+
+## What is there
+`src/djai/lean/producer/sounds_synth.py` registers 26 "notes" sounds; `synth_dsp.py` is the engine under them. The tests are
+`tests/test_lean_producer_synth.py`. No sample, wavetable or preset of anyone's is used, and no new dependency.
+
+| Family | Sounds |
+| --- | --- |
+| Leads | `lead.supersaw`, `lead.pluck`, `lead.rave` (metallic FM), `lead.flute`, `lead.ney` (the nay), `lead.vocal` (formants), `mizmar.reed` |
+| Plucks, stabs | `pluck.festival`, `pluck.deep`, `stab.brass`, `stab.noise`, `stab.saw`, `chords.supersaw` |
+| Pads | `pad.warm`, `pad.moving`, `pad.dark` |
+| Keys | `keys.organ`, `keys.piano`, `keys.epiano` (FM) |
+| Bell, mallets | `bell.fm`, `mallet.made_marimba`, `mallet.made_kalimba` |
+| Strings | `string.oud`, `string.qanun`, `string.guitar`, `buzuq.risha` |
+
+Each has a line of words in the manual (`score.manual()`), ending in figures measured on one note; a test holds the words to
+the sound.
+
+## How it is made
+Nothing comes from a naive oscillator. A periodic sound is one period written as its harmonics up to 19.8 kHz and read from a
+table; the movement of the sound (filter, FM index, vowel, a string's dying overtones) is a crossfade between such tables.
+Bells and mallets are sums of sine partials. Each note's gain is set from its own spectrum, K-weighted. A finished part has its
+side signal high-passed at 200 Hz and is turned down as a whole if it would pass 0.97.
+
+## What was measured, and how
+All on single notes, pairs and six-note chords made by the code itself, at 44.1 kHz. "Committed test" means it runs in CI.
+
+| Must | Measured | What it cannot tell |
+| --- | --- | --- |
+| No aliasing above -60 dB | Nothing between the partials above -60 dB at the bottom, middle and top of each range (noise off, voices at one pitch, brightest). With glide, vibrato and filter swing: the difference from a render at 4x the rate is under -110 dB (by hand, all 26) | Noise layers cannot be checked this way (they are noise) |
+| Pitch within 2 cents, quarter tones | Within 1 cent with unison voices set to the note; the detuned voices' power centre within 2 cents | What a chorus is heard as |
+| No clicks | Notes start from silence and end in it, noises on, at both ends of every parameter; a glide has no step at the join | An attack meant to be percussive is not judged |
+| Six notes do not clip | Peak under 0.96 at two registers | A dense part may still reach the 0.97 limit and be turned down as a whole |
+| Under 120 Hz mono | Side under mid by 20 dB or more, widest settings | |
+| Mono fold-down | Loses less than 3 dB, widest settings | Comb effects inside that figure |
+| Even loudness | Dense sweep (every 2 semitones, by hand): 1.5 dB spread at worst (`stab.noise`), most under 1 dB. Committed test: 6 pitches | Noise layers are not in the gain sum. K-weighting is not ears |
+| Deterministic | Same events, same samples | |
+| 4-minute part under 30 s | 3 to 17 s a sound on the session machine, one process (by hand, `... time`); with tremolo on long notes under 10 s | A slower PC; many tracks add up |
+
+By hand: `PYTHONPATH=src /opt/djai/bin/python tests/test_lean_producer_synth.py words` (or `time`), with sound names after it.
+
+## For whoever joins the parts
+- A sound with `glide` above 0 plays one note at a time (notes that start together are still a chord) and slides only
+  where a note begins before the one before it has ended. `lead.rave`, `lead.ney`, `lead.vocal`, `string.oud`, `buzuq.risha`
+  and `mizmar.reed` have a glide by default.
+- `tremolo` (oud, qanun, buzuq): strokes a second on held notes, each stroke struck anew; off by default.
+- Loudness between sounds is not equal by design: leads sit near -22 dB, chord sounds near -25, pads near -26 (K-weighted, one
+  note at velocity 0.9). The automatic balance of the renderer is expected to place them.
+- Velocity is loudness (9 dB between 0.5 and 1) and, on most sounds, brightness.
+- `movement` on the pads is a slow swing on the part's own clock, not on the tempo: an event carries no bpm.
+- In `score.py` the `values` of a track are fixed for the whole track: a filter sweep over a build is the renderer's
+  `lowpass` / `highpass` move, not a parameter here.
+
+## Choices made without asking
+- Own names for the families the brief did not name (`chords.supersaw`, `stab.*`, `string.*`). The oud and qanun stayed
+  `string.oud` and `string.qanun` (styles already name them); the nay is `lead.ney`.
+- The buzuq really has frets; here it slides like the oud when `glide` is above 0, so the producer should use that sparingly.
+- Plucked strings are a sum of harmonics with their own decays, not a delay line: exact in tune and fast, without string
+  stiffness or sympathetic strings.
+- The piano is a made one and says so in its words; a sampled piano belongs to `sounds_instruments.py`.
+
+## Limits and what is missing
+- These are simple models. The oud, qanun, ney, flute, brass and voice will sound like synths that point at those
+  instruments, not like them. The recorded instruments (another part) should be preferred where they exist.
+- No reverb, delay, chorus or drive on a sound: that is the strips' work (`devices.py`).
+- No arpeggiator: the producer writes arpeggios as notes.
+- The tables have a filter's loudness curve without its phase, so resonant sweeps are cleaner and flatter than an analogue one.
+- The parameter defaults and every balance inside a sound were set from numbers, not by ear. A listening pass is the next step.
+
+## Research
+Only search-result summaries could be read: this session's network refused the pages themselves, and no paid scraper was used.
+So these are pointers, not checked quotations, and every number in the code is our own.
+- Supersaw (detune that is not linear, centre against sides, layering): [Perfect Circuit](https://www.perfectcircuit.com/signal/super-saw-history),
+  [Szabo's analysis as walked through by Zack Scholl](https://schollz.com/til/221103), [Splice](https://splice.com/blog/make-synth-lead-stand-out/)
+- Metallic FM: [MusicRadar](https://www.musicradar.com/how-to/how-to-use-digital-synthesis-techniques-to-create-metallic-sounds)
+- Plucks: [Avid](https://www.avid.com/resource-center/how-to-make-trance-plucks), [Ask.Audio](https://ask.audio/articles/how-to-create-big-room-synth-plucks-in-logic-pro-x)
+- Organ and house piano: [MusicRadar on M1 house sounds](https://www.musicradar.com/news/how-to-create-classic-house-sounds-with-the-korg-m1-and-when-to-use-them)
+- FM electric piano: [Yamaha FM 101](https://yamahasynth.com/learn/synth-programming/fm-101-part-five-expanding-your-sound/)
+- Plucked string: [Julius Smith, extended Karplus-Strong](https://ccrma.stanford.edu/~jos/pasp/Extended_Karplus_Strong_Algorithm.html)
+- Flute and breath: [Sound on Sound, simple flutes](https://www.soundonsound.com/techniques/synthesizing-simple-flutes),
+  [pan pipes](https://www.soundonsound.com/techniques/synthesizing-pan-pipes); brass: [Sound on Sound](https://www.soundonsound.com/techniques/synthesizing-brass-instruments)
+- Mallets: [HyperPhysics, bar tuning](https://hyperphysics.gsu.edu/hbase/Music/xylo.html)
+- Nothing specific was found on how a ney, oud or qanun is best synthesised; those three are reasoned from the general models.
+
+## The synthesizer door (added later the same day)
+`producer/surge_door.py` plays the registry's events on the free synthesizer Surge XT (GPL-3); `tools/ops/setup_surge.sh`
+builds it outside the checkout (`DJAI_SURGE=1` with `setup_env.sh`), at one pinned commit, about 10 minutes and 500 MB.
+Measured on the built synthesizer: pitch within 0.2 cents, quarter tones too; a note starts within 1 ms of where it is asked.
+- Every render runs in a forked copy of the process, because parts of Surge keep random state between instances, and the
+  install step fixes three clock or hardware seeds. 300 patches spread over the library rendered the same twice in one run,
+  and 299 also in another run; the one (a noise snare) depends on where the program lies in memory. Check a chosen patch.
+- With a quarter tone in a part Surge runs per-note (MPE); of 80 patches one changed level by 2 dB in that mode.
+- `glide` plays one note at a time; a slide only into a note that overlaps the one before.
+- Licences: Surge is GPL-3. That is no matter for rendering on our own machines, but it is if the engine is ever handed to
+  someone else. Nothing of Surge is in this repository. The third-party patches carry no licence file that was found.
+- Added after the first push: `play(..., mods=[(source, parameter, depth)])` wires velocity, keytrack or an LFO to a
+  parameter (that is how a harder note gets brighter), and a per-note channel is bent anew once it is free, so a raw tune
+  with many different cents plays instead of being refused.
