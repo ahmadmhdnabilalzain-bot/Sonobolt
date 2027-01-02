@@ -58,8 +58,11 @@ instrument".
 **Proven on sound:** the singer-over-beat file holds 32 kicks in 32 beats, one every 0.480 s, 94 % within 15 ms of one grid.
 
 **The low thumps in the a cappella** (68 read this time, at 25 dB under the mix's kick; heuristic sorting): 32 are onsets of
-the singer's words, 35 the low end of the singer's own held notes, **1 is drum left in the vocal stem** (remix bar 18.9, song
-bar 7.9, 13.4 s into the song): handed to the voice builder.
+the singer's words, 35 the low end of the singer's own held notes, and **1 is unclear** (remix bar 18.9, song bar 7.9, 13.4 s
+into the song). First reported here as drum left in the vocal stem; **that does not hold**. Measured again on a fresh build:
+below 150 Hz the vocal and drum stems share a quiet sound there (likeness 0.86 at no lag, 13.30 to 13.45 s, voice -40 dB,
+drums -47 dB), but it is not shaped like the song's kicks (0.15 to 0.27, where its loud kicks match each other 0.64 to 0.97)
+and the next real drum blow starts about 0.1 s later. Which part it belongs to is not known. Nothing was changed.
 
 ## The checks (nothing is written unless all hold; `delivery_refused.json` says which did not)
 
