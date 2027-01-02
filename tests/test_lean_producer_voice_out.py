@@ -191,3 +191,18 @@ def test_a_loop_that_repeats_its_breath_is_no_breath_heard_twice():
     score = {"bpm": 120, "bars": 16, "sections": [{"name": "v", "kind": "verse", "from": 1, "to": 17, "energy": 1}],
              "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [6, 7], "at": 1}, {"take": [6, 7], "at": 2}]}]}
     assert [row["breath"] for row in voice_out.measure(score, Material())] == [0] * len(voice_out.measure(score, Material()))
+
+
+def test_two_takes_of_him_at_once_are_named_and_not_laid_at_the_chain():
+    def row(track, at, remix, song, **more):
+        return {"track": track, "at": at, "take": song, "remix": remix, "song": song, "s_rise": 9.0, "s_over": -9.0, "echo": None,
+                "breath": 0, "edge": 0, "phrase": None, **more}
+
+    rows = [row("drops", 85, [89, 91], [58, 60]), row("again", 88, [89, 90], [114, 115]),     # other words at once
+            row("drops", 93, [97, 99], [60, 62]), row("under", 93, [97, 99], [60, 62]),      # the same words together: a double
+            row("drops", 101, [105, 106], [70, 71])]
+    voice_out.mark_doubled(rows)
+    assert [r["doubled"] for r in rows] == [True, True, False, False, False]
+    said = voice_out.worst(rows[:1])[0]
+    assert "two takes" in said["said"] and said["hand"].startswith("who wrote the takes") and said["what"] == "s_rise"
+    assert voice_out.worst(rows[4:])[0]["hand"].startswith("voice chain")

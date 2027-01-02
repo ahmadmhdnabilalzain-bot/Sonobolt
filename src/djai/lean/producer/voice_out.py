@@ -280,7 +280,7 @@ def measure(score: dict, material, full=None) -> list[dict]:
             row["phrase"] = not any(through_singing(quiet, edge) for edge in mine)
         for key in ("clear", "was"):
             row[key] = None if row[key] is None else round(row[key], 2)
-    return rows
+    return mark_doubled(rows, bpm)
 
 
 THIRDS = (250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000)
@@ -330,6 +330,27 @@ def over_words(score: dict, material, a: float, b: float, full=None, n: int = 4)
             "tracks": [(name, round(share[name], 2), round(_index(v, total - rest[name])[0], 2)) for name in top]}
 
 
+TWICE_S, TWICE_HAND = 0.1, "who wrote the takes (two of him at once)"
+
+
+def mark_doubled(rows: list[dict], bpm: float = 125.0) -> list[dict]:
+    """``row["doubled"]``: another take of the singer sounds over this line for more than ``TWICE_S`` saying something else
+    (other song bars). The same words laid together are a double, not this."""
+    def at(row: dict, bar: float) -> float:             # the song bar heard at a remix bar of this line
+        (a, b), (x, y) = row["remix"], row["song"]
+        return x + (bar - a) * (y - x) / max(b - a, 1e-9)
+
+    for row in rows:
+        row["doubled"] = False
+    for k, one in enumerate(rows):
+        for two in rows[k + 1:]:
+            lo, hi = max(one["remix"][0], two["remix"][0]), min(one["remix"][1], two["remix"][1])
+            if (hi - lo) * 240.0 / bpm > TWICE_S and (one["track"], one["at"]) != (two["track"], two["at"]) \
+                    and abs(at(one, (lo + hi) / 2) - at(two, (lo + hi) / 2)) > 1 / 16:
+                one["doubled"] = two["doubled"] = True
+    return rows
+
+
 def faults_of(row: dict) -> list[tuple[float, str, str]]:
     """``(how bad, what, in words)`` of one line's row; 1 or more is a fault, under 1 a remark."""
     out = []
@@ -346,6 +367,9 @@ def faults_of(row: dict) -> list[tuple[float, str, str]]:
         out.append((1.5, "edge", f"the voice starts or stops dead {row['edge']} time(s)"))
     if row.get("phrase") is False:
         out.append((1.5, "phrase", "the take in the drop is cut through singing"))
+    if row.get("doubled"):              # one singer's s read against another's words: not the chain's doing
+        out = [(bad, what, said + " (two takes of him play at once here)" if what in ("s_rise", "s_over") else said)
+               for bad, what, said in out]
     return out
 
 
@@ -376,7 +400,8 @@ def worst(rows: list[dict], n: int = 3) -> list[dict]:
         if (what, round(row["remix"][0])) in seen:
             continue
         seen.add((what, round(row["remix"][0])))
-        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": HAND[what], "fault": bad >= 1})
+        hand = TWICE_HAND if row.get("doubled") and what in ("s_rise", "s_over", "clear") else HAND[what]
+        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": hand, "fault": bad >= 1})
         if len(out) == n:
             break
     return out
