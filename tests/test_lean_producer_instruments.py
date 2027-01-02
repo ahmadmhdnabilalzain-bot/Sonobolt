@@ -31,12 +31,15 @@ def recording(midi: float, seconds: float, held: bool, level: float) -> np.ndarr
 def made(tmp_path_factory):
     tmp = tmp_path_factory.mktemp("pack")
     files = {}
-    for part, held, seconds in (("pluck", False, 1.2), ("bow", True, 1.6)):
+    for part, held, seconds in (("pluck", False, 1.2), ("bow", True, 1.6), ("click", False, 1.2)):
         for n, (midi, off) in enumerate(zip(NOTES, OFF)):
             name = f"{part}/{midi:03d}_v1_r1.wav"
             path = tmp / "audio" / "stand_in" / name
             path.parent.mkdir(parents=True, exist_ok=True)
-            sf.write(path, recording(midi + off / 100, seconds, held, (0.05, 0.2, 0.5)[n]), RATE, subtype="FLOAT")
+            take = recording(midi + off / 100, seconds, held, (0.05, 0.2, 0.5)[n])
+            if part == "click":                                  # a pick that spikes far over the note itself
+                take[int(0.008 * RATE)] = 8 * np.abs(take).max()
+            sf.write(path, take, RATE, subtype="FLOAT")
             files[name] = {"from": name, "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
     (tmp / "pack_stand_in.json").write_text(json.dumps(
         {"pack": "stand_in", "base": "https://example.org/", "license": "CC0-1.0", "license_url": "https://example.org/l",
@@ -274,3 +277,20 @@ def test_a_long_note_plays_the_recorded_tremolo_and_a_short_one_does_not(monkeyp
     asked.clear()
     si.render(inst, notes, 44100, {})
     assert [p for p, _, _ in asked] == ["plain60", "plain60"]
+
+
+def over_its_loudest(y: np.ndarray) -> float:
+    """The highest sample against the loudest 10 ms, dB."""
+    w = RATE // 100
+    run = np.concatenate([[0.0], np.cumsum(np.mean(y.astype(float) ** 2, axis=1))])
+    return float(20 * np.log10(np.abs(y).max()) - 10 * np.log10((run[w:] - run[:-w]).max() / w))
+
+
+def test_a_chords_strike_holds_no_spike_and_fades_at_both_ends(stand_in):
+    chords = si.Inst("test.click", "chords", "stand-in", ((("stand_in", "click", 0, 128),),), 45, 62, release=0.06)
+    for pitches in ((50.0,), (48.0, 53.0, 58.0)):                   # a note, and three struck together
+        y = si.render(chords, [Event(0.0, 0.18, p, 0.8, k) for k, p in enumerate(pitches)], RATE, {})
+        assert over_its_loudest(y) <= 12.0, pitches
+        assert np.abs(y[0]).max() < 1e-3 and np.abs(y[-20:]).max() < 1e-3
+    # a lead's pluck is left as recorded
+    assert over_its_loudest(si.render(inst("click"), [Event(0.0, 0.18, 50.0, 0.8)], RATE, {})) > 12.0
