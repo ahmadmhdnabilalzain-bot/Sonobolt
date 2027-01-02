@@ -291,13 +291,10 @@ model is still answering is paid by the provider and asked again; a stage killed
 - Cost per turn is mostly reading. The planning knowledge and worked examples (about 59k characters) are now a block of the
   cached brief; a question carries only what bears on the last findings and scores without spaces. On the made turns of song
   95 the questions before the first played score fell from 59k-114k to 0.1k-55k characters; after it little changes, since
-  the score itself (55-65k characters) dominates. Not done: history sent once and changes appended (only the API door can set
-  a second cache mark). The token estimate was characters / 3.5, about half of what the run on song 66 reported (2.04 in the brief, 1.97 in the
+  the score itself (55-65k characters) dominates. **History once (for train 8):** the question is `agent.Asked`: the plan and each score he sent
+  (the first whole, later ones as what they change over an earlier one; whole again when the change is over 60 % of it), said
+  the same way every time after, then the changing report and the `LEFT` line. Both doors send the same text; the API door
+  also marks the history's end for a one-hour cache (on the made turns of song 95: up to 59k of 99k characters re-read).
+  Not measured on a paid run; whether he composes patches correctly is to be seen in one. The token estimate was characters / 3.5, about half of what the run on song 66 reported (2.04 in the brief, 1.97 in the
   questions); it is characters / 2.0 now, and the cap's guard uses it.
-- History-once-plus-patches is built (5e9f53d0) and reverted on this branch so that the head can go into train 7; revert that
-  revert for train 8.
-- An answer out of form is repaired by code (`producer/answer_form.py`) and costs no turn: fields inside "score" or "plan",
-  a score without "score" round it, wrapped twice or written as a string, commas and comments, flags and numbers written as
-  strings, capitals in a style or a section kind, a single play or strip without its list, a track without a name, a top-level
-  key of his own (left out and said), a whole score marked as a patch over nothing. What he says about the music is not changed.
 
