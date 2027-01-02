@@ -1,5 +1,7 @@
 """Build-ups: nine kinds that can be played, whose beat runs on while its lows leave, that end in a hole, and that a second
 build of the same remix does not repeat."""
+import dataclasses
+import inspect
 import json
 
 import pytest
@@ -369,11 +371,75 @@ def test_a_build_under_eight_bars_needs_a_reason():
 
 
 @pytest.mark.parametrize("kind", sorted(bu.KINDS))
-def test_beside_the_studio_s_bass_line_a_build_writes_no_bass_of_its_own(kind):
+def test_a_build_writes_no_bass_and_says_what_the_section_then_needs(kind):
+    """Released remixes take the bass out before every drop; a bass of the build's own is refused beside "bass_line"."""
     known = sound_registry.sounds()
-    for built in (made(kind, bass_line=True), made(kind, bass_line=True, music_bar=17)):
+    for built in (made(kind), made(kind, music_bar=17, lows="stays")):
         own = [t["name"] for t in built["tracks"] if (t.get("role") or (known[t["sound"]].role if t.get("sound") in known else None)) == "bass"]
-        assert own == [], kind
+        assert own == []
+        assert built["section_why"].startswith("no bass")
+
+
+# ---------------------------------------------------------------- the kit and the beat the score names
+
+FILL = "X.X.X.X.XXXXXXXX"
+BEAT = [{"name": "kick", "sound": "kick.house", "values": {"click": 0.3}, "level": -1,
+         "play": [{"pattern": "X...X...X.x.X...", "from": 1, "to": 8}, {"pattern": FILL, "from": 8, "to": 9}]},
+        {"name": "clap", "sound": "kit.house_clap", "level": -15, "play": [{"pattern": "....X..g....X...", "from": 1, "to": 9}]},
+        {"name": "hat", "sound": "kit.house_hat", "level": -1, "swing": 0.2, "choke": "hats",
+         "play": [{"pattern": "..x...x...x...x.", "from": 1, "to": 9}]},
+        {"name": "hat.open", "sound": "kit.house_openhat", "level": -3, "choke": "hats",
+         "play": [{"pattern": "......x.......x.", "from": 1, "to": 9}]},
+        {"name": "piano", "sound": "keys.piano", "role": "chords", "play": [{"comp": "x...............", "from": 1, "to": 9}]},
+        {"name": "voice", "part": "voice", "play": [{"take": [9, 17], "at": 1}]}]
+
+
+def drums_of(build):
+    known = sound_registry.sounds()
+    return {t["name"].split(" ", 1)[1]: t for t in build["tracks"]
+            if " beat " in t["name"] and known[t["sound"]].role in ("kick", "snare", "hats", "percussion")}
+
+
+def test_the_build_carries_on_the_score_s_own_kit_and_beat():
+    built = bu.build("snare", 9, 8, "club", "F# minor", beat=BEAT, **MATERIAL)
+    drums = drums_of(built)
+    assert {n: t["sound"] for n, t in drums.items()} == {
+        "beat kick": "kick.house", "beat clap": "kit.house_clap", "beat hat": "kit.house_hat", "beat hat2": "kit.house_openhat"}
+    assert drums["beat kick"]["values"] == {"click": 0.3} and drums["beat hat"]["swing"] == 0.2
+    assert drums["beat kick"]["play"][0]["pattern"] == "X...X...X.x.X..."        # the section's beat, not its last bar's fill
+    assert drums["beat clap"]["play"][0]["pattern"] == "....X..g....X..."
+    assert drums["beat hat2"]["play"] == [{"pattern": "......x.......x.", "from": 9, "to": 16}]
+    assert (drums["beat kick"]["level"], drums["beat clap"]["level"], drums["beat hat"]["level"]) == (-10, -15, -7)
+    roll = next(t for t in built["tracks"] if t["name"].endswith("roll"))
+    assert (roll["sound"], roll["level"]) == ("kit.house_clap", -15 + bu.BODY)          # at the level the score gives its clap
+
+
+def test_a_thrown_hit_is_the_score_s_own_clap_at_its_level():
+    built = bu.build("hand_drums", 9, 8, "club", "F# minor", beat=BEAT)                      # no sung line to throw
+    thrown = [t for t in built["tracks"] if t["name"].endswith("throw")]
+    assert [(t["sound"], t["level"]) for t in thrown] == [("kit.house_clap", -21)]
+
+
+def test_a_beat_may_be_given_short_and_as_hits():
+    beat = [{"sound": "kick.afro", "pattern": "X.......X......."},
+            {"sound": "shaker.soft", "play": [{"hits": [[1, 1, 0.5], [2, 9, 0.7]], "bars": 2, "from": 1, "to": 9}]}]
+    drums = drums_of(bu.build("tease", 9, 8, "afro_house", "F# minor", beat=beat, **MATERIAL))
+    assert drums["beat kick"]["play"][0]["pattern"] == "X.......X......."
+    assert drums["beat hat"]["play"][0]["hits"] == [[1, 1, 0.5], [2, 9, 0.7]] and drums["beat hat"]["play"][0]["from"] == 9
+    assert set(drums) == {"beat kick", "beat hat"}                                # no piece the score does not play
+
+
+def test_a_beat_with_no_drums_in_it_is_said():
+    with pytest.raises(ValueError, match="beat"):
+        bu.build("toms", 9, 8, "club", "F# minor", beat=BEAT[-2:], **MATERIAL)
+
+
+def test_the_score_of_a_build_on_its_own_beat_can_be_played(monkeypatch):
+    # as on a machine that has its packs: what is asked here is whether the score's form is right, not what is fetched
+    here = {n: dataclasses.replace(s, ready=lambda: True) for n, s in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
+    built = bu.build("hand_drums", 9, 8, "club", "F# minor", beat=BEAT, **MATERIAL)
+    assert score.check(as_score(built), SONG) == []
 
 
 def test_the_sub_drop_is_an_effect_and_no_bass_line():
@@ -417,3 +483,32 @@ def test_every_driving_build_is_wet_three_ways_of_growing_and_throws_the_last_wo
 def test_the_quiet_build_s_room_opens_too():
     for built in (made("widen_then_alone"), made("widen_then_alone", music_bar=17)):
         assert any(what == "hall" and points[-1][1] > points[0][1] for _, what, points in moves_of(built))
+
+
+def test_the_writing_tool_and_the_agent_carry_the_beat_through():
+    made = pattern_tools.build_up(9, 8, kind="tease", voice_bar=17, beat=BEAT)
+    tracks = made["tracks"]
+    assert any(t["sound"] == "kick.house" for t in tracks) and not any(t["sound"].startswith("kit.club") for t in tracks)
+    said = agent.look(None, [{"tool": "build_up", "args": {"from_bar": 9, "kind": "tease", "voice_bar": 17, "beat": BEAT}}])
+    assert "kit.house_hat" in said
+    assert "beat" in inspect.signature(agent.TOOLS["builds"]).parameters and "no bass" in pattern_tools.build_up.__doc__
+
+
+# ---------------------------------------------------------------- what the score's checks ask of a build
+
+
+@pytest.mark.parametrize("kind", ("toms", "widen_then_alone"))
+def test_where_the_style_asks_a_silent_end_the_build_writes_the_last_beat_silent(kind, monkeypatch):
+    from djai.lean.producer import styles
+
+    # the club as it stands asks no silence before a drop (the lead's mend of 1 January 2027); a style that names
+    # "build_bars" still gets the silent end
+    assert not [f for f in made(kind, style="club", music_bar=17)["fx"] if f["kind"] == "silence"]
+    real = styles.style
+    monkeypatch.setattr(styles, "style", lambda name, variant=None: dataclasses.replace(
+        real(name, variant), rules={**real(name, variant).rules, "build_bars": [8]}) if name == "club" else real(name, variant))
+    built = made(kind, style="club", music_bar=17)
+    assert [(f["from"], f["to"]) for f in built["fx"] if f["kind"] == "silence"] == [(16.75, 17)]
+    assert score.check(as_score(built), SONG) == []
+    assert set(built["ingredients"]) == set(bu.builds_in(as_score(built))[0]["ingredients"])     # the silence is no ingredient
+    assert not [f for f in made(kind, style="house", music_bar=17)["fx"] if f["kind"] == "silence"]

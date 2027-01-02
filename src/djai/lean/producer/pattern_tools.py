@@ -684,9 +684,13 @@ SHOWN_CHARS = 5750          # under what the agent shows of one tool (agent.TOOL
 
 def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A minor", kind: str | None = None,
              voice_bar: float | None = None, tune: str | None = None, chords: list | None = None, not_like: list | None = None,
-             seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1, lows: str | None = None, reason: str | None = None, bass_line: bool = False) -> dict:
+             seed: int = 0, voice_line: list | None = None, music_bar: float | None = None, piece: int = 1, lows: str | None = None, reason: str | None = None, beat: list | None = None) -> dict:
     """A whole build-up of 4, 8 or 16 bars into a drop at from_bar + bars, to add to your score (its tracks, fx and chops).
-    End your own kick, clap, hats and bass at from_bar: the build plays them, their lows leaving step by step, then a hole.
+    End your own kick, clap, hats and bass at from_bar. beat: those drum tracks as your score has them (sound, level, values,
+    swing, pattern or play): the build carries them on, the kick's lows leaving step by step, then a hole, and rolls on your
+    clap; without it the style's kit plays a plain beat. It writes no bass (released remixes take it out before the drop):
+    write the answer's "section_why" into the build section's "why". A club build writes its last beat silent (fx "silence"):
+    name your voice track in that silence's "but" if the singer carries into the drop.
     kind: snare, hand_drums, toms, chord_pulse, swell, riff (needs tune "hook" or "riff"), tease, and loop or held_word,
     which need the singer's line: voice_line [from, to] in song bars (take one the loops tool offers), or voice_bar. The line
     comes back every 2 bars, then 1, a half, a quarter, opening and wetter toward the hole. widen_then_alone (needs the line too)
@@ -694,8 +698,7 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     not_like is a driving one. music_bar: the song bar from which its own "music" part runs under the build (give it where the
     song has one). lows: how the low end goes: "early" (out for the whole build, the usual), "late" (the last two bars, for a
     short or a second build) or "stays" (needs a reason). reason: why this shape or length; a build under 8 bars needs one too.
-    bass_line: True where your score writes "bass_line": true; the build then writes no bass, and "no bass" in the build
-    section's "why" makes the studio leave its line out there. A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
+    A long build comes in pieces: where the answer says "of": 2, ask again with piece=2, and add the plays of a
     track named as one you already have to that track. chords: the SONG's own chords at those bars, [[remix bar, name]] from the chords tool, never new ones; without
     them and without music_bar a build writes no chord, and chord_pulse and swell are not to be had. Left out, a kind is chosen. For the second build of a remix give not_like, the
     first one's "ingredients". Start your drop at "drop_at", louder than the build."""
@@ -708,7 +711,7 @@ def build_up(from_bar: float, bars: int = 8, style: str = "club", key: str = "A 
     if lows == "stays" and not (reason or "").strip():
         raise ValueError("released remixes take the bass out before every drop: give reason=\"why it stays here\"")
     made = buildups.build(kind, from_bar, bars, style, key, seed, voice_bar, tune, chords, not_like, voice_line, music_bar, lows,
-                          bass_line)
+                          beat)
     if reason:
         made["why"] = reason.strip()[:200]
     pieces = _pieces(made)

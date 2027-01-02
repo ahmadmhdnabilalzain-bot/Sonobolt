@@ -47,7 +47,7 @@ decide (the other, VocalSet, was read at its source once zenodo.org was allowed)
    (`docs/SOUND-SOURCES-20261228.md`). Taking the five `tabla_*` sounds out is a change to `hits.json` and its pack list.
 
 ## Fetch and set-up
-    python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 440 MB
+    python -m djai.lean.producer.packs fetch          # CORE_PACKS, about 500 MB
     python -m djai.lean.producer.packs fetch all      # every pack, about 1.2 GB (the choir downloads about 175 MB to keep 3)
     python -m djai.lean.producer.packs fetch NAME ... # those
 
@@ -82,3 +82,6 @@ are no longer needed. `DJAI_PRODUCER_PACKS` in `setup_env.sh` is here too; the l
 (`rack.*`, which owe what their layers owe). A new sound file needs no edit here: give it
 `files_of(name) -> [(pack, file)]`, or None for a name it has no recordings for. A new recorded sound of notes also needs
 its made stand-in in `score.MADE_INSTEAD`; the credits tests name any that is missing.
+
+**Since then (train 3):** `setup_env.sh` turns fetching by need on and no longer fetches the instrument packs;
+`DJAI_PRODUCER_PACKS=core` means the drum hits. See "Fetch by need" in the instruments page.

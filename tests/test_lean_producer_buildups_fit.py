@@ -1,4 +1,6 @@
 """The proposer of builds: only those that pass on this song are offered, and the second is not the first again."""
+from types import SimpleNamespace
+
 from djai.lean.producer import agent, buildups as bu, buildups_fit as fit
 
 HAVE = {"voice_line": [17, 19], "tune": "hook", "chords": [[9, "Am"], [13, "F"]], "music_bar": 17}
@@ -73,3 +75,82 @@ def test_each_offer_prints_its_own_song_bars():
     offered[0]["ask"], offered[1]["ask"] = {"music_bar": 17}, {"music_bar": 41}
     first, second = fit.said(offered, left).split("\n2. ")
     assert "music_bar=17" in first and "music_bar=41" in second and "music_bar=17" not in second
+
+
+# ---------------------------------------------------------------- the score's own beat
+
+BEAT = [{"name": "kick", "sound": "kick.house", "level": -1, "play": [{"pattern": "X...X...X.x.X...", "from": 25, "to": 33}]},
+        {"name": "hat", "sound": "kit.house_hat", "swing": 0.2, "play": [{"pattern": "..x...x...x...x.", "from": 25, "to": 33}]}]
+
+
+def test_the_trial_remix_plays_the_score_s_own_beat_around_the_build():
+    material = SimpleNamespace(bars=80, parts=["voice", "music"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", beat=bu.grooves(BEAT, 33), **HAVE)
+    score = fit._sketch(built, material, 17, 124.0, "club", bu.grooves(BEAT, 33))
+    own = {t["sound"]: t for t in score["tracks"] if "sound" in t and t["name"].startswith("sketch ")}
+    assert {"kick.house", "kit.house_hat"} <= set(own) and not any(s.startswith(("kick.punch", "kit.club")) for s in own)
+    assert own["kick.house"]["level"] == -1 and own["kick.house"]["play"][-1]["pattern"] == "X...X...X.x.X..."
+    assert own["kit.house_hat"]["play"][0]["from"] == 1                  # the verse before has its hats, no full beat
+    assert [p["from"] for p in own["kick.house"]["play"]] == [fit.TRIAL + 8]
+
+
+def test_the_beat_is_read_where_the_build_begins_not_where_the_trial_puts_it():
+    later = [{"sound": "kick.house", "play": [{"pattern": "X...............", "from": 1, "to": 9},
+                                              {"pattern": "X...X...X...X...", "from": 25, "to": 33}]}]
+    built = bu.build("toms", 5, 8, key="A minor", beat=bu.grooves(later, 33), **HAVE)
+    kick = next(t for t in built["tracks"] if t["name"].endswith("beat kick"))
+    assert kick["play"][0]["pattern"] == "X...X...X...X..."
+
+
+def test_the_offered_call_says_to_give_the_same_beat_again():
+    offered, left = fit.pick(build, refuses(), ["toms", "riff"], from_bars=(33,))
+    text = fit.said(offered, left, ask={"beat": BEAT, "music_bar": 17})
+    assert "beat=<your drum tracks, as here>" in text and "kick.house" not in text
+
+
+# ---------------------------------------------------------------- old drums under the build
+
+
+def bleeds(built):
+    return (True, "level swing 2.4 dB") if built.get("bare") else (False, "old_drums: Old drums are left in the takes")
+
+
+def again(built, why):
+    return {**built, "bare": True} if why.startswith("old_drums") and not built.get("bare") else None
+
+
+def test_a_kind_whose_music_brings_old_drums_is_tried_again_without_the_music():
+    offered, left = fit.pick(build, bleeds, ["toms", "riff"], from_bars=(33,), again=again)
+    assert [(o["build"]["kind"], o["build"]["bare"]) for o in offered] == [("toms", True)] and left == []
+
+
+def test_a_kind_that_fails_for_another_reason_is_not_tried_again():
+    offered, left = fit.pick(build, refuses("toms"), ["toms"], from_bars=(33,), again=again)
+    assert offered == [] and [kind for kind, _ in left] == ["toms"]
+
+
+def test_of_the_lines_on_old_drums_only_a_fault_in_the_build_s_bars_counts():
+    line = lambda name, state, bar, text: SimpleNamespace(name=name, state=state, bar=bar, text=text)
+    lines = [line("old_drums", "fault", 5, "Old drums are left: track 'b5 bed'. Measured: x"), line("flam", "unsure", 6, "a flam"),
+             line("old_drums_trace", "fault", 1, "found in bars 1-4")]
+    assert fit.brought(lines, 5, 13) == ["old_drums: Old drums are left: track 'b5 bed'."]
+
+
+def test_the_offered_call_gives_the_key_and_the_chords_the_build_was_made_with():
+    material = SimpleNamespace(key="G minor", chords=[[17, "Gm"], [21, "Eb"]], parts=["voice", "music"])
+    ask = fit.asked({"style": "club", "tune": "hook"}, material, 17, [17, 19], 33, 8, bare=False)
+    assert ask["key"] == "G minor" and ask["chords"] == [[33, "Gm"], [37, "Eb"]] and ask["music_bar"] == 17
+    assert "music_bar" not in fit.asked({"style": "club"}, material, 17, [17, 19], 33, 8, bare=True)
+    text = fit.said([{"build": build("toms", 33), "said": "x", "not_like": [], "ask": ask}], [])
+    assert 'key="G minor"' in text and 'chords=[[33, "Gm"], [37, "Eb"]]' in text
+
+
+def test_the_trial_remix_has_a_drop_long_enough_to_be_the_loudest_eight_bars():
+    material = SimpleNamespace(bars=80, parts=["voice", "music"], key="A minor", cents=0.0)
+    built = bu.build("toms", fit.TRIAL, 8, key="A minor", **HAVE)
+    score = fit._sketch(built, material, 17, 124.0, "club")
+    drop = next(s for s in score["sections"] if s["kind"] == "drop")
+    assert (drop["from"], drop["to"]) == (13, 21)
+    kick = next(t for t in score["tracks"] if t["name"] == "sketch kick")
+    assert kick["play"][-1]["to"] == 21
+    assert next(t for t in score["tracks"] if t["name"] == "sketch music")["play"][-1] == {"take": [25, 33], "at": 13}

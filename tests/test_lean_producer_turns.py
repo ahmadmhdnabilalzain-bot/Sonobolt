@@ -1,10 +1,11 @@
 """Turns: every border between two sections gets a small, fitting mark, never the same twice in a row and never over a sung
 word; a check names the borders that have none."""
+import dataclasses
 import json
 
 import pytest
 
-from djai.lean.producer import agent, buildups, score, turns
+from djai.lean.producer import agent, buildups, score, sound_registry, turns
 
 SECTIONS = [{"name": n, "kind": k, "from": a, "to": b} for n, k, a, b in (
     ("intro", "intro", 1, 9), ("verse", "verse", 9, 25), ("pre", "pre", 25, 33), ("chorus", "chorus", 33, 49), ("build", "build", 49, 57),
@@ -42,7 +43,10 @@ def test_never_the_same_twice_in_a_row_and_never_over_a_sung_word(seed):
             assert turn["at"] - end <= 1 and not any(a < turn["at"] + 0.5 and b > turn["at"] for a, b in SUNG)
 
 
-def test_it_can_be_played_with_the_voice_left_in_the_empty_beat():
+def test_it_can_be_played_with_the_voice_left_in_the_empty_beat(monkeypatch):
+    # as on a machine that has its packs: what is asked here is whether the score's form is right, not what is fetched
+    here = {n: dataclasses.replace(s, ready=lambda: True) for n, s in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
     made = turns.turns(SECTIONS, SUNG, voice_tracks=["voice"])
     voice = {"name": "voice", "part": "voice", "play": [{"take": [1, 113], "at": 1}]}
     if made["voice_fx"]:

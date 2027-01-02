@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 
 import numpy as np
 import pytest
@@ -111,14 +112,20 @@ def test_beside_a_clap_and_hats_it_gives_up_its_claps_and_jingles_and_softens_on
     assert _hits_of(maq(hats=False), "riq") and not _hits_of(maq(), "riq")
 
 
-def test_the_rhythm_tracks_share_a_bus_that_cuts_where_clap_and_hats_speak():
+def _as_with_its_packs(monkeypatch):
+    """As on a machine that has its packs: what is asked is whether the score's form is right, not what is fetched."""
+    here = {n: dataclasses.replace(s, ready=lambda: True) for n, s in sound_registry.sounds().items()}
+    monkeypatch.setattr(sound_registry, "sounds", lambda: here)
+
+
+def test_the_rhythm_tracks_share_a_bus_that_cuts_where_clap_and_hats_speak(monkeypatch):
+    _as_with_its_packs(monkeypatch)
     out = rc.written_out(_score())
     bus = out["buses"]["gulf room"]
     assert sorted(bus["tracks"]) == sorted(t["name"] for t in out["tracks"] if t["name"].startswith("gulf"))
     hz, db, _ = bus["strip"][0]["bands"][0]
     assert 1600 <= hz <= 4000 and db < 0
-    if all(t["sound"] in sound_registry.sounds() for t in out["tracks"]):
-        assert score.check(out) == []
+    assert score.check(out) == []
 
 
 def test_a_score_without_a_rhythm_comes_back_as_it_was_and_an_unknown_name_is_said():

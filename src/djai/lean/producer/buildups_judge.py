@@ -2,6 +2,7 @@
 measured half bar by half bar the way the released remixes were (DJAI-683).
 
     python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER [--kinds toms,loop] [--style club|auto] [--bars 8]
+    python -m djai.lean.producer.buildups_judge SONG_FOLDER OUT_FOLDER --offers     # every check over every offered build
 
 The remix is ``render_demo.score_for`` (a plain hand-written one for any song); its first build is replaced. One wav a kind
 (8 bars before, the build, 8 after) and ``figures.json`` (with what the checks' ``builds`` line says) go to OUT_FOLDER; keep it
@@ -19,6 +20,7 @@ from __future__ import annotations
 import argparse
 import copy
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -126,6 +128,70 @@ def chosen_style(material, asked: str) -> str:
     return styles.fits(material)[0][0]
 
 
+def style_beat(style: str) -> list[dict]:
+    """A drum section as a score of this style writes it: the style's kit playing its first pattern of each family."""
+    from . import styles
+
+    written, kit, out = styles.style(style), {"afro_house": "afro"}.get(style, style), []
+    made = dict(zip(("kick", "clap", "hat"), buildups._MADE.get(style, buildups._MADE["club"])))
+    for role, piece in (("kick", "kick"), ("snare", "clap"), ("hats", "hat"), ("percussion", "perc")):
+        if usual := written.patterns(role, 1.0):
+            sound = buildups._first(f"kit.{kit}_{piece}", made.get(piece, made["hat"]))
+            out.append({"name": piece, "sound": sound, "level": buildups.levels(kit)[piece], "play": [{"pattern": usual[0].pattern}]})
+    return out
+
+
+def plain(trial: dict, start: int) -> dict:
+    """The trial remix with its build taken out: the beat and the music of the drop run from ``start`` instead."""
+    score = copy.deepcopy(trial)
+    mark = f"build@{start:g} "
+    drop = next(s for s in score["sections"] if s["kind"] == "drop")["from"]
+    score["tracks"] = [t for t in score["tracks"] if not str(t.get("why", "")).startswith(mark)]
+    score["fx"] = [f for f in score.get("fx") or [] if not str(f.get("why", "")).startswith(mark)]
+    score.pop("chops", None)
+    for track in score["tracks"]:
+        clips = [p for p in track["play"] if p.get("from") == drop]
+        track["play"] = [*({**p, "from": start, "to": drop} for p in clips), *track["play"]]
+        takes = [p for p in track["play"] if p.get("at") == drop]
+        track["play"] = [*({"take": [p["take"][0] - (drop - start), p["take"][0]], "at": start} for p in takes
+                           if p["take"][0] - (drop - start) >= 1), *track["play"]]
+    return score
+
+
+def refused(lines: list, before: list, start: int, drop: int) -> list[str]:
+    """The faults a build brought: a line that faults with it and not without, or that names the build's bars or tracks."""
+    was = {x.name: x.state for x in before}
+    return [f"{x.name} (bar {x.bar}): {x.text.split(' Measured')[0]}" for x in lines if x.state == "fault"
+            and (was.get(x.name) != "fault" or f"b{start:g} " in x.text or (x.bar is not None and start <= x.bar < drop))]
+
+
+def check_offers(material, out: Path, names: list[str]) -> dict:
+    """Every build the proposer offers for this song in each style, run through every check line and the score's checks."""
+    from . import buildups_fit as fit, checks, render, score as scores, style_rules      # deferred: slow
+
+    line = _sung_line(material)
+    bar, rows = int(line[0]) if line else 1, {}
+    for style in names:
+        beat = style_beat(style)
+        offered, left, trial = fit.offers(material, 33, bar, 73, 8, list(line) if line else None, "hook", style, beat=beat)
+        rows[style] = {"left out": dict(left), "offered": []}
+        for one in offered:
+            tried = trial(one)
+            bare = plain(tried, fit.TRIAL)
+            drop = one["build"]["drop_at"] - one["build"]["from"] + fit.TRIAL
+            whole = [checks.check(render.render(s, material), s, material) for s in (tried, bare)]
+            said = refused(whole[0], whole[1], fit.TRIAL, drop)
+            written = scores.check(tried)
+            rules = [x for x in style_rules.faults({**tried, "sections": [
+                {**s, "why": one["build"]["section_why"]} if s["kind"] == "build" else s for s in tried["sections"]]}, material)
+                if "build" in x]
+            rows[style]["offered"].append({"kind": one["build"]["kind"], "said": one["said"], "checks": said, "score": written, "rules": rules})
+            sys.stdout.write(f'{style} {one["build"]["kind"]} {json.dumps(rows[style]["offered"][-1])}\n')
+            sys.stdout.flush()
+        (out / "offers.json").write_text(json.dumps(rows, indent=1), encoding="utf-8")
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument("song")
@@ -133,12 +199,19 @@ def main(argv: list[str] | None = None) -> int:
     ask.add_argument("--kinds", default=",".join(buildups.KINDS))
     ask.add_argument("--style", default="club")
     ask.add_argument("--bars", type=int, default=8, choices=buildups.LENGTHS)
+    ask.add_argument("--offers", action="store_true", help="run every check over every build the proposer offers, in each style")
     got = ask.parse_args(argv)
     import soundfile as sf
 
     from . import checks, material as reader, render, render_demo      # deferred: slow
 
     material = reader.load(got.song)
+    if got.offers:
+        from . import styles
+
+        got.out.mkdir(parents=True, exist_ok=True)
+        check_offers(material, got.out, list(styles.names()) if got.style == "club" else got.style.split(","))
+        return 0
     got.style = chosen_style(material, got.style)
     print("style", got.style, flush=True)
     score = render_demo.score_for(material, got.style)

@@ -32,10 +32,21 @@ def test_the_data_file_is_sound():
 def test_the_released_remix_s_form_is_the_one_read():
     held = forms.form(HELD)
     assert [(s.job, s.bars) for s in held.sections] == [
-        ("mix-in", 8), ("hook", 8), ("verse", 24), ("ride", 6), ("build", 4), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
+        ("mix-in", 8), ("hook", 8), ("verse", 20), ("ride", 6), ("build", 8), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
         ("drop-chops", 6), ("drop-sung", 10), ("hook", 9), ("mix-out", 8)]
     assert sum(s.bars for s in held.sections) == 120
     assert "bass" in held.sections[2].plays and held.sections[4].build
+    assert "written as 8" in held.source                          # the release's 4 bars of build, at the owner's least
+
+
+def test_every_build_is_of_eight_bars_or_more_in_every_cut():
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            short = [s.bars for s in forms.adapt(forms.form(name), length) if s.job == "build" and s.bars < 8]
+            assert not short, (name, length, short)
+    data = forms.read()
+    next(s for s in data["forms"][0]["sections"] if s["job"] == "build")["bars"] = 4
+    assert any("a build is of 8 bars or more" in p for p in forms.problems(data))
 
 
 def test_the_low_end_runs_under_the_singer_in_every_form():
@@ -185,7 +196,7 @@ def score_(second: dict, kind="drop"):
 def test_the_same_job_again_with_nothing_new_is_a_fault():
     got = forms.faults(score_(None))
     assert len(got) == 1 and "'two' (bars 17 to 25)" in got[0] and "'one'" in got[0] and "nothing new" in got[0]
-    assert style_rules.faults(score_(None), song()) == got          # said with the style's rules, which house has none of
+    assert set(got) <= set(style_rules.faults(score_(None), song()))          # said beside the style's own rules
 
 
 @pytest.mark.parametrize("second", [
@@ -225,3 +236,83 @@ def test_the_tool_lists_the_forms_and_fits_one():
     assert "radio" in text and "drop-sung" in text and '"take"' in text and "% of the distinct lines" in text and '"bass_line": true' in text
     with pytest.raises(ValueError, match="no form"):
         forms.tool(song(), name="polka")
+
+
+def test_a_bar_a_hair_short_of_whole_is_the_whole_bar():
+    """Sums of sixteenths come out a hair under: the take must not lose a bar by it."""
+    got = forms._take("music", 98.062, 98.062 + (168 - 167.062), 167.9999999999)
+    assert got["take"] == [98.062, 99] and got["at"] == 168
+
+
+# ---------------------------------------------------------------- no take is offered that holds the song's old drums
+def drummed(fault=(), unsure=(), repeats=None, **more):
+    """A song whose instrument parts hold old drums over these song bars; ``repeats``: ``{(a, b): the clean place}``."""
+    material = song(**more)
+
+    def take_drums(part, a, b, highpass=0.0):
+        for state, spans in (("fault", fault), ("unsure", unsure)):
+            if part != "voice" and any(a < y and b > x for x, y in spans):
+                return {"state": state, "share": 0.12}
+        return {"state": "ok", "share": 0.0}
+
+    def clean_take(part, a, b, highpass=0.0):
+        if take_drums(part, a, b)["state"] == "ok":
+            return a, b
+        return (repeats or {}).get((a, b))
+
+    material.take_drums, material.clean_take = take_drums, clean_take
+    return material
+
+
+def instruments(plan):
+    return [(s, t) for s in plan["sections"] for t in s["takes"] if t["part"] != "voice"]
+
+
+def test_a_song_with_no_old_drums_is_planned_as_before():
+    got, before = forms.plan(HELD, drummed()), forms.plan(HELD, song())
+    assert [s["takes"] for s in got["sections"]] == [s["takes"] for s in before["sections"]]
+    assert not any(s["instead"] for s in got["sections"])
+
+
+def test_no_instrument_take_the_check_would_refuse_is_ever_written():
+    material = drummed(fault=[(5, 9), (20, 60)])
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            bad = [t for _, t in instruments(forms.plan(name, material, length)) if material.take_drums(t["part"], *t["take"])["state"] == "fault"]
+            assert not bad, (name, length, bad)
+
+
+def test_the_same_music_from_a_clean_place_is_taken_first_and_said():
+    plan = forms.plan(HELD, drummed(fault=[(5, 9)], repeats={(5, 9): (81, 85)}))
+    hook = next(s for s in plan["sections"] if s["job"] == "hook")
+    assert [(t["take"], t["at"]) for t in hook["takes"] if t["part"] == "melody"][:1] == [([81, 85], hook["from"])]
+    assert any("song bars 81 to 85" in line and "in place of 5 to 9" in line and "12%" in line for line in hook["instead"])
+
+
+def test_the_hook_with_no_clean_place_is_played_on_a_recorded_instrument():
+    plan = forms.plan(HELD, drummed(fault=[(5, 9), (81, 85)]))
+    hook = next(s for s in plan["sections"] if s["job"] == "hook")
+    assert not [t for t in hook["takes"] if t["part"] == "melody"]
+    said = " ".join(hook["instead"])
+    assert "on a recorded instrument" in said and f'{{"tune": "hook", "from": {hook["from"]}, "to": ' in said
+    assert "on a recorded instrument" in forms.tool(drummed(fault=[(5, 9), (81, 85)]), name=HELD)
+
+
+def test_under_the_singer_a_dirty_stretch_with_no_clean_place_leaves_our_pad_and_bass():
+    plan = forms.plan(HELD, drummed(fault=[(9, 120)]))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    assert not [t for t in verse["takes"] if t["part"] != "voice"] and [t for t in verse["takes"] if t["part"] == "voice"]
+    assert any("our own pad" in line and "bass" in line for line in verse["instead"]) and not any("tune" in x for x in verse["instead"])
+
+
+def test_only_the_dirty_stretch_of_a_long_take_is_given_up():
+    plan = forms.plan(HELD, drummed(fault=[(17, 19)]))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    left = [t["take"] for t in verse["takes"] if t["part"] != "voice"]
+    assert left and not any(a < 19 and b > 17 for a, b in left) and any(b <= 17 for _, b in left) and any(a >= 19 for a, _ in left)
+
+
+def test_an_unsure_stretch_with_no_clean_place_stays_and_says_so():
+    plan = forms.plan(HELD, drummed(unsure=[(9, 120)]))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    assert [t for t in verse["takes"] if t["part"] != "voice"] and any("listen" in line for line in verse["instead"])
