@@ -23,7 +23,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import agent, buildups_fit, drum_sets, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
+from . import agent, buildups_fit, drum_sets, engineer, forms, kick_choice, pattern_tools, rhythm_choice, score as scores, sound_registry, style_rules, styles, tone_sets
 
 KICK = kick_choice.choose
 OFFERS = buildups_fit.offers
@@ -271,6 +271,14 @@ def _doubling(said: _Said, table, hook_takes: list, chosen: str | None = None) -
                                  ("style", f"{sound}: the first the style lists")), [name])
 
 
+def _chords_alone(score: dict, plan: dict, up_db: float) -> None:
+    """In a drop with no take of the recording the chords carry the middle alone: they stand ``up_db`` higher there."""
+    alone = [(s["from"], s["to"]) for s in plan["sections"] if s["kind"] == "drop" and not s.get("takes") and "chords" in s["plays"]]
+    if alone and any(t["name"] == "chords" for t in score["tracks"]):
+        if not engineer._section_level(score, "chords", alone, up_db):
+            engineer._level(score, "chords", up_db)
+
+
 def _voice_sends(said: _Said, table) -> None:
     """The style's sends for the singer, written out: the renderer gives them anyway, but the check reads the score."""
     names = [t["name"] for t in said.tracks if t.get("part") == "voice"]
@@ -394,6 +402,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
             t["fx"] = turns["voice_fx"]
     said.chose("borders", "section_turns", ", ".join(f"bar {x['at']:g} {x.get('way') or x.get('means')}" for x in turns["turns"]), names)
     _doubling(said, table, hook_takes, tones["lead"])
+    _chords_alone(score, plan, tones["chords_db_alone"])
     _voice_sends(said, table)
     _playable(said)
     _refused(said, material, score, "hook doubling")

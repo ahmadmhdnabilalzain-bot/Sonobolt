@@ -2,7 +2,7 @@
 
     python -m djai.lean.producer.tone_sets BOOTH_FOLDER [--style house] [--seed N]
 
-``choose(style, card(material), seed=0)`` gives ``{"lead", "chords", "pad", "why"}``. What the song gives decides where it
+``choose(style, card(material), seed=0)`` gives ``{"lead", "chords", "pad", "chords_db_alone", "why"}``; the chords stand that much higher where no take plays with them. What the song gives decides where it
 can: a tune of long notes takes a held sound and one of short notes a struck or plucked one; a song whose own instrument
 is bright takes a darker sound beside it, a dull one a brighter; a song the singer fills takes quiet chords and a dark
 pad; quarter tones leave out what cannot play them; and the lead's range has to hold the tune. Among what is left the
@@ -54,14 +54,17 @@ LEADS = {
     "reggaeton": ("pluck.pop", "pluck.sharp_string", "synth.pluck_bright", "keys.piano", "guitar.nylon", "reed.sax"),
     "future_rave": ("lead.rave", "lead.club", "synth.pluck_bright", "synth.reed_loud", "pluck.sharp_string", "pluck.pop"),
 }
+# A chord sound fills the middle: at least 39 % of its power in 250 Hz to 1.2 kHz and 9 % of it over 630 Hz, measured on
+# four held triads of each. Left out for that: pad.warm, pad.dark, keys.epiano, keys.organ_deep (the soft and low ones).
 CHORDS = {
-    "club": ("pad.warm", "chords.wide", "keys.piano", "stab.brass"),
-    "afro_house": ("pad.warm", "keys.epiano", "keys.organ_deep", "stab.deep"),
-    "amapiano": ("keys.epiano", "keys.organ_deep", "epiano.wurli", "pad.warm"),
-    "house": ("keys.house_piano", "keys.organ_stab", "keys.epiano", "stab.deep", "keys.organ"),
-    "reggaeton": ("pluck.pop", "keys.piano", "latin.tres", "stab.brass", "keys.epiano"),
-    "future_rave": ("stab.saw", "chords.wide", "stab.noise", "stab.brass"),
+    "club": ("chords.wide", "keys.piano", "stab.brass", "keys.organ"),
+    "afro_house": ("stab.deep", "keys.organ", "epiano.wurli", "keys.piano"),
+    "amapiano": ("epiano.wurli", "keys.organ", "keys.piano", "keys.organ_stab"),
+    "house": ("keys.house_piano", "keys.organ_stab", "stab.deep", "keys.organ"),
+    "reggaeton": ("keys.piano", "latin.tres", "stab.brass", "keys.organ"),
+    "future_rave": ("chords.wide", "stab.saw", "stab.brass"),
 }
+ALONE_DB = 4.0       # chords where nothing of the recording plays with them: they carry the middle alone
 PADS = ("pad.warm", "pad.atmos", "pad.moving", "pad.dark", "keys.organ_deep", "strings.section")
 
 
@@ -162,7 +165,7 @@ def _pick(names: tuple, of: Card, job: str, style: str, seed: int, held: bool | 
 
 
 def choose(style: str, of: Card, seed: int = 0) -> dict:
-    """``{"lead", "chords", "pad", "why"}``; None for a job nothing here can do. Another ``seed``, another choice."""
+    """``{"lead", "chords", "pad", "chords_db_alone", "why"}``; None for a job nothing here can do. Another ``seed``, another choice."""
     why = []
     held = None if of.note_len is None else of.note_len >= HELD_SIXTEENTHS
     if held is not None:
@@ -185,7 +188,8 @@ def choose(style: str, of: Card, seed: int = 0) -> dict:
         why.append("quarter tones: only what can play them leads")
     return {"lead": _pick(LEADS[style], of, "lead", style, seed, held, bright),
             "chords": _pick(CHORDS[style], of, "chords", style, seed, None, behind),
-            "pad": _pick(PADS, of, "pad", style, seed, None, behind), "why": "; ".join(why) or "by the song's number"}
+            "pad": _pick(PADS, of, "pad", style, seed, None, behind), "chords_db_alone": ALONE_DB,
+            "why": "; ".join(why) or "by the song's number"}
 
 
 def main(argv: list[str]) -> int:

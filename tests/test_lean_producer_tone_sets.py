@@ -1,7 +1,9 @@
 """Which lead, chords and pad a song gets (DJAI-683): different songs differ, and no choice breaks a hard limit."""
 from __future__ import annotations
 
+import numpy as np
 import pytest
+import soundfile as sf
 
 from djai.lean.producer import instrument_fit, sound_registry, styles, tone_sets
 from djai.lean.producer.tone_sets import BRIGHT, CHORDS, LEADS, PADS, Card
@@ -50,3 +52,33 @@ def test_the_song_steers_the_choice():
     assert sum(tone_sets._TAGS[n][1] == BRIGHT for n in bright) > sum(tone_sets._TAGS[n][1] == BRIGHT for n in soft)
     filled = [tone_sets.choose("afro_house", card(i, singing=0.95))["pad"] for i in range(40)]
     assert all(tone_sets._TAGS[n][1] == tone_sets.DARK for n in filled) or sum(tone_sets._TAGS[n][1] == 0 for n in filled) > 30
+
+
+@pytest.mark.parametrize("name", sorted({n for names in CHORDS.values() for n in names}))
+def test_a_chord_sound_fills_the_middle(name):
+    sound = SOUNDS[name]
+    if not sound.ready():
+        pytest.skip(f"{name} cannot play on this machine")
+    chords = ((55, 58, 62), (53, 57, 60), (51, 55, 58), (50, 53, 57))
+    events = [sound_registry.Event(bar * 1.92, 1.8, float(min(max(p, sound.low), sound.high)), 0.75, bar * 3 + i)
+              for bar, chord in enumerate(chords) for i, p in enumerate(chord)]
+    try:
+        audio = np.asarray(sound.make(events, 44100, sound.values()), np.float64).mean(axis=1)
+    except (sf.LibsndfileError, FileNotFoundError):
+        pytest.skip(f"a recording of {name} is not on this machine")
+    power = np.abs(np.fft.rfft(audio)) ** 2
+    hz = np.fft.rfftfreq(len(audio), 1 / 44100)
+    share = lambda low, high: 100 * power[(hz >= low) & (hz < high)].sum() / power.sum()
+    assert share(250, 1200) >= 38 and share(630, 20000) >= 9, (share(250, 1200), share(630, 20000))
+
+
+def test_chords_come_up_in_a_drop_where_nothing_of_the_recording_plays():
+    from djai.lean.producer import draft
+
+    score = {"tracks": [{"name": "chords", "sound": "keys.organ"}]}
+    plan = {"sections": [{"name": "a", "kind": "drop", "from": 9, "to": 17, "takes": [], "plays": ["chords"]},
+                         {"name": "b", "kind": "drop", "from": 25, "to": 33, "takes": [{"part": "voice"}], "plays": ["chords"]},
+                         {"name": "c", "kind": "break", "from": 17, "to": 25, "takes": [], "plays": ["chords"]}]}
+    draft._chords_alone(score, plan, 4.0)
+    held = score["tracks"][0]["moves"]["level"]
+    assert [p[1] for p in held if p[0] == 9] == [4.0] and all(p[1] == 0 for p in held if p[0] in (17, 25))
