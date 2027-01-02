@@ -23,6 +23,7 @@ from .render_track import Built
 LEAN = Path(__file__).resolve().parents[1]
 MAKES_SOUND = ("producer/**/*.py", "producer/**/*.json", "producer/**/*.toml", "daw/*.py", "booth/fx_*.py", "booth/song.py",
                "stretch.py", "mastering.py")
+NOT_SOUND = ("checks.py", "checks_steps.py", "gate.py", "voice_out.py", "agent.py", "__main__.py")    # judge or call, never make
 MEMORY_BYTES, DISK_BYTES = 1_200_000_000, 4_000_000_000
 
 
@@ -30,7 +31,7 @@ MEMORY_BYTES, DISK_BYTES = 1_200_000_000, 4_000_000_000
 def fingerprint() -> str:
     """What the sound is made with, as it is on this machine now."""
     said = hashlib.sha256(f"{np.__version__} {scipy.__version__}".encode())
-    for path in sorted(p for pattern in MAKES_SOUND for p in LEAN.glob(pattern)):
+    for path in sorted(p for pattern in MAKES_SOUND for p in LEAN.glob(pattern) if p.name not in NOT_SOUND):
         said.update(path.relative_to(LEAN).as_posix().encode())
         said.update(path.read_bytes())
     # a sound that plays on Surge XT, or a rack that takes other layers with it, is another sound without it
