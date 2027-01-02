@@ -876,3 +876,38 @@ def test_less_of_our_beat_is_offered_only_where_one_plays_and_twice_at_most():
         return {"entry_bar": 8, "groove": {"beat_under": {"runs": [{"bars": [0, 11], **run}]}}}
     assert engine._softer(report(), []) == ["less_beat_after"] == engine._softer(report(), ["less_beat_after"])
     assert engine._softer(report(), ["less_beat_after"] * 2) == engine._softer(report(own_drums_bars=[8, 9, 10, 11]), []) == engine._softer({"entry_bar": 8}, []) == []
+
+
+def _count_of(chords=(0.68, 0.06), bass=(0.55, 0.35), n=(80, 300), blocks=4, bad_blocks=0):
+    """What ``count_place`` read: (share on the beat, share half a beat beside) of chords and bass, over the song and by
+    blocks; the last ``bad_blocks`` of them lean the other way."""
+    def part(shares, count):
+        on, half = shares
+        row = lambda flip: [half if flip else on, 0.0, on if flip else half, 0.0]
+        return {"n": count, "share": row(False),
+                "blocks": [[1 + 16 * k, count // blocks, row(k >= blocks - bad_blocks), [0, 0, 0, 0]] for k in range(blocks)]}
+    return {"parts": {"chords": part(chords, n[0]), "bass": part(bass, n[1])}}
+
+
+@pytest.mark.parametrize("place, state", [
+    (_count_of(), "unsure"),                                  # bass and chords keep to our beat
+    (None, "fault"),                                          # nothing read of them
+    (_count_of(chords=(0.4, 0.25)), "fault"),                 # chords not twice as often on it as beside it
+    (_count_of(bass=(0.4, 0.45)), "fault"),                   # the bass more often beside it
+    (_count_of(n=(8, 300)), "fault"),                         # too few chord changes
+    (_count_of(n=(80, 30)), "fault"),                         # too few bass notes
+    (_count_of(bad_blocks=2), "fault"),                       # half of the song turns: not in most blocks
+    (_count_of(chords=(0.06, 0.68), bass=(0.35, 0.55)), "fault"),       # the count is half a beat out
+])
+def test_singing_beside_the_beat_is_no_fault_where_bass_and_chords_keep_to_it(place, state):
+    sung = sheets.Line("every bar", "lines_on_beat", sheets.FAULT, "half a beat beside", "x")
+    got = _named(sheets._weighed([sung], place))["lines_on_beat"]
+    assert got.state == state and ("on purpose" in got.says) == (state == "unsure")
+
+
+def test_the_count_of_bass_and_chords_takes_nothing_from_beat_one():
+    one = sheets.Line("intro", "beat_one", sheets.FAULT, "300 ms into each beat.", "x", 300.0, 20.0)
+    first = sheets.Line(sheets.PLAIN, "first_beat", sheets.OK, "", "x")
+    sung = sheets.Line("every bar", "lines_on_beat", sheets.FAULT, "half a beat beside", "x")
+    got = _named(sheets._weighed([one, first, sung], _count_of()))
+    assert (got["beat_one"].state, got["lines_on_beat"].state) == (sheets.FAULT, sheets.UNSURE)

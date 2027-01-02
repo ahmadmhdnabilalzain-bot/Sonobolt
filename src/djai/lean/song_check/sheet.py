@@ -817,8 +817,23 @@ def _in_file_bars(line: Line, entry_bar: int) -> Line:
                    bars=(int(at),) if line.state != OK and at >= 1 else ())
 
 
-def _weighed(lines: list[Line]) -> list[Line]:
-    """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro."""
+def _bass_and_chords_hold(place: dict | None) -> bool:
+    """Chords and bass each clearly on our beat by ``count_place``: the chords at least twice as often on it as half a beat beside, the bass more often on it than beside, each with enough
+    events, over the song and in ``count_place.BLOCKS_AGREE`` of the blocks that hold enough to be read."""
+    parts = (place or {}).get("parts") or {}
+    for name, clear in (("chords", lambda s: s[0] > 0 and s[0] >= 2 * s[2]), ("bass", lambda s: s[0] > s[2])):
+        part = parts.get(name)
+        if not part or part["n"] < count_place.MIN_EVENTS[name] or not clear(part["share"]):
+            return False
+        blocks = [share for _, n, share, *_ in part["blocks"] if n >= count_place.MIN_IN_BLOCK[name]]
+        if not blocks or sum(map(clear, blocks)) < count_place.BLOCKS_AGREE * len(blocks):
+            return False
+    return True
+
+
+def _weighed(lines: list[Line], place: dict | None = None) -> list[Line]:
+    """Lines that only mean something together (what the DJ asked for, 28 December): beat 1 by two readings, the bass beside the level of its intro, the singing beside where bass and
+    chords fall (``place``: the build's ``count_place``)."""
     by = {x.name: x for x in lines}
     one, first = by.get("beat_one"), by.get("first_beat")
     level, bass = by.get("intro_level"), by.get("intro_bass")
@@ -833,6 +848,9 @@ def _weighed(lines: list[Line]) -> list[Line]:
     if level and bass and bass.state == FAULT and None not in (level.value, bass.value, bass.limit) and abs(bass.value - level.value) <= abs(bass.limit):
         by["intro_bass"] = replace(bass, state=UNSURE, says=f"{bass.says} The whole intro is quieter too ({level.value:+.1f} dB against the fullest "
                                    "8 bars), so its bass is not clearly thin beside the rest of it")
+    sung_at = by.get("lines_on_beat")
+    if sung_at is not None and sung_at.state == FAULT and _bass_and_chords_hold(place):
+        by["lines_on_beat"] = replace(sung_at, state=UNSURE, says=sung_at.says + ". But bass and chords keep to our beat: a singer beside the beat on purpose")
     ok = {n for n in ("song_beat_one", "beat_one", "lines_on_beat") if n in by and by[n].state == OK}
     settled = "song_beat_one" in ok and len(ok) > 1 and by["beat_one"].state != FAULT
     if "mix_in" in by and one and not settled:
@@ -880,7 +898,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     lines += [Line(CHECKS[name][0], name, MISSING, f"{CHECKS[name][1]}: the build did not check it", "not read") for name in sorted(missing)]
     if not grid.one:                                                      # the check read the first tempo alone
         lines = [replace(x, says=x.says.replace(CHECKS["one_tempo"][1], f"one tempo up to bar {grid.anchors[1].bar + 1}", 1)) if x.name == "one_tempo" else x for x in lines]
-    lines = _weighed(lines)
+    lines = _weighed(lines, (report.get("one_tempo") or {}).get("count_place"))
     if intro_only:
         lines = _for_intro(lines)
     lines.sort(key=lambda x: HEADINGS.index(x.heading))
