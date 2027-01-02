@@ -32,7 +32,7 @@ def test_the_data_file_is_sound():
 def test_the_released_remix_s_form_is_the_one_read():
     held = forms.form(HELD)
     assert [(s.job, s.bars) for s in held.sections] == [
-        ("mix-in", 8), ("hook", 8), ("verse", 20), ("ride", 6), ("build", 8), ("drop-chops", 6), ("drop-sung", 10), ("verse", 21),
+        ("mix-in", 8), ("hook", 8), ("verse", 20), ("ride", 6), ("build", 8), ("drop-chops", 6), ("drop-sung", 10), ("verse", 13), ("build", 8),
         ("drop-chops", 6), ("drop-sung", 10), ("hook", 9), ("mix-out", 8)]
     assert sum(s.bars for s in held.sections) == 120
     assert "bass" in held.sections[2].plays and held.sections[4].build
@@ -360,3 +360,98 @@ def test_a_drop_holds_one_hook_bar_at_its_seventh_and_then_a_sung_bar_every_seco
 
 def test_the_club_style_offers_the_released_shapes():
     assert {SUNG_FIRST, HOOK_BAR} <= set(styles.style("club").forms)
+
+
+# ---------------------------------------------------------------- every drop has its own build
+def drop_groups(sections):
+    """``(the job before each run of drop sections, its first job)``."""
+    out = []
+    for k, s in enumerate(sections):
+        if forms.JOBS[s.job] == "drop" and (k == 0 or forms.JOBS[sections[k - 1].job] != "drop"):
+            out.append((sections[k - 1] if k else None, s))
+    return out
+
+
+def test_no_form_is_offered_with_a_drop_that_has_no_build_of_its_own():
+    offered = {*forms.names(), *(name for style in styles.names() for name in styles.style(style).forms)}
+    assert len(offered) >= 7
+    for name in sorted(offered):
+        for length in forms.LENGTHS:
+            groups = drop_groups(forms.adapt(forms.form(name), length))
+            assert groups, (name, length)
+            for before, drop in groups:
+                assert before is not None and before.job == "build" and before.bars >= 8, (name, length, drop.job)
+
+
+def test_a_build_is_of_another_kind_than_the_one_before_it():
+    from djai.lean.producer import buildups
+
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            kinds = [s.build_kind for s in forms.adapt(forms.form(name), length) if s.job == "build"]
+            assert all(k in buildups.KINDS for k in kinds) and all(a != b for a, b in zip(kinds, kinds[1:])), (name, length, kinds)
+
+
+def test_a_form_that_breaks_the_build_rule_is_wrong():
+    data = forms.read()
+    sections = next(f for f in data["forms"] if f["name"] == "built drops")["sections"]
+    builds = [s for s in sections if s["job"] == "build"]
+    builds[1]["build_kind"] = builds[0]["build_kind"]
+    assert any("another kind" in p for p in forms.problems(data))
+    sections.remove(builds[1])
+    assert any("has no build of its own" in p for p in forms.problems(data))
+
+
+def test_the_tool_says_which_kind_each_build_is():
+    text = forms.tool(song(), name="built drops")
+    assert "build_up kind \"loop\"" in text and "build_up kind \"chord_pulse\"" in text
+
+
+def test_every_club_arrangement_has_a_build_before_every_drop():
+    for arrangement in styles.style("club").arrangements:
+        kinds = [s.kind for s in arrangement.sections]
+        assert all(kinds[k - 1] in ("build", "drop") for k, kind in enumerate(kinds) if kind == "drop" and k), (arrangement.name, kinds)
+
+
+# ---------------------------------------------------------------- a dirty take is high-passed before the recording is given up
+def cut_material(clean_at, fault=((9, 120),), **more):
+    """A stand-in whose dirty instrument parts read clean through a high-pass of ``clean_at`` Hz or more."""
+    material = drummed(fault=fault, **more)
+    raw = material.take_drums
+
+    def take_drums(part, a, b, highpass=None):
+        got = raw(part, a, b)
+        return {"state": "ok", "share": 0.0} if got["state"] != "ok" and highpass and highpass >= clean_at else got
+
+    material.take_drums = take_drums
+    return material
+
+
+@pytest.mark.parametrize("clean_at, hz", [(120, 120), (150, 180), (200, 250)])
+def test_a_dirty_take_stays_on_its_own_track_with_the_lowest_high_pass_that_reads_clean(clean_at, hz):
+    plan = forms.plan(HELD, cut_material(clean_at))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    left = [t for t in verse["takes"] if t["part"] != "voice"]
+    assert left and all(t["highpass"] == hz for t in left)
+    assert not any("our own pad" in line for line in verse["instead"])
+    text = forms.tool(cut_material(clean_at), name=HELD)
+    assert f'{{"kind": "eq", "highpass": {hz}}}' in text and "own track" in text
+
+
+def test_a_clean_repeat_comes_before_a_high_pass_and_a_clean_take_has_none():
+    plan = forms.plan(HELD, cut_material(120, fault=[(5, 9)], repeats={(5, 9): (81, 85)}))
+    hook = next(s for s in plan["sections"] if s["job"] == "hook")
+    assert [t["take"] for t in hook["takes"] if t["part"] == "melody"][:1] == [[81, 85]]
+    assert not any("highpass" in t for t in hook["takes"])
+
+
+def test_where_no_high_pass_helps_the_order_goes_on():
+    plan = forms.plan(HELD, cut_material(400))
+    verse = next(s for s in plan["sections"] if s["job"] == "verse")
+    assert not [t for t in verse["takes"] if t["part"] != "voice"] and any("our own pad" in line for line in verse["instead"])
+
+
+def test_the_plan_counts_what_became_of_its_stretches():
+    plan = forms.plan(HELD, cut_material(150, fault=[(17, 19)]))
+    assert plan["stretches"]["high-passed at 180 Hz"] >= 1 and plan["stretches"]["as it is"] >= 1
+    assert sum(plan["stretches"].values()) >= 10

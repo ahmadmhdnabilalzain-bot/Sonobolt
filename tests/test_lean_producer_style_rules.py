@@ -297,3 +297,11 @@ def test_an_arrangement_that_breaks_a_rule_is_a_wrong_style():
     build["bars"] = 4
     assert any("a build of 8 bars or more" in p for p in styles.problems(data))
     assert styles.problems(styles.FOLDER / "club.toml") == []
+
+
+def test_a_doubling_lies_where_the_renderer_puts_it_under_its_take():
+    """A play {"under": "melody"} is set 7.5 dB under the take by the renderer, the score's level on top: at level 0 it is
+    well under the recording; raised 3 dB it is not."""
+    double = {"name": "hook doubling", "sound": "zither.tranh", "play": [{"under": "melody", "song": [41, 45], "from": 29, "to": 37}]}
+    assert "hook doubling" not in faults(score_(tracks={"double": double}))
+    assert "'hook doubling' is only 4" in faults(score_(tracks={"double": {**double, "level": 3}}))

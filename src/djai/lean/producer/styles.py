@@ -474,8 +474,11 @@ def _rules(data: dict) -> list[str]:
     for a in data["arrangements"]:
         said, parts = f"arrangement {a.get('name')!r}", a.get("sections") or []
         builds = [s["bars"] for s in parts if s["kind"] == "build"]
-        if "build_least_bars" in rules and (not builds or min(builds) < rules["build_least_bars"]):
-            out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
+        if "build_least_bars" in rules:
+            if not builds or min(builds) < rules["build_least_bars"]:
+                out.append(f"{said}: a build of {rules['build_least_bars']:g} bars or more")
+            if any(s["kind"] == "drop" and parts[k - 1]["kind"] not in ("build", "drop") for k, s in enumerate(parts) if k):
+                out.append(f"{said}: every drop has a build of its own right before it")
         for s in parts:
             if "new_chords" in rules and s["kind"] not in rules["new_chords"] and set(s["roles"]) & {"chords", "texture"}:
                 out.append(f"{said}: new harmony only in the drops, not in a {s['kind']}")
