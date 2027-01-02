@@ -68,6 +68,7 @@ SINGING = {"kind": "dynamic_eq", "shape": "band", "hz": 100, "top_hz": 8000, "ra
 LOW_PASS_HZ = 1500
 CLEAR_LOSS, CLEAR_LEAST = 0.03, 0.50      # ``voice_out.clarity`` with the part against without it
 UNDER_SINGER_DB, SINGER_HZ = 4.0, (300.0, 4000.0)  # and in every sung bar the part lies this far under him there
+SUNG_DB = 15.0                     # a bar is sung where he sounds within this of his loudest bar
 
 
 # ------------------------------------------------------------------------------------------------ the figure
@@ -140,7 +141,8 @@ class _Singer:
         bar = int(round(240.0 / bpm * rate))
         heard = sosfilt(self.band, singer, axis=0)
         level = [_playing(heard[a:a + bar], rate) for a in range(0, len(singer), bar)]
-        self.bars = [(k * bar, (k + 1) * bar, x) for k, x in enumerate(level) if x > max(level) * 1e-3]      # sung bars
+        # sung bars: not a tail or a bleed, which lies far under his loud ones and would hold the part to nothing
+        self.bars = [(k * bar, (k + 1) * bar, x) for k, x in enumerate(level) if x > max(level) * 10 ** (-SUNG_DB / 10)]
         self.without = voice_out.clarity(singer, rest)
         self.least = None
         if self.without is not None:                    # never more than the loss, and not from over the least to under it
@@ -374,7 +376,7 @@ def choose(score: dict, material, drop: dict, parts: dict, rate: int = RATE, *, 
         share = lead_level._band_power(x, rate, *BODY_HZ) / total
         clear = singer.clarity(x * 10 ** (got[1] / 20)) if singer else None
         return {"excess": got[0], "gain": got[1], "hole": got[2], "tone": got[3], "share": share, "track": track,
-                "clear": clear, "held": bool(singer) and held and got[1] >= gains[-1] - 1e-9,
+                "clear": clear, "held": bool(singer) and held,
                 "sound": sound_name, "register": register}
 
     found, order = [], _candidates(score, material, number)

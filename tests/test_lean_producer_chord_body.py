@@ -223,3 +223,11 @@ def test_with_nobody_singing_the_level_comes_from_the_hole_alone(stub):
     play, _ = stub
     got = cb.choose(score(), Song(), DROP, {"kick": holed(), "lead": holed()}, play=play)
     assert got["clear"] is None and got["hole_after_db"] <= cb.HOLE_LEFT_DB + 0.5
+
+
+def test_a_faint_tail_is_no_sung_bar():
+    voice = sung()
+    bar = int(round(240 / 124 * RATE))
+    voice[bar:] *= 10 ** (-23 / 20)                               # one sung bar, then only its tail
+    singer = cb._Singer(voice, holed(), 124.0, RATE)
+    assert len(singer.bars) == 1
