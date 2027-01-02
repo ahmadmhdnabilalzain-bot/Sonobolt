@@ -62,3 +62,13 @@ def test_the_loop_never_lands_on_bars_the_singer_already_sings():
 def test_the_module_can_be_the_first_one_imported():
     run = subprocess.run([sys.executable, "-c", "import djai.lean.producer.lead_cures"], capture_output=True, text=True, env=os.environ)
     assert run.returncode == 0, run.stderr[-400:]
+
+
+def test_where_the_singer_leads_the_singer_is_lifted_and_nothing_else(monkeypatch):
+    answer = {"drop": "drop 1", "from": 17, "to": 33, "leader": "voice", "moves": []}
+    monkeypatch.setattr(lead_cures, "_render", lambda score, material: SimpleNamespace())
+    monkeypatch.setattr(lead_level, "for_render", lambda *a, **k: [answer])
+    score = _score()
+    score["tracks"][2]["play"].append({"take": [9, 25], "at": 17})
+    lifted = lead_cures._lifted(score, Song(), [score["sections"][1]])
+    assert lifted["tracks"][2]["moves"]["level"][1][1] == lead_cures.SINGER_LIFT_DB and lifted["tracks"][:2] == score["tracks"][:2]

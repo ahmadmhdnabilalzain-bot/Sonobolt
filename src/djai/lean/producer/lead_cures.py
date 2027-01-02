@@ -9,6 +9,7 @@ import math
 from . import instrument_fit, recorded, score as sc
 
 LOOP_BARS = 2
+SINGER_LIFT_DB = 2.0          # the singer leads: one lift, and the check says whether it was enough
 
 
 def _render(score: dict, material):
@@ -48,6 +49,10 @@ def _lifted(score: dict, material, drops: list) -> dict | None:
         if answer["drop"] in names:
             adds = [m for m in answer["moves"]
                     if m.get("add") or "sound" in m or m.get("level_db", 0) > 0 or (m.get("bell") or {}).get("db", 0) > 0]
+            if answer.get("leader") == "voice":                  # lead_level leaves the singer alone; a quiet one is lifted
+                drop = next(s for s in drops if (s.get("name") or s["kind"]) == answer["drop"])
+                adds = [{"step": "level", "track": t["name"], "level_db": SINGER_LIFT_DB}
+                        for t in new["tracks"] if t.get("part") == "voice" and _plays_in(t, drop)]
             new = lead_level.apply(new, answer | {"moves": adds})
     return new if new != score else None
 
