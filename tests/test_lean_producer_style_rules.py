@@ -75,7 +75,7 @@ def test_a_style_without_rules_asks_nothing(bare):
 
 def test_the_club_style_carries_the_rules():
     assert styles.style("club").rules["drop_lead"] == ["recorded hook", "singer loop", "real instrument on the tune"]
-    assert styles.style("club").lufs == -8.5
+    assert styles.style("club").lufs == -9.0
 
 
 # ---- what leads a drop ----
@@ -317,3 +317,28 @@ def test_a_short_chop_of_the_singer_is_an_instrument_not_the_drop_s_lead():
     assert "nothing of the song leads it" in short
     long_ = faults(score_(tracks=bare, chops={"ah": {"part": "voice", "from": 17, "beats": 8, "root": "A3"}}))
     assert "nothing of the song leads it" not in long_
+
+
+def test_a_pad_on_the_song_s_chords_may_carry_what_a_high_pass_cut_from_its_take():
+    """The song's take stays, cut at 180 Hz or more to clean old drums out; our soft pad on its own chords is no new harmony."""
+    pad = {"name": "pad", "sound": "pad.warm", "role": "chords", "level": -6,
+           "play": [{"notes": [[1, 1, 16, "A3"], [1, 1, 16, "C4"], [1, 1, 16, "E4"]], "bars": 1, "from": 9, "to": 21}]}
+    cut = {"name": "music", "part": "music", "strip": [{"kind": "eq", "highpass": 250}], "play": [take(9, 21, 9)]}
+    assert "new harmony" in faults(score_(tracks={"pad": pad}))
+    assert "new harmony" not in faults(score_(tracks={"pad": pad, "music": cut}))
+    low = {**cut, "strip": [{"kind": "eq", "highpass": 120}]}
+    assert "new harmony" in faults(score_(tracks={"pad": pad, "music": low}))
+
+
+def test_a_first_drop_far_later_than_any_release_s_is_a_fault():
+    """The latest of seven releases waits 44 bars after its DJ intro; more than 16 bars beyond that is refused."""
+    def late(bars):
+        sections = [{"name": "intro", "kind": "intro", "from": 1, "to": 9, "energy": 0.7},
+                    {"name": "verse", "kind": "verse", "from": 9, "to": 9 + bars - 8, "energy": 0.4},
+                    {"name": "build", "kind": "build", "from": 9 + bars - 8, "to": 9 + bars, "energy": 0.7},
+                    {"name": "drop", "kind": "drop", "from": 9 + bars, "to": 17 + bars, "energy": 1}]
+        return {"style": "club", "bpm": 124, "bars": 16 + bars, "sections": sections, "tracks": [], "why": "measured"}
+
+    said = lambda bars: [f for f in style_rules.faults(late(bars), song()) if "first drop" in f]
+    assert said(40) == [] and said(44) == []
+    assert len(said(64)) == 1 and "64 bars" in said(64)[0]
