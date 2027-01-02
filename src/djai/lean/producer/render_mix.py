@@ -169,7 +169,7 @@ def run(name: str, steps, x: np.ndarray, tail_s: float = 0.0) -> np.ndarray:
 
 
 def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
-    """``sends``: {(kind, spans of silence): (total, 2) of what is sent}. What was sent before a silence is rung out apart
+    """``sends``: {(kind, spans of silence): (total, 2) of what is sent}, taken out as they are played. What was sent before a silence is rung out apart
     from what is sent after it, and cut where the silence begins."""
     out = np.zeros((total, 2), np.float32)
     edge = int(EDGE_S * clock.rate)
@@ -188,13 +188,11 @@ def returns(sends: dict, clock: Clock, total: int) -> np.ndarray:
             y[max(a - first, 0):max(b - first, 0)] = 0
         return first, y
 
-    jobs = []
-    for (kind, spans), buf in sends.items():
+    for kind, spans in list(sends):             # one at a time, and what was sent is let go: a return holds several copies of it
+        buf = sends.pop((kind, spans))
         cuts = [0, *(a for a, _ in spans if 0 < a < total), total]
-        jobs += [(kind, spans, buf, c0, c1) for c0, c1 in zip(cuts, cuts[1:])]
-    for a in range(0, len(jobs), 2):               # two at a time: each return is as long as what it hears
-        for got in spread(one, jobs[a:a + 2]):
-            if got:
+        for c0, c1 in zip(cuts, cuts[1:]):
+            if got := one((kind, spans, buf, c0, c1)):
                 first, y = got
                 out[first:first + len(y)] += y
     return out

@@ -586,7 +586,6 @@ def render(score: dict, material, bars: tuple[float, float] | None = None, *, ca
                         "to_bar": round(clock.bar_of(start + hi), 3), "loudness": round(loud + gain, 2)})
 
     mix = desk.returns(sends, clock, total)
-    sends.clear()
 
     # the usual buses: those that give way do so together, then join their bus
     for where in [k for k in buses if k[0] == "usual" and len(k) == 3 and k[2]]:
