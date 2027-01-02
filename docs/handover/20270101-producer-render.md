@@ -189,6 +189,10 @@ Same method (one run each, 4 cores); songs 66 and 99.
 - **cache key**: what the studio writes into a song's folder during a run (`producer.json`, `takes.json`) is not part of the
   song's identity; `takes.json` had made every kept track miss.
 - **attack floor** (lead's decision): the master keeps at least 5 dB of a hit's attack, or all that went in when less came in.
+- **quiet sections** (lead's decision): one may lose more than 1 dB of peak over average to the master while it keeps 11 dB
+  (`QUIET_LEAST_DB`, on this module's scale: largest sample over mean power). The lead's 11 was set from releases read as peak
+  less loudness, which is not the same number: on noise the two differ by -2.9 dB (bass-heavy) to +6.1 dB (white). To be
+  settled by reading those releases on this module's scale. Not measured on a song.
 
 ## Not done, on purpose
 - The yardstick's `onset_ms` (start a slow-to-strike sound early) is not applied: a hit stays on its sample. `nudge_ms` does it
