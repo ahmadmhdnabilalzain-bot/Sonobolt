@@ -243,8 +243,9 @@ def mono_safe(x: np.ndarray, rate: int) -> np.ndarray:
         hz = np.fft.rfftfreq(n, 1 / rate)
         take, gain = np.ones((len(_THIRDS), 2)), np.ones(len(_THIRDS))        # how much of its own each channel keeps
         r = 10 ** (MONO_DB / 10)
+        low, high = (np.searchsorted(hz, _THIRDS * 2 ** e) for e in (-1 / 6, 1 / 6))      # each third is a run of bins
         for k, c in enumerate(_THIRDS):
-            left, right = spec[(hz >= c * 2 ** (-1 / 6)) & (hz < c * 2 ** (1 / 6))].T
+            left, right = spec[low[k]:high[k]].copy().T
             louder = int(np.vdot(right, right).real > np.vdot(left, left).real)
             base, other = (right, left) if louder else (left, right)
             part = other - base                                  # the quieter channel is base + a * part

@@ -144,11 +144,27 @@ def _on_the_grid(rows: list, singer: bool) -> list:
     return out
 
 
+def _laid_clear(said: _Said, material, s: dict) -> list[dict]:
+    """A section's takes as they may be laid: each take of the song's music read whole, as the check will read it
+    (``forms.clear_under``: a higher high-pass, else the bars with old drums left out). The edges are on the grid by now."""
+    if material is None:
+        return s["takes"]
+    out = []
+    for t in s["takes"]:
+        light = next(d["highpass"] for d in style_rules.LIGHT_STRIP if d["kind"] == "eq") if "lead" in s["plays"] else None
+        got = forms.clear_under(material, t, light)
+        if not got and t["take"][1] > 1:
+            said.gap(f"take of the song at bar {t['at']:g}", "material", f"song bars {t['take'][0]:g} to {t['take'][1]:g} of the "
+                     "song's music hold old drums under every high-pass: left out there")
+        out += got
+    return out
+
+
 def _takes(said: _Said, plan: dict, material=None) -> tuple[list, list]:
     """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
-        for t in s["takes"]:
+        for t in _laid_clear(said, material, s):
             if t["take"][0] < 1:            # a pickup from before the song's first bar: the take begins at bar 1, in its place
                 a, b = t["take"]
                 if b <= 1:
@@ -790,6 +806,19 @@ def _rules(said: _Said, material, score: dict) -> list[str]:
     return style_rules.faults(score, material, line=said.bass)
 
 
+def _handed_out(said: _Said, material, score: dict) -> list[str]:
+    """The style's rules over the finished draft, every line said: the first mix adds layers after they were first asked, and
+    a draft its own studio refuses must say so."""
+    try:
+        wrong = _rules(said, material, score)
+    except Exception as exc:  # noqa: BLE001 - the rules cannot be read on this song, and that is said
+        said.gap("the style's rules on what is handed out", "style_rules", exc)
+        return []
+    for line in wrong:
+        said.gap("the style's rules on what is handed out", "style_rules", line)
+    return wrong
+
+
 def _would_refuse(said: _Said, material, score: dict, track: dict) -> str:
     """The first line the style's rules would say of ``track`` if it were added; "" when none, or when they cannot be read."""
     try:
@@ -1252,8 +1281,9 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
     _as_one(said, material, score)
     (mix or MIX)(said, material, score)
     _only_heard(said, as_read, score)                   # after everything that writes a note
+    broken = _handed_out(said, material, score)
     said.timed()
-    return {"score": score, "choices": said.choices, "not_known": said.not_known}
+    return {"score": score, "choices": said.choices, "not_known": said.not_known, "broken": broken}
 
 
 def told(got: dict) -> str:

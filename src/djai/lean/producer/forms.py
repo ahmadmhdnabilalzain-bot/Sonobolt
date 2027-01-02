@@ -44,6 +44,8 @@ FIRST_DROP_READ = ("n = 7 released remixes, bars from 0 at each release's own te
 BUILD_LEAST = 8                             # bars: the owner's least for a build (1 January 2027)
 PIECE_BARS = 4                              # a long take is judged for old drums in stretches of this
 CUTS = (120, 180, 250)                      # Hz: the high-passes tried on a dirty take, the lowest that reads clean is used
+STOP_BEATS = 0.25                           # the way down of a chop that stops in a vowel, remix beats
+DJ_BARE = 8                                 # bars a way in may open with no bass, and a way out may end with none
 CARRIED_FROM = 180                          # Hz: from this cut the take has lost its body: our bass and a pad carry it
 BREATH_REACH = 2.0                          # bars a stretch of singing may grow to end at a breath
 VOICE_PARTS = ("voice", "lead", "backing")
@@ -1003,18 +1005,20 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
     return out, list(dict.fromkeys(said))
 
 
-def _old_hits(material, a: float, b: float) -> list[float]:
-    """The song bars of the old drum hits the check hears in the singer's take of song bars ``a`` to ``b``
-    (``checks.old_heard``, the take alone, at the song's own tempo); [] where it cannot be asked."""
+def _old_hits(material, a: float, b: float, part: str = "voice", highpass: float | None = None) -> list[float]:
+    """The song bars of the old drum hits the check hears in a take of song bars ``a`` to ``b`` of a part
+    (``checks.old_heard``, the take alone, at the song's own tempo, through ``highpass``); [] where it cannot be asked."""
     done = run_cache(material).setdefault("old hits", {})
-    key = (round(a, 3), round(b, 3))
+    key = (part, round(a, 3), round(b, 3), highpass)
     if key not in done:
         if hasattr(material, "old_hits"):
-            done[key] = list(material.old_hits(a, b))
+            done[key] = list(material.old_hits(a, b) if part == "voice" else material.old_hits(a, b, part))
         elif hasattr(material, "take"):
-            from . import checks
+            from . import checks, take_clean
 
-            x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in ("voice", "drums"))
+            x, d = (material.take(p, a, b, material.bpm).mean(axis=1) for p in (part, "drums"))
+            if highpass:
+                x = take_clean._filtered(x, [{"kind": "eq", "highpass": highpass}], material.rate)
             heard = checks.old_heard(x, d, x, rate=material.rate, bar_s=240.0 / material.bpm)
             done[key] = [a + at * material.bpm / 240.0 for at in heard["at"]]
         else:
@@ -1039,6 +1043,37 @@ def _dirty_cuts(song: _Song, a: float, b: float) -> list[float]:
     if not any(dirty):
         return []
     return [ends[k] for k in range(1, len(dirty)) if dirty[k] != dirty[k - 1]]
+
+
+def clear_under(material, take: dict, highpass: float | None = None) -> list[dict]:
+    """A take of the song's music as it may be laid under the singer: read whole, as it will play, through the high-pass it
+    will have (``highpass``: one its track has besides). Where that reads as old drums: the lowest higher high-pass of
+    ``CUTS`` that does not; else the bars that hold a hit are left out and the rest is read again. [] where nothing of it
+    can be played. The singer's own takes have the plan's rule (``_drop_old``)."""
+    if take["part"] in VOICE_PARTS or not hasattr(material, "take_drums"):
+        return [take]
+    (a, b), part = take["take"], take["part"]
+    through = max(take.get("highpass") or 0, highpass or 0) or None
+    if material.take_drums(part, a, b, through)["state"] != "fault":
+        return [take]
+    for hz in CUTS:
+        if hz > (through or 0) and material.take_drums(part, a, b, hz)["state"] != "fault":
+            return [{**take, "highpass": hz}]
+    dirty = {math.floor(h) for h in _old_hits(material, a, b, part, through)}
+    runs: list[list[float]] = []
+    edges = [a, *range(math.floor(a) + 1, math.ceil(b)), b]
+    for x, y in zip(edges, edges[1:]):
+        if math.floor(x) in dirty:
+            continue
+        if runs and abs(runs[-1][1] - x) < 1e-6:
+            runs[-1][1] = y
+        else:
+            runs.append([x, y])
+    if not dirty or runs == [[a, b]]:                   # no bar to blame: nothing of it
+        return []
+    stretch = take.get("stretch", 1)
+    return [piece for x, y in runs if y - x >= 0.25
+            for piece in clear_under(material, {**take, "take": [_tidy(x), _tidy(y)], "at": _tidy(take["at"] + (x - a) * stretch)}, highpass)]
 
 
 def _voice_take(material, a: float, b: float) -> dict | None:
@@ -1342,7 +1377,7 @@ def _recounted(material, k: float):
     loops = [{**x, "bar": on(x["bar"]), "bars": x["bars"] * k, "where": [on(w) for w in x.get("where") or []]}
              for x in getattr(material, "loops", None) or []]
     view = SimpleNamespace(
-        bpm=material.bpm * k, bars=bars, parts=material.parts, tunes=tunes, lyrics=lyrics, loops=loops, song=song,
+        recount=k, bpm=material.bpm * k, bars=bars, parts=material.parts, tunes=tunes, lyrics=lyrics, loops=loops, song=song,
         sections=[{**x, "from": on(x["from"]), "to": on(x["to"])} for x in material.sections],
         phrases=[(on(a), on(b)) for a, b in material.phrases],
         kept=lambda ranges: material.kept([(back(a), back(b)) for a, b in ranges]))
@@ -1362,7 +1397,7 @@ def _recounted(material, k: float):
             return {**got, "take": got["take"] and (on(got["take"][0]), on(got["take"][1]))}
 
         view.voice_take = voice_take
-    view.old_hits = lambda a, b: [on(h) for h in _old_hits(material, back(a), back(b))]
+    view.old_hits = lambda a, b, part="voice": [on(h) for h in _old_hits(material, back(a), back(b), part)]
     view.hook_order = lambda: [{**p, "from": on(p["from"]), "to": on(p["to"])} for p in _hook_order(material)]
     held[k] = view
     return view
@@ -1421,8 +1456,12 @@ def _planned(name: str, made: Form, material, length: str, bpm: float, measure: 
             if cut:
                 out[-1]["why"] = "; ".join(filter(None, [out[-1]["why"], cut]))
         at += s.bars
+    for s in _bare_too_long(out, at - 1, lambda x: "bass" not in x["plays"]):       # the DJ's way in and out, any arrangement
+        s["plays"].append("bass")
+        if "no bass" in s["why"].lower():
+            s["why"] = ""
     _carry(out)
-    _differ(song, out)
+    _differ(song, out)      # after the bass: what it made alike is given something of its own
     if drops := [s for s in out if s["kind"] == "drop"]:
         # the main drop, for the instrument to play the hook in, the chops answering in its gaps (the draft writes that)
         max(reversed(drops), key=lambda s: s["energy"])["main"] = True
@@ -1563,10 +1602,32 @@ def _repeats(score: dict) -> list[tuple[dict, dict]]:
 
 
 def faults(score: dict) -> list[str]:
-    """A section that does an earlier one's job with nothing new, in words."""
-    return [f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
-            "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one"
-            for s, other in _repeats(score)]
+    """A section that does an earlier one's job with nothing new, and a way in or out that is without bass too long."""
+    out = [f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
+           "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one"
+           for s, other in _repeats(score)]
+    sections = score.get("sections") or []
+    end = score.get("bars") or max((s["to"] for s in sections), default=1) - 1
+    for s in _bare_too_long(sections, end, lambda x: str(x.get("why") or "").startswith("no bass")):
+        out.append(f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) has no bass: a DJ's way in may open with {DJ_BARE} bars "
+                   f"without it and a way out may end with {DJ_BARE}, no more: write the bass line there")
+    return out
+
+
+def _bare_too_long(sections: list[dict], end: int, bare) -> list[dict]:
+    """The sections that must get bass: counted from the start over those without it, whatever their job, what reaches past
+    the first ``DJ_BARE`` bars; and the same from the end. A build is left: there the bass leaves before the drop by rule.
+    ``bare``: is a section without bass; ``end``: the remix's bars."""
+    out: list[dict] = []
+    for run, past in ((sections, lambda s: s["to"] > 1 + DJ_BARE), (sections[::-1], lambda s: s["from"] < end + 1 - DJ_BARE)):
+        for s in run:
+            if s["kind"] == "build":
+                continue
+            if not bare(s):
+                break
+            if past(s) and not any(s is x for x in out):
+                out.append(s)
+    return out
 
 
 def _carry(sections: list[dict]) -> None:
@@ -1614,13 +1675,30 @@ def _other_cut(song: _Song, s: dict, theirs: set, led: bool) -> list[dict]:
 
 
 def _fade_chops(song: _Song, sections: list[dict]) -> None:
-    """A chop cut inside sound carries the fade voice gives that piece (the take's ``fade``, beats in and out)."""
-    fades = {(round(p["from"], 2), round(p["to"], 2)): p["fade"] for p in song.ranked() if any(p["fade"])}
-    for s in sections if fades else []:
-        if s["kind"] == "drop":
-            for t in s["takes"]:
-                if t["part"] == "voice" and (fade := fades.get((round(t["take"][0], 2), round(t["take"][1], 2)))):
-                    t["fade"] = list(fade)
+    """A chop of a drop cut inside sound is faded, however it was picked: in as voice reads that cut (over the vowel before
+    its syllable), out over ``STOP_BEATS`` where it stops in a vowel rather than a gap. The take's ``fade`` is counted in
+    the song's beats here; a half or double time plan scales it (``_in_song_bars``)."""
+    ranked = {(round(p["from"], 2), round(p["to"], 2)): p for p in song.ranked()}
+    real = song.heard and "mix" in song.material.song.audio
+    k = getattr(song.material, "recount", 1)
+    for s in sections:
+        if s["kind"] != "drop":
+            continue
+        for t in s["takes"]:
+            a, b = t["take"]
+            if t["part"] != "voice" or b - a > 2.02:
+                continue
+            got = ranked.get((round(a, 2), round(b, 2)))
+            if got is None and real:
+                from . import voice_loops
+
+                read = voice_loops._cuts(song.material.song, a, b)          # voice's reading of the two cuts, as for its list
+                got = {**read, "fade": [read["fade"][0] / k, 0.0]}          # read on a re-counted song: back to its own beats
+            if got is None:
+                continue
+            fade = [got["fade"][0], STOP_BEATS / k if got.get("end") in ("fall", "through") else got["fade"][1]]
+            if any(fade):
+                t["fade"] = [round(float(x), 3) for x in fade]
 
 
 def _why_chopped(song: _Song, s: dict) -> None:
@@ -1644,7 +1722,7 @@ def _differ(song: _Song, sections: list[dict]) -> None:
         mine = [t for t in s["takes"] if t["part"] == "voice"]
         sung = any(t["take"][1] - t["take"][0] > 1 for t in mine)       # a sung run is not torn up
         spent = tried[s["name"]] >= len(fresh)
-        if sung or spent and drop:
+        if sung or spent:                                       # no other bar to give it: another part joins, if one is left
             done.add(s["name"])
             if drop and not sung and (cut := _other_cut(song, s, theirs, bool(mine))):
                 s["takes"] = [t for t in s["takes"] if t["part"] != "voice"] + cut
@@ -1654,9 +1732,6 @@ def _differ(song: _Song, sections: list[dict]) -> None:
             elif more := next((r for r in ("chords", "percussion", "hats", "snare") if r not in s["plays"] and r not in other["plays"]), None):
                 s["plays"].append(more)
                 s["new"] = f"{s['new']}; " * bool(s["new"]) + f"the {more} come in"
-            continue
-        if spent:
-            done.add(s["name"])
             continue
         bar = fresh[tried[s["name"]]]
         tried[s["name"]] += 1

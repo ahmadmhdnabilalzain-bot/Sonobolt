@@ -27,6 +27,7 @@ LEAST_BARS = 1.0                           # less than a bar with no melody is t
 LEAST_PIECE = 0.25                         # of a bar: a shorter last piece of a loop is not written
 LATE_BARS = 0.125                          # a hole that begins this little after a place on the grid is filled from that place
 SINGER_LEADS = ("verses", "more", "hook-lines")
+SUNG_REST_BARS = 4.0                      # a drop he leads may rest less than this; a longer stretch with nothing is filled (our judgement)
 ON_INSTRUMENT, SUNG, ANSWERS = "hook on an instrument", "sung hook again", "instrument answering him"
 ALONE = "the song's instruments alone"
 
@@ -105,10 +106,9 @@ def _holes(section: dict, melody: list) -> list[tuple[float, float]]:
     return out
 
 
-def _wants_the_hook(section: dict, sung: list) -> bool:
-    """``sung``: where the score has any take of the singer."""
-    if section.get("voice") in SINGER_LEADS:      # he leads it, unless no line of his is left in it: a drop is never left bare
-        return section["kind"] == "drop" and not any(a < section["to"] - 1e-6 and b > section["from"] + 1e-6 for a, b in sung)
+def _wants_the_hook(section: dict) -> bool:
+    if section.get("voice") in SINGER_LEADS:
+        return False
     return (section["kind"] == "drop" or "lead" in section["plays"]
             or any("recorded instrument" in line for line in section.get("instead", [])))
 
@@ -313,13 +313,16 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
     main = every[-1] if every and (not not_sure or line is not None) else None           # it plays the hook, whoever sings
     in_main = lambda k: sections[k]["kind"] == "drop" and _drop_of(sections, k) == main
     any_take = [(p["at"], p["at"] + _long(p)) for t in score["tracks"] if t.get("part") == "voice" for p in t.get("play") or [] if "take" in p]
-    bare = [(k, s, holes) for k, s in enumerate(sections)
-            if (_wants_the_hook(s, any_take) or in_main(k)) and (holes := _holes(s, melody))]
+    wants = lambda k: _wants_the_hook(sections[k]) or in_main(k)
+    unled = lambda s: [h for h in _holes(s, sorted([*melody, *any_take])) if h[1] - h[0] >= SUNG_REST_BARS - 1e-6]
+    bare = [(k, s, holes) for k, s in enumerate(sections)       # and a drop he leads, where neither he nor the tune is for long
+            if (holes := _holes(s, melody) if wants(k) else unled(s) if s["kind"] == "drop" else [])]
     voice = _voice(material) if bare else None
     ways = [way for way, there in (("figure", not not_sure), ("sung", line is not None), ("voice", voice)) if there]
     alone = _alone(material) if bare and not ways else None
     ways = ways or (["alone"] if alone else [])                  # the last of all: the song's instruments, as recorded
-    drops = _by_size(sections, {_drop_of(sections, k) for k, s, _ in bare if s["kind"] == "drop"})
+    drops = _by_size(sections, {_drop_of(sections, k) for k, s, _ in bare if s["kind"] == "drop" and wants(k)}
+                     or {_drop_of(sections, k) for k, s, _ in bare if s["kind"] == "drop"})
     said, plays, played = [], {}, False
     sound = values = octave = None
     if not not_sure or line is not None:
@@ -329,8 +332,10 @@ def write(material, plan: dict, score: dict, wanted: dict | None = None) -> list
         bars = f"bars {', '.join(f'{_bar(a)}-{_bar(b)}' for a, b in holes)}: no recording of the hook there"
         other = section["kind"] == "drop" and _drop_of(sections, k) != drops[-1] and len(ways) > 1
         way = ways[1 if other else 0] if ways else None
+        if not wants(k) and voice:                          # between his own lines it is his own voice again
+            way = "voice"
         left, no_record, instead = "", "", False
-        if way == "voice" and line is None and section["kind"] == "drop" and _drop_of(sections, k) == drops[-1]:
+        if wants(k) and way == "voice" and line is None and section["kind"] == "drop" and _drop_of(sections, k) == drops[-1]:
             if record := _alone(material, read_clean=True):        # a clean recording before a loop of him alone
                 way, alone, instead = "alone", record, True
             else:

@@ -14,7 +14,8 @@ the singer sings in it:
               Judged over a verse or chorus, not a line: its middle under 0.43 is a fault, under 0.50 a remark. A short
               place, or one where a chop plays, is no line of words. ``was``: the split voice over the split music in the song
 ``s_rise``    how much louder the s sounds are against the vowels than in the song, dB: over 5 a remark, over 7 a fault
-``s_over``    the s sounds against the vowels as they are: over +1.5 dB a fault
+``s_over``    the s sounds against the vowels as they are: over +1.5 dB a fault where the chain raised them (1 dB over the
+             song's own or more); as sharp as the song itself is no fault
 ``echo``      the echo of earlier words under the line's first word, dB against that word
 ``breath``    a take that begins or ends inside a breath, and a breath of the song heard twice close together
 ``edge``      the voice starts or stops within 5 ms from or to silence: a cut word or breath
@@ -62,6 +63,7 @@ SPAN_DB = 15.0                  # of voice over the rest, either way, from nothi
 HOP = 441                       # 10 ms
 UNCLEAR, DOUBTFUL = 0.43, 0.50  # the middle of a verse or chorus under these: a fault, a remark
 S_RISE, S_RISE_NOTE = 7.0, 5.0  # dB the s sounds may rise over the song's
+S_RAISED = 1.0                  # dB over the song's own from which a sharp s is the chain's and not the record's
 PAUSE_S, MOST_BARS = 0.25, 8    # a line ends at such a pause, and at the latest after so many bars
 SHORT_S = 1.0                   # shorter than this says nothing of the words
 STRETCH_BARS = 16               # a file without a score: clarity is judged over this much singing at a time
@@ -234,12 +236,17 @@ def measure(score: dict, material, full=None) -> list[dict]:
     level = voice._blocks(singer_mix.mean(axis=1), HOP)
     loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
     edges = hard_edges(singer_mix)
-    x = voice._kept(song, "voice")[0]
+    x, _, onsets = voice._kept(song, "voice")
     breaths, quiet = voice.breaths(x), voice.hush(x, voice.PAUSE_DB)
     sections = score.get("sections") or []
     drops = [(s["from"], s["to"]) for s in sections if s.get("kind") == "drop"]
     chops = [t for t in score["tracks"] if t["name"] in render_versions.voices(score) and str(t.get("sound", "")).startswith("chop.")]
-    heard_breaths: list[tuple[int, float]] = []                          # (which breath of the song, remix bar)
+    heard_breaths: list[tuple[int, float, float]] = []       # (which breath of the song, remix bar, its take's start)
+    ends: dict = {}                      # of every take played: the start of its first line and the end of its last
+    for row in rows:
+        key = (row["track"], row["at"], tuple(row["take"]))
+        first, last = ends.get(key, row["song"])
+        ends[key] = [min(first, row["song"][0]), max(last, row["song"][1])]
     for row in rows:
         a, b = (full.at(v) for v in row["remix"])
         s, e = (int(round(song.at(v))) for v in row["song"])
@@ -258,20 +265,26 @@ def measure(score: dict, material, full=None) -> list[dict]:
         row["edge"] = sum(a - voice._s(0.05) <= e_ <= b + voice._s(0.05) for e_ in edges)
         cut, twice = 0, 0
         lo, hi = (int(round(song.at(v))) for v in row["take"])
+        first, last = ends[row["track"], row["at"], tuple(row["take"])]
+        # a take has two ends: each is counted against the line that lies at it and no other
+        mine = [edge for edge, here in ((lo, row["song"][0] == first), (hi, row["song"][1] == last)) if here]
         for k, (s0, s1) in enumerate(breaths):
-            cut += sum(s0 + voice._s(0.02) < edge < s1 - voice._s(0.02) for edge in (lo, hi) if abs(edge - s0) < s - lo + voice._s(1))
+            cut += sum(s0 + voice._s(0.02) < edge < s1 - voice._s(0.02) for edge in mine)
             if s - voice._s(0.6) <= s0 < e and lo <= s0 and s1 <= hi:
                 at = row["remix"][0] + (s0 - s) / (4 * 60.0 * RATE / song.bpm)
-                twice += any(k == other and 0.05 < abs(at - when) < 2 for other, when in heard_breaths)
-                heard_breaths.append((k, at))
+                start = row["take"][0]           # a loop played again from the same place repeats its breath on purpose
+                twice += any(k == other and start != theirs and 0.05 < abs(at - when) < 2 for other, when, theirs in heard_breaths)
+                heard_breaths.append((k, at, start))
         row["breath"] = cut + twice
         in_drop = any(d0 <= row["remix"][0] < d1 for d0, d1 in drops)
         row["phrase"] = None
         if in_drop:
-            row["phrase"] = not any(through_singing(quiet, edge) for edge in (lo, hi))
+            # a start just before its own syllable is no cut through a word: the take comes in softly up to it
+            soft = any(lo - voice._s(0.005) <= o <= lo + voice._s(voice.SOFT_S) for o in onsets)
+            row["phrase"] = not any(through_singing(quiet, edge) for edge in mine if not (edge == lo and soft))
         for key in ("clear", "was"):
             row[key] = None if row[key] is None else round(row[key], 2)
-    return rows
+    return mark_doubled(rows, bpm)
 
 
 THIRDS = (250, 315, 400, 500, 630, 800, 1000, 1250, 1600, 2000, 2500, 3150, 4000, 5000, 6300, 8000)
@@ -321,13 +334,34 @@ def over_words(score: dict, material, a: float, b: float, full=None, n: int = 4)
             "tracks": [(name, round(share[name], 2), round(_index(v, total - rest[name])[0], 2)) for name in top]}
 
 
+TWICE_S, TWICE_HAND = 0.1, "who wrote the takes (two of him at once)"
+
+
+def mark_doubled(rows: list[dict], bpm: float = 125.0) -> list[dict]:
+    """``row["doubled"]``: another take of the singer sounds over this line for more than ``TWICE_S`` saying something else
+    (other song bars). The same words laid together are a double, not this."""
+    def at(row: dict, bar: float) -> float:             # the song bar heard at a remix bar of this line
+        (a, b), (x, y) = row["remix"], row["song"]
+        return x + (bar - a) * (y - x) / max(b - a, 1e-9)
+
+    for row in rows:
+        row["doubled"] = False
+    for k, one in enumerate(rows):
+        for two in rows[k + 1:]:
+            lo, hi = max(one["remix"][0], two["remix"][0]), min(one["remix"][1], two["remix"][1])
+            if (hi - lo) * 240.0 / bpm > TWICE_S and (one["track"], one["at"]) != (two["track"], two["at"]) \
+                    and abs(at(one, (lo + hi) / 2) - at(two, (lo + hi) / 2)) > 1 / 16:
+                one["doubled"] = two["doubled"] = True
+    return rows
+
+
 def faults_of(row: dict) -> list[tuple[float, str, str]]:
     """``(how bad, what, in words)`` of one line's row; 1 or more is a fault, under 1 a remark."""
     out = []
     rise, over = row.get("s_rise"), row.get("s_over")
     if rise is not None and rise > S_RISE_NOTE:
         out.append((1 + (rise - S_RISE) / 3 if rise > S_RISE else 0.5, "s_rise", f"s sounds up {rise:+.1f} dB against the song"))
-    if over is not None and over > S_OVER:
+    if over is not None and over > S_OVER and (rise is None or rise > S_RAISED):      # sharp in the song itself: no fault
         out.append((1 + (over - S_OVER) / 3, "s_over", f"s sounds {over:+.1f} dB over the vowels"))
     if row.get("echo") is not None and row["echo"] > ECHO_DB:
         out.append((1 + (row["echo"] - ECHO_DB) / 6, "echo", f"echo {row['echo']:+.0f} dB under the first word"))
@@ -337,6 +371,9 @@ def faults_of(row: dict) -> list[tuple[float, str, str]]:
         out.append((1.5, "edge", f"the voice starts or stops dead {row['edge']} time(s)"))
     if row.get("phrase") is False:
         out.append((1.5, "phrase", "the take in the drop is cut through singing"))
+    if row.get("doubled"):              # one singer's s read against another's words: not the chain's doing
+        out = [(bad, what, said + " (two takes of him play at once here)" if what in ("s_rise", "s_over") else said)
+               for bad, what, said in out]
     return out
 
 
@@ -367,7 +404,8 @@ def worst(rows: list[dict], n: int = 3) -> list[dict]:
         if (what, round(row["remix"][0])) in seen:
             continue
         seen.add((what, round(row["remix"][0])))
-        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": HAND[what], "fault": bad >= 1})
+        hand = TWICE_HAND if row.get("doubled") and what in ("s_rise", "s_over", "clear") else HAND[what]
+        out.append({"remix": row["remix"], "song": row.get("song"), "what": what, "said": said, "hand": hand, "fault": bad >= 1})
         if len(out) == n:
             break
     return out

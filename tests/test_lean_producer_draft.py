@@ -1087,3 +1087,34 @@ def test_a_drum_row_that_names_a_level_plays_at_it(monkeypatch):
     score = drafted()["score"]
     assert track(score, "clap")["level"] == -4.0
     assert "level" not in track(score, "kick") or track(score, "kick")["level"] != -4.0
+
+
+# ---- the draft's own end: its studio's rules over what it hands out (the lead, 2 January 2027) -----------------------------------
+
+def test_what_the_first_mix_adds_against_the_style_s_rules_is_said_and_handed_out_with_the_score(monkeypatch):
+    def spoil(said, material, score):                   # a first mix adds layers after the rules were asked
+        hook = next(t for t in score["tracks"] if t["name"] == "hook")
+        score["tracks"].append({"name": "hook rough", "part": hook["part"], "role": "lead", "level": 0.0,
+                                "strip": [{"kind": "saturation", "drive_db": 12}], "play": [dict(p) for p in hook["play"]]})
+
+    monkeypatch.setattr(draft, "MIX", spoil)
+    got = drafted(asked="the test")
+    assert any("hook rough" in x and "saturation" in x for x in got["broken"])
+    assert any(x["tool"] == "style_rules" and "hook rough" in x["why"] for x in got["not_known"])
+    assert "hook rough" in draft.told(got)
+
+
+def test_what_the_draft_lays_of_the_song_s_music_is_read_as_it_is_laid():
+    """After the edges are on the grid: the check reads the take that is written, not the pieces it was judged in."""
+    material = song()
+    material.take_drums = lambda part, a, b, highpass=None: {"state": "ok" if (highpass or 0) >= 180 else "fault"}
+    said = draft._Said()
+    under = {"name": "break 1", "kind": "break", "from": 41, "to": 49, "plays": ["song"], "takes": [{"part": "music", "take": [25, 33], "at": 41}]}
+    draft._takes(said, {"sections": [under]}, material)
+    assert [(t["name"], t["strip"]) for t in said.tracks] == [("song under him above 180 Hz", [{"kind": "eq", "highpass": 180}])]
+    material.take_drums = lambda part, a, b, highpass=None: {"state": "fault"}
+    material.old_hits = lambda a, b, part="voice": []
+    said = draft._Said()
+    draft._takes(said, {"sections": [under]}, material)
+    assert not said.tracks and [x["why"] for x in said.not_known] == [
+        "song bars 25 to 33 of the song's music hold old drums under every high-pass: left out there"]

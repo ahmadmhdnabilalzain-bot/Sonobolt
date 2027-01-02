@@ -6,6 +6,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -330,7 +331,7 @@ def test_the_size_of_every_block_is_stated():
     blocks = brief.blocks("remix it", Song(), protocol=agent.protocol())
     rows = brief.sizes(blocks)
     assert [r[0] for r in rows] == [n for n, _ in blocks]
-    assert sum(r[2] for r in rows) == sum(brief.tokens(t) for _, t in blocks) and brief.tokens("abcdefg" * 100) == 200
+    assert sum(r[2] for r in rows) == sum(brief.tokens(t) for _, t in blocks) and brief.tokens("abcdefg" * 100) == 350
 
 
 def test_knowledge_is_more_at_the_planning_turn_than_while_revising(monkeypatch):
@@ -799,9 +800,9 @@ def test_the_thinking_and_the_ears_together_never_pass_the_total(command, tmp_pa
 
 def test_a_call_near_the_cap_is_let_write_only_as_much_as_is_left(command):
     ask = command.ApiDoor("the-pinned-one", "key", (4.0, 20.0), make=Client())
-    before, question = "b" * 70_000, "q" * 35_000                              # 20,000 and 10,000 tokens
+    before, question = "b" * 40_000, "q" * 20_000                              # 20,000 and 10,000 tokens
     assert ask.afford(before, question, 10.0) and ask.max_tokens == command.MAX_TOKENS
-    worst_in = (20_000 * 2 + 10_000) * 3.5 / 3 * 4 / 1e6
+    worst_in = (20_000 * 2 + 10_000) * 2.0 / 1.7 * 4 / 1e6
     assert ask.afford(before, question, worst_in + 0.30) and ask.max_tokens == pytest.approx(15_000, abs=2)
     assert not ask.afford(before, question, worst_in + 0.20)                   # under the least a score takes
 
@@ -989,7 +990,7 @@ def test_less_than_seventy_percent_of_the_lines_in_the_score_itself_is_a_fault(t
 
 
 def test_every_step_is_accounted_for_and_only_changes_are_said_again(tmp_path, keys):
-    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), content=True, steps=all_steps(1, 10)),
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), steps=all_steps(1, 10)),
                              hand_in(remix_sung(name="b"), content=True,
                                      steps=[[1, "ask", "who may release it?"], *all_steps(11, 50, "out")]))
     assert "steps 11, 12" in model.asked[2][1] and made["done"]
@@ -1558,7 +1559,7 @@ def test_drafts_are_mended_lightly_and_only_the_kept_score_fully(tmp_path, monke
     assert [n for n, _ in studio.rendered] == ["mended", "finished"]         # the checks are read on the mended file only
     said = model.asked[1][1]
     assert "the kick bus was clipped" in said and "limiter at most 5 dB" in said and "not met: loudness is -12" in said
-    assert "standards: after the engineer" in said and '"name": "mended"' in said
+    assert "standards: after the engineer" in said and '"name":"mended"' in said
     out = tmp_path / "out"
     assert _kept(out) == "finished" and made["done"] and json.loads((out / "final" / "turn.json").read_text())["kept"] is True
     again = run(tmp_path, Model(), studio)
@@ -2372,3 +2373,188 @@ def test_the_engineer_is_given_a_folder_for_his_finished_rounds_where_he_keeps_t
     _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None))
     agent.make("remix it", tmp_path / "07", tmp_path / "out", _answers(), studio=None if apart else Studio(), order=False, apart=apart)
     assert given and set(given) == {tmp_path / "out" / "done" / "rounds"}
+
+
+def test_a_run_that_played_nothing_asks_nobody_to_listen(tmp_path, keys, monkeypatch):
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["the style is not kept"])
+    wrong = hand_in(remix_sung(name="no"), content=True, steps=all_steps())
+    made, _, _ = ordered(tmp_path, planned(), wrong, wrong, wrong, wrong, wrong, wrong)
+    assert made["best"] is None and [n for n, _ in made["ask"]] == [1, 4]
+
+
+# ---- no turn is paid for a formal field or for a whole score where a patch says it (the lead, 2 January) -----------------------
+
+def test_steps_not_accounted_for_cost_no_turn_and_are_said_as_a_remark(tmp_path, keys):
+    made, model, _ = ordered(tmp_path, planned(), hand_in(remix_sung(name="a"), content=True, steps=all_steps(1, 10)))
+    assert made["done"] and len(model.asked) == 2
+    steps = [x for x in made["turns"][-1]["lines"] if x["name"] == "steps"]
+    assert steps[0]["state"] == "unsure" and "steps 11, 12" in steps[0]["text"] and "next answer" in steps[0]["text"]
+    assert "not said" in (tmp_path / "out" / "steps.md").read_text()
+
+
+def test_a_missing_why_is_filled_in_and_said_so_the_score_is_played(tmp_path):
+    loud = remix(name="loud")
+    loud["sections"] = [{"name": "chorus", "kind": "chorus", "from": 1, "to": 17, "energy": 0.8, "level": 0}]
+    studio = Studio()
+    made = run(tmp_path, Model(hand_in(loud, content=True)), studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and studio.rendered
+    assert made["turns"][0]["score"]["sections"][0]["why"] == agent.NOT_SAID
+    formal = [x for x in made["turns"][0]["lines"] if x["name"] == "formal"]
+    assert formal and formal[0]["state"] == "unsure" and "chorus" in formal[0]["text"]
+
+
+def test_a_patch_over_the_last_score_is_played_and_signs_it_without_writing_it_again(tmp_path):
+    studio = Studio()
+    first = remix([(9, "muddy")], name="first")
+    patch = {"why": {"name": "second", "faults": [], "unsure": []}}
+    model = Model(hand_in(first), json.dumps({"score": patch, "on_last": True}),
+                  json.dumps({"score": {}, "on_last": True, "content": True}))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and made["turns"][1]["score"] == agent.varied(first, patch)
+    assert made["turns"][2]["score"] == made["turns"][1]["score"] and len(studio.rendered) == 2
+    assert '"on_last"' in model.asked[0][0] and "on_last" in model.asked[1][1]
+
+
+def test_a_patch_mends_a_score_that_could_not_be_played(tmp_path):
+    studio = Studio()
+    wrong = remix(name="wrong")
+    del wrong["sections"]
+    model = Model(hand_in(wrong), json.dumps({"score": {"sections": remix()["sections"]}, "on_last": True, "content": True}))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["refused", "score"]
+    assert made["turns"][1]["score"]["tracks"] == wrong["tracks"]
+
+
+def test_a_patch_with_nothing_before_it_is_said_back(tmp_path):
+    model = Model(json.dumps({"score": {"bpm": 120}, "on_last": True}), hand_in(remix(name="whole"), content=True))
+    made = run(tmp_path, model)
+    assert made["turns"][0]["kind"] == "unreadable" and "no score" in made["turns"][0]["said"] and made["done"]
+
+
+# ---- a resumed run is judged by the rules there are now, not by what was kept of older ones (the lead, 2 January) -------------
+
+def _refused_then_stopped(tmp_path, monkeypatch, then=()):
+    """A run whose first score the style's rules of that day refused, stopped at the next question."""
+    _apart(monkeypatch)
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: ["too loud by the old rules"])
+    with pytest.raises(KeyboardInterrupt):
+        agent.make("remix it", tmp_path / "07", tmp_path / "out", Model(hand_in(remix(name="his"), content=True), *then,
+                                                                         KeyboardInterrupt()), order=False, apart=True)
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, line=None: [])          # mended since
+    monkeypatch.setattr(agent, "_code", lambda: "newer code")
+
+
+def test_a_refusal_that_no_longer_holds_is_judged_again_before_anything_is_paid(tmp_path, monkeypatch):
+    _refused_then_stopped(tmp_path, monkeypatch)
+    nobody = Model()
+    made = agent.make("remix it", tmp_path / "07", tmp_path / "out", nobody, order=False, apart=True)
+    assert nobody.asked == [] and made["done"] and [t["kind"] for t in made["turns"]] == ["score"]
+
+
+def test_a_refusal_with_a_paid_answer_after_it_is_left_as_it_was(tmp_path, monkeypatch):
+    _refused_then_stopped(tmp_path, monkeypatch)
+    (tmp_path / "out" / "turns" / "02").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "out" / "turns" / "02" / "answer.txt").write_text(hand_in(remix(name="second"), content=True), encoding="utf-8")
+    made = agent.make("remix it", tmp_path / "07", tmp_path / "out", Model(), order=False, apart=True)
+    assert [t["kind"] for t in made["turns"]] == ["refused", "score"] and made["done"]
+
+
+# ---- what is the same at every turn is cached, not sent again with each question (the lead, 2 January) -----------------------
+
+def test_the_planning_knowledge_is_cached_with_the_brief_and_a_question_adds_only_what_bears_on_its_findings(tmp_path, monkeypatch):
+    studio = Studio()
+    model = Model(hand_in(remix([(9, "muddy")], name="first")), hand_in(remix(name="signed"), content=True))
+    run(tmp_path, model, studio)
+    (before, first), (_, second) = model.asked
+    assert "WHAT THE PROFESSION KNOWS ABOUT REMIXING" in before and "WHAT THE PROFESSION KNOWS" not in first + second
+    given = {e for e in re.findall(r"^\[([a-z_]+\.[a-z0-9_.-]+)\]", before, re.M)}
+    again = {e for e in re.findall(r"^\[([a-z_]+\.[a-z0-9_.-]+)\]", second, re.M)}
+    assert given and not given & again
+
+
+# ---- a refusal of pure form is repaired by code, never paid for with a turn (the lead, 2 January, turn 8 of song 66) ----------
+
+def _form(score=None, **top):
+    return json.dumps({**({"score": score} if score is not None else {}), **top})
+
+
+STEPS = [[1, "did", "x"]]
+
+
+@pytest.mark.parametrize("answer, score, top", [
+    (_form({**remix(), "steps": STEPS, "content": True, "decisions": [], "needs": ["n"], "said": "x"}), remix(),
+     {"steps": STEPS, "content": True, "needs": ["n"]}),                                                # fields inside the score
+    (_form({"bpm": 120, "on_last": True}), {"bpm": 120}, {"on_last": True}),                            # the flag inside the patch
+    (_form({"score": remix()}), remix(), {}),                                                            # wrapped twice
+    (_form(json.dumps(remix())), remix(), {}),                                                           # as a string
+    (json.dumps(remix()), remix(), {}),                                                                  # with no "score" round it
+    ('{"score": {"bpm": 120,}, // the tempo\n "content": true,}', {"bpm": 120}, {"content": True}),      # commas and comments
+    ('{"score": {"why": "a // b, ]"}, "content": "true", "on_last": "True"}', {"why": "a // b, ]"}, {"content": True, "on_last": True}),
+    (_form(remix(), decisions=["a plain sentence"]), remix(), {"decisions": [{"what": "a plain sentence", "because": "", "entries": []}]}),
+])
+def test_an_answer_out_of_form_is_read_as_what_it_means(answer, score, top):
+    got = agent.read(answer)
+    assert got["score"] == score and {key: got[key] for key in top} == top
+
+
+def test_a_rehearsal_and_tools_out_of_form_are_read_as_what_they_mean():
+    got = agent.read(json.dumps({"rehearse": {"from": "5", "to": 9.0, "ways": [{"name": "a", "bpm": 120}, {"name": "b"}]},
+                                 "tools": {"tool": "tune"}}))
+    assert got["rehearse"] == {"from": 5, "to": 9, "ways": {"a": {"bpm": 120}, "b": {}}} and got["tools"] == [{"tool": "tune"}]
+
+
+def _with(**section):
+    s = remix(name="his")
+    s["sections"] = [{**s["sections"][0], **section}]
+    return s
+
+
+@pytest.mark.parametrize("wrong, said", [
+    (_with(energy="0.9", **{"from": "1", "to": "17"}), ""),                                              # numbers as strings
+    ({**remix(name="his"), "bars": "16", "bpm": "124"}, ""),
+    (_with(kind="Drop"), ""),                                                                            # a capital
+    ({**remix(name="his"), "style": "House"}, ""),
+    ({**remix(name="his"), "master": None}, ""),
+    ({**remix(name="his"), "mood": "warm"}, "mood"),                                                     # a key of his own
+    (_with(comment="the drop"), ""),                                                                     # prose beside a field
+    ({**remix(name="his"), "tracks": {"kick": {k: v for k, v in remix()["tracks"][0].items() if k != "name"}}}, ""),
+])
+def test_a_score_out_of_form_is_played_and_costs_no_turn(tmp_path, wrong, said):
+    studio = Studio()
+    made = run(tmp_path, Model(hand_in(wrong, content=True)), studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and len(studio.rendered) == 1
+    remarks = [x for x in made["turns"][0]["lines"] if x["name"] == "formal"]
+    assert (said in remarks[0]["text"]) if said else not remarks
+
+
+def test_the_paid_turn_of_song_66_would_have_been_played(tmp_path):
+    studio = Studio()
+    model = Model(hand_in(remix([(9, "muddy")], name="first")),
+                  json.dumps({"score": {"why": {"name": "second"}, "steps": STEPS}, "on_last": True, "content": True}))
+    made = run(tmp_path, model, studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score", "score"]
+    assert made["turns"][1]["steps"] == STEPS and "steps" not in made["turns"][1]["score"]
+
+
+@pytest.mark.parametrize("change", [
+    {"lead_why": ""}, {"tune": ["41", "45"]}, {"loop": ["2", "4"]}, {"lines": [["1", "9"], ["2", "17"], ["3", "25"]]},
+    {"lead": ["test.lead", "own", "test.bell"]},
+])
+def test_a_plan_out_of_form_holds_without_a_turn(tmp_path, keys, change):
+    made, model, _ = ordered(tmp_path, planned(**change), hand_in(remix_sung(name="a"), content=True, steps=all_steps()))
+    assert [t["kind"] for t in made["turns"]] == ["plan", "score"] and made["done"]
+
+
+def test_one_thing_where_a_list_is_written_and_a_track_with_no_name_are_mended():
+    kick = remix()["tracks"][0]
+    got = agent.answer_form.score({"tracks": [{**{k: v for k, v in kick.items() if k != "name"}, "play": kick["play"][0],
+                                               "strip": {"kind": "eq"}}]})
+    assert got["tracks"] == [{**kick, "name": "test.kick 1", "strip": [{"kind": "eq"}]}]
+    assert agent.answer_form.plan({"lines": {"1": "9", "2": 17}, "tune": None}, "own")["lines"] == [[1, 9], [2, 17]]
+
+
+@pytest.mark.parametrize("flag", ["on_last", "on_base"])
+def test_a_whole_score_sent_as_a_patch_over_nothing_is_taken_whole(tmp_path, flag):
+    studio = Studio()
+    made = run(tmp_path, Model(json.dumps({"score": remix(name="whole"), flag: True, "content": True})), studio)
+    assert made["done"] and [t["kind"] for t in made["turns"]] == ["score"] and len(studio.rendered) == 1

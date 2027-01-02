@@ -292,3 +292,14 @@ def test_a_recording_where_the_instruments_stand_alone_is_the_instrument_s_hook(
     got = delivery.drop_leads(score, alone)
     assert [(x["kind"], x["bars"], x["of"]) for x in got] == [("instrument", 8, "figure")]
     assert delivery.hook_spans(alone, delivery.strongest(got)) == [(45.0, 53.0)]      # "before" is those bars of the song
+
+
+def test_a_loop_played_over_and_over_counts_once_in_the_beat_check(monkeypatch):
+    # one bar whose drummer is late, looped through the drops, must not outvote the rest of the song: the check is of the grid
+    late = {10.0: 0.017}
+    material = SimpleNamespace(rate=8000, take=lambda part, a, b, bpm, stretch=1: np.array([a, b], np.float32))
+    monkeypatch.setattr(delivery.kicks, "times", lambda x, rate: ((np.arange(int(x[1] - x[0]) * 4) * 0.5 + late.get(float(x[0]), 0)) * rate))
+    score = {"bpm": 120, "tracks": [{"name": "voice", "part": "voice", "play": [{"take": [1, 9], "at": 1}] +
+                                     [{"take": [10, 11], "at": at} for at in range(9, 41)]}]}
+    off = delivery.beat_offsets(score, material)
+    assert len(off) == 32 + 4 and abs(float(np.median(off))) < 0.01

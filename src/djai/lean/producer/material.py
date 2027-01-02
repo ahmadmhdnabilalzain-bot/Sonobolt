@@ -193,7 +193,7 @@ class Material:
         near its loudest (``alone_stretches``). A level reading, not a judgement that it is catchy."""
         if use == "record":
             figure = self.tunes.get("riff")
-            out = [] if figure is None or figure.part in score.VOICE_PARTS else [
+            out = [] if figure is None or figure.part not in ("melody", "music") else [
                 (w, w + figure.bars, figure.part) for w in (figure.where or [figure.from_])]
             return sorted(out + [tuple(x) for x in self.alone])
         if use not in ("chop", "instrument"):

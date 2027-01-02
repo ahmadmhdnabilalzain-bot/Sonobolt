@@ -571,7 +571,7 @@ def _render(score: dict, material):
 
 
 def _kicks(score: dict) -> list[float]:
-    """The remix bars (with fractions) of every kick the score's patterns strike."""
+    """The remix bars (with fractions) of every kick the score's patterns and hit lists strike."""
     out = []
     for track in score.get("tracks") or []:
         if _role(track) != "kick":
@@ -581,7 +581,19 @@ def _kicks(score: dict) -> list[float]:
                 once, long = sc.hits(p["pattern"]), p["pattern"].count("|") + 1
                 for start in range(0, int(np.ceil(p["to"] - p["from"])), long):
                     out += [x for bar, step, _ in once if (x := p["from"] + start + bar + step / 16) < p["to"]]
+            elif "hits" in p:                                       # [bar, step], both counted from 1, played round and round
+                for start in range(0, int(np.ceil(p["to"] - p["from"])), int(p["bars"])):
+                    out += [x for bar, step, velocity, *_ in p["hits"] if velocity > 0
+                            and (x := p["from"] + start + bar - 1 + (step - 1) / 16) < p["to"]]
     return sorted(set(out))
+
+
+def kick_seconds(score: dict) -> list[float] | None:
+    """Seconds of every kick a score's kick tracks strike, for the reading of our own remix: an old drum left in a take of
+    the song is no kick of it. None where the score has no kick track; then the audio's blows say where the kicks are."""
+    if not any(_role(t) == "kick" for t in score.get("tracks") or []):
+        return None
+    return [(x - 1) * 240.0 / score["bpm"] for x in _kicks(score)]
 
 
 def _turned(a: int, b: int, rendered, names: tuple = OWN):
@@ -814,7 +826,7 @@ def _by_block(score: dict, rendered, made_at: list, points: list, names: tuple) 
     for k, (db, done) in enumerate(zip(level, had)):
         as_set[frames[k]:frames[k + 1]] = db - done
     mix = turned(as_set[:, None])
-    heard = gate.Song(np.asarray(mix, np.float32), bpm=float(score["bpm"]), scored=True)
+    heard = gate.Song(np.asarray(mix, np.float32), bpm=float(score["bpm"]), scored=True, kicks=kick_seconds(score))
     gain = (turned(20 * np.log10(2.0)) - turned(0.0))          # the bass as it stands in the mix, at 0 dB
     builds = [(s["from"], s["to"]) for s in score.get("sections") or [] if s.get("kind") == "build"]
     out, said = list(level), []
@@ -946,9 +958,12 @@ def _whole_section(score: dict, rendered, a: float, b: float) -> float | None:
 
 def gap_db(mono: np.ndarray, rate: int, beat_s: float, kicks: list, from_s: float, to_s: float) -> float | None:
     """dB of ``BAND`` under the whole of a stretch, kicks and all, in the gaps from ``AFTER_KICK`` of a beat after each kick (seconds)
-    to the next one; without a kick in it, read two beats at a time. The one reading of the low end: this tool and the checks."""
+    to the next one; without a kick in it, read two beats at a time. Fewer than one kick a bar is none: one or two stray
+    blows would pick the only windows read. The one reading of the low end: this tool and the checks."""
     first, last = int(from_s * rate), min(int(to_s * rate), len(mono))
     here = [k for k in kicks if from_s - 1e-6 <= k < to_s]
+    if len(here) < (to_s - from_s) / (4 * beat_s) - 1e-6:
+        here = []
     spans = []
     for kick, after in zip(here, [*here[1:], to_s]):
         start = int(round(kick * rate)) + int(AFTER_KICK * beat_s * rate)
