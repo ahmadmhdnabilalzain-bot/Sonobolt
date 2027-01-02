@@ -1335,6 +1335,9 @@ def render(
         i0 = max(int((np.interp(a, out_t, src_t) - STRETCH_CONTEXT_S) * rate), 0) if a > 0 else 0
         i1 = min(int((np.interp(b, out_t, src_t) + STRETCH_CONTEXT_S) * rate), n_src)
         o0 = int(round(float(np.interp(i0 / rate, src_t, out_t)) * rate)) if i0 else 0
+        # a grid that begins before the recording does (a slow run-in, unwrapped): the sound starts where the map puts source second 0
+        lead = int(round(float(np.interp(0.0, src_t, out_t)) * rate)) if not i0 and src_t[0] < 0 else 0
+        o0 = lead if lead > PAD_MAX_S * rate else o0
         length = n_out - o0 if i1 == n_src else int(round(float(np.interp(i1 / rate, src_t, out_t)) * rate)) - o0
         # never a pin on the first sample, of either side: Rubber Band then moves the whole piece (22 ms on a real drum stem)
         keys = [
@@ -1355,6 +1358,8 @@ def render(
             done["mix"] = sum(done.values())
             if "left" in made:
                 done["mix"] = done["mix"] + made["left"]
+        if lead and o0 == lead:      # silence up to the recording's start: what is asked for lies on the song's own frames again
+            return 0, {name: np.concatenate((np.zeros((o0, x.shape[1]), np.float32), x)) for name, x in done.items()}
         return o0, done
 
     end = n_out / rate
