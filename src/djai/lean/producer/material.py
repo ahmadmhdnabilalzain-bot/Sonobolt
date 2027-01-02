@@ -43,7 +43,7 @@ from ..energy import to_rate
 from ..music import chords as ch
 from . import anchors, reading, score, take_clean, tunes
 
-VERSION = 17                      # raise it when a reading changes: kept ones are made again
+VERSION = 18                      # raise it when a reading changes: kept ones are made again
 NAME = "producer.json"
 KINDS = {"intro": "intro", "verse": "verse", "prechorus": "pre", "chorus": "chorus", "bridge": "bridge",
          "instrumental": "break", "outro": "outro"}
@@ -54,6 +54,7 @@ PHRASE_MIN_S = 0.25              # a sound shorter than this is no phrase
 PHRASE_BARS = 4                  # a longer run of singing is cut at its widest breath
 BREATH_S = 0.1                   # a gap this long may be a breath
 NO_PITCH = 0.2                   # under this share of pitched sixteenths a phrase is spoken or shouted
+SOUND_OVER = 3                   # ... and this many times as often as the most sung line, it wins with its words read too
 SOUND_TIMES = 4                  # a passage sung this often counts as a hook where its words were not read
 ALONE_BARS = 2.0                 # a foreign chord read once, for under this long, is not trusted
 QUIET_DB = 6.0                   # instruments this far under their usual bar: what is read there is next to nothing
@@ -169,9 +170,11 @@ class Material:
             size = self.returning["bars"]
             unread = [sum(w - 0.125 <= x["from"] < w + size for x in self.words) < max(self.pitched[(w - 1) * 16:(w - 1 + size) * 16]
                       .count("x") / 16, 0.25) for w in self.returning["where"]]
-            if sum(unread) * 2 > len(unread) and len(self.returning["heard"]) >= SOUND_TIMES:    # and sung, no leak
+            over = len(self.returning["where"]) >= SOUND_OVER * words["times"]
+            if (over or sum(unread) * 2 > len(unread)) and len(self.returning["heard"]) >= SOUND_TIMES:    # and sung, no leak
                 sound = {"bars": size, "where": self.returning["where"]}
-        return {"words": words, "melody": melody, "same": same, "sound": sound}
+                why = "" if sum(unread) * 2 <= len(unread) else ", its words were not read"
+        return {"words": words, "melody": melody, "same": same, "sound": sound, **({"why": why} if sound else {})}
 
     def hook_places(self, use: str) -> list[tuple[float, float]]:
         """Where "the hook" is, in song bars, for what is to be done with it. This is the one list everything reads.
@@ -193,7 +196,7 @@ class Material:
     def _hook_rows(self) -> list[str]:
         got = self.hooks
         words, melody = got["words"], got["melody"]
-        heard = [] if not got["sound"] else [f"  sung most, its words were not read: bars {', '.join(map(str, got['sound']['where']))} "
+        heard = [] if not got["sound"] else [f"  sung most{got['why']}: bars {', '.join(map(str, got['sound']['where']))} "
                                              f"({got['sound']['bars']} bars long); chop and loop the singer from there"]
         if not (words and melody):
             return heard

@@ -340,6 +340,10 @@ def test_a_hook_the_words_cannot_see_is_found_by_its_sound(loaded):
     assert "its words were not read" in base.text()
     heard = replace(base, words=[{"from": w + k / 4, "to": w + k / 4 + 0.1, "word": "b"} for w in (3, 5, 7, 9) for k in range(4)])
     assert heard.hooks["sound"] is None and heard.hook_places("chop") == [(1, 2), (3, 4)]        # words read: the most sung line
+    often = [3, 5, 7, 9, 11, 13]                                                  # three times as often as the line: it wins
+    read_too = [{"from": w + k / 4, "to": w + k / 4 + 0.1, "word": "b"} for w in often for k in range(4)]
+    many = replace(base, words=read_too, returning={"bars": 2, "where": often, "heard": often})
+    assert many.hooks["sound"] == {"bars": 2, "where": often} and "  sung most: bars 3, 5" in many.text()
     assert replace(base, returning={"bars": 2, "where": [3, 5], "heard": [3, 5]}).hooks["sound"] is None           # it does not return enough
     assert replace(base, lyrics={"by": "words", "lines": []}).hooks["sound"] is None             # no most sung line to beat
 
