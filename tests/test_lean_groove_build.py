@@ -1203,7 +1203,7 @@ def test_a_one_piece_opening_is_offered_a_voice_free_loop_after_unvoiced(monkeyp
     assert groove_build.HELPS["clean_loop"] == {"intro_vocal"}
 
 
-def _attempts(monkeypatch, failed: dict) -> tuple[list, str]:
+def _attempts(monkeypatch, failed: dict, **how) -> tuple[list, str]:
     """``best_edit`` over rungs whose attempts fail the checks ``failed`` names: which were built, which was chosen."""
     built = []
 
@@ -1218,8 +1218,8 @@ def _attempts(monkeypatch, failed: dict) -> tuple[list, str]:
     monkeypatch.setattr(groove_build, "_attempt", attempt)
     monkeypatch.setattr(groove_build, "first_groove", lambda *a: (groove, groove))
     monkeypatch.setattr(groove_build, "sung_from", lambda *a: (False, None))
-    monkeypatch.setattr(groove_build, "ladder", lambda *a: iter([rung("unvoiced"), rung("clean_loop")]))
-    best, _, _ = groove_build.best_edit(SimpleNamespace(report={}), [])
+    monkeypatch.setattr(groove_build, "ladder", lambda *a, **kw: iter([rung("unvoiced"), rung("clean_loop")]))
+    best, _, _ = groove_build.best_edit(SimpleNamespace(report={}), [], **how)
     return built, best["label"]
 
 
@@ -1236,3 +1236,78 @@ def test_the_voice_free_loop_is_not_built_once_the_voice_is_gone(monkeypatch):
 def test_the_voice_free_loop_is_not_taken_when_it_brings_a_new_fault(monkeypatch):
     built, best = _attempts(monkeypatch, {"first": ["intro_vocal"], "unvoiced": ["intro_vocal"], "clean_loop": ["ending"]})
     assert built[-1] == "clean_loop" and best == "first"           # ``ending`` ranks under ``intro_vocal``: still barred
+
+
+# ---- the song's own opening goes first: the played cuts before any voice-free loop (review of pull request 526) ------
+@pytest.mark.parametrize("cuts_leak, asked", [(False, 0), (True, 1)])
+def test_the_voice_free_loop_waits_for_the_played_cuts(stubs, song, tmp_path, monkeypatch, cuts_leak, asked):
+    plain, real_edit, real_try, tries = stubs.remake_mended, groove_build.best_edit, groove_build._clean_try, []
+
+    def mended(mix, stems, *args, extra=None, **kw):
+        out = plain(mix, stems, *args)
+        return replace(out, stems={**out.stems, **{name: np.zeros_like(mix) for name in groove_build._module("played_cuts").NAMES}})
+
+    def best_edit(of, *args, **kw):
+        assert kw.get("clean_loop") is False                          # no pass of its own may swap the opening
+        stubs.residue = lambda level: -5.0 if (cuts_leak or not of.played) else -40.0
+        return real_edit(of, *args, **kw)
+
+    def clean_try(of, *args, **kw):
+        tries.append(bool(of.played))
+        return real_try(of, *args, **kw)
+
+    cuts = groove_build._module("played_cuts")
+    monkeypatch.setattr(cuts, "read", lambda folder, mix, vocals: {name: np.zeros_like(mix) for name in cuts.NAMES})
+    monkeypatch.setattr(sys.modules["djai.lean.bar_mend"], "remake_mended", mended)
+    monkeypatch.setattr(groove_build, "best_edit", best_edit)
+    monkeypatch.setattr(groove_build, "_clean_try", clean_try)
+    _run(song, tmp_path)
+    assert len(tries) == asked                  # the cuts cured it: no loop. Both kept the voice: one try, not two
+
+
+def test_the_voice_free_loop_is_taken_when_both_keep_the_voice(stubs, song, tmp_path, monkeypatch):
+    real_ladder, real_attempt = groove_build.ladder, groove_build._attempt
+
+    def ladder(of, groove, loop, trace, seed, given=None):
+        yield from (r for r in real_ladder(of, groove, loop, trace, seed) if r[0] != "clean_loop")
+        yield ("clean_loop", lambda: groove, "auto")
+
+    def attempt(label, *args, **kw):
+        out = real_attempt(label, *args, **kw)
+        if label == "clean_loop":                                     # the loop has no voice in it
+            out["checks"] = [c for c in out["checks"] if c.name != "intro_vocal"]
+            out["score"] = groove_build.score(out["checks"])
+        return out
+
+    stubs.residue = lambda level: -6.0
+    monkeypatch.setattr(groove_build, "ladder", ladder)
+    monkeypatch.setattr(groove_build, "_attempt", attempt)
+    rep = _run(song, tmp_path)
+    assert rep["chosen"] == "clean_loop" and [a["label"] for a in rep["attempts"]].count("clean_loop") == 1
+    assert [a["label"] for a in rep["attempts"]].count("first") == 1
+
+
+def test_the_first_pass_can_be_told_to_leave_the_voice_free_loop(monkeypatch):
+    built, best = _attempts(monkeypatch, {"first": ["intro_vocal"], "unvoiced": ["intro_vocal"]}, clean_loop=False)
+    assert built == ["first", "unvoiced"] and best != "clean_loop"
+
+
+# ---- an asked entry bar holds for every loop built after the first (review of pull request 526) ----------------------
+@pytest.mark.parametrize("segments, rungs", [([[0, 8, "lead"]], {"unvoiced", "clean_loop"}),
+                                             ([[0, 4, "open"], [0, 4, "lead"]], {"unvoiced", "song_loop"})])
+def test_an_asked_entry_bar_reaches_every_loop_built_again(monkeypatch, segments, rungs):
+    asked = {}
+    loops = SimpleNamespace(build=lambda song, **kw: asked.setdefault(len(asked), kw))
+    monkeypatch.setattr(groove_build, "_module", lambda name: loops if name == "groove_loop"
+                        else SimpleNamespace(four_later=lambda *a: None))
+    monkeypatch.setattr(groove_build, "_vocal_residues", lambda song, groove: [-10.0])
+    monkeypatch.setattr(groove_build, "_with_beat", lambda song, groove, *a, **kw: groove)
+    monkeypatch.setattr(groove_build, "_cleaned", lambda song, groove, trace: groove)
+    report = {"continuous": True, "tier": "o", "segments": segments}
+    groove = Groove(np.zeros((8, 2), np.float32), 8, 8, "mix", 0, 8, {}, report)
+    for given in ({"entry_bar": 5}, {}):
+        asked.clear()
+        for label, make, _ in groove_build.ladder(SimpleNamespace(report={}, bar=8.0), groove, groove, [], 0, given):
+            if label in rungs:
+                make()
+        assert len(asked) == len(rungs) and all(kw.get("entry_bar") == given.get("entry_bar") for kw in asked.values())
