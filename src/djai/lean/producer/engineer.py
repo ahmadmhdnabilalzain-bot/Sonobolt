@@ -1304,7 +1304,7 @@ def summary(got: dict) -> dict:
     drops = [p for p in got["passages"] if p["kind"] == "drop"]
     if not drops:
         return {}
-    low, high = standards.third_range()
+    low, high = standards.third_range(got.get("style"))
     worst = max((max(lo - v, v - hi, 0.0) for p in drops for v, lo, hi in zip(p["mix"]["thirds_db"], low, high)), default=0.0)
     peak = min(p["mix"]["peak_over_average_db"] for p in drops)
     low_side = max(p["mix"]["low_side_db"] for p in drops)

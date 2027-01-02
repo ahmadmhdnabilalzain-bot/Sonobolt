@@ -2613,7 +2613,7 @@ def _tone(r: _Remix) -> Line:
     found = _figures(r)
     if not found:
         return Line("tone", MISSING, None, "No drop was rendered to read the tone of.")
-    low, high = standards.third_range()
+    low, high = standards.third_range(r.score.get("style"))
     out = []                                                  # (dB outside, bar, words)
     for part, f in found:
         worst: dict = {}
@@ -2632,7 +2632,7 @@ def _tone(r: _Remix) -> Line:
                 worst[row] = (off, f"{part['name']}: {what.format(f[key])}, allowed {' to '.join(f'{told[k]:g}' for k in ('low', 'high') if k in told)}")
         out += [(abs(off), int(part["from"]), words) for off, words in worst.values()]
     how = ("each drop's third octaves against the middle eight tenths of 243 released recordings with 3 dB of room, and its slope, low middle and sub against the "
-           "standards table; mostly pop releases, not club masters, one range for every style")
+           "standards table; mostly pop releases, not club masters, one range for every style, but a dance style's top at 50 and 63 Hz is that of seven released club remixes")
     if not out:
         return Line("tone", OK, None, f"The drops' tone is inside the standards. Measured: {how}.")
     worst = "; ".join(words for _, _, words in sorted(out, reverse=True)[:5])

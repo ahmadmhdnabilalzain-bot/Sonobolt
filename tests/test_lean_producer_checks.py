@@ -2321,3 +2321,24 @@ def test_the_score_alone_and_the_rehearsal_say_when_notes_are_out_of_key():
     assert got.state == checks.FAULT and got.bar == 9 and "bars 9-24 (organ)" in got.text, got
     assert "notes_in_key" in checks.NAMES and "notes_in_key" in checks.REHEARSAL_ROWS
     assert checks.SOURCES["notes_in_key"][0] != checks.GUESS           # the delivery refuses by it, so the check does too
+
+
+# ---------------------------------------------------------------- the low end of a dance record
+
+
+def test_a_dance_style_may_hold_as_much_50_and_63_hz_as_the_released_remixes():
+    from djai.lean.producer import engineer, standards
+
+    low, high = standards.third_range()
+    for style in ("club", "house", "afro_house", "future_rave", "amapiano"):
+        dance_low, dance_high = standards.third_range(style)
+        assert dance_low == low and dance_high[:2] == [-4.1, -2.8] and dance_high[2:] == high[2:], style
+    assert standards.third_range("reggaeton") == standards.third_range("standin") == (low, high)
+
+    thirds = [(a + b) / 2 for a, b in zip(low, high)]
+    thirds[1] = -4.0                                               # 63 Hz: a released remix holds it, a pop record does not
+    drop = {"name": "drop 1", "lufs": -8.0, "mix": {"thirds_db": thirds, "peak_over_average_db": 10.0, "low_side_db": -20.0, "slope_db_oct": -1.0}}
+    assert [f["hz"] for f in standards._tone(drop)] == [63] and standards._tone(drop, "club") == []
+    got = {"passages": [{**drop, "kind": "drop"}], "master": {}, "masked_bars": 0}
+    tone = "third octaves within 3 dB of the releases' range"
+    assert engineer.summary({**got, "style": "club"})["finish_line"][tone] and not engineer.summary(got)["finish_line"][tone]
