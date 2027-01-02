@@ -460,7 +460,15 @@ def test_the_first_mix_takes_the_level_each_balance_line_names(monkeypatch):
 
     monkeypatch.setattr(draft.style_rules, "faults", faults)
     got = drafted()
-    assert track(got["score"], "hook")["level"] == -4
+    hook = track(got["score"], "hook")
+    # this hook leads a drop too: the line speaks of the sung sections, so there it stands at -4 and in the drops it does not
+    points = hook["moves"]["level"]
+    for s in got["score"]["sections"]:
+        if s["kind"] in ("drop", "build") or not style_rules._plays(hook, s["from"], s["to"]):
+            continue
+        now = float(hook.get("level", 0)) + next(v for bar, v, *_ in reversed(points) if bar <= s["from"])
+        assert now == -4, s
+    assert float(hook.get("level", 0)) != -4
     line = next(x for x in got["choices"] if x["what"] == "levels of the balance")
     assert line["tool"] == "style_rules" and "hook -4" in line["answer"]
 
@@ -975,3 +983,20 @@ def test_a_drum_row_that_names_a_level_plays_at_it(monkeypatch):
     score = drafted()["score"]
     assert track(score, "clap")["level"] == -4.0
     assert "level" not in track(score, "kick") or track(score, "kick")["level"] != -4.0
+
+
+def test_a_balance_level_for_the_sung_sections_leaves_the_drops_alone():
+    """The style's line on a take under the singer speaks of sung sections: a take that also leads a drop keeps its level there."""
+    import types
+
+    from djai.lean.producer import draft as d
+
+    sections = [{"kind": "verse", "from": 1, "to": 9}, {"kind": "drop", "from": 9, "to": 17}]
+    hook = {"name": "hook", "part": "melody", "play": [{"take": [1, 9], "at": 1}, {"take": [1, 9], "at": 9}]}
+    under = {"name": "keys", "part": "music", "play": [{"take": [1, 9], "at": 1}]}
+    said = types.SimpleNamespace(tracks=[hook, under], chose=lambda *a: None)
+    lines = [f"track {n!r} lies 6 dB under the singer; the song's own instruments lie 8 to 10 dB under (write \"level\": -2)"
+             for n in ("hook", "keys")]
+    d._balance_levels(said, lines, sections)
+    assert "level" not in hook and hook["moves"]["level"] == [[1, 0.0], [1, -2.0, "hold"], [9, 0.0, "hold"]]
+    assert under["level"] == -2.0 and "moves" not in under, "never in a drop: the whole track, as before"

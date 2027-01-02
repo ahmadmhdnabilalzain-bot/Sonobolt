@@ -671,12 +671,22 @@ def _held(chords: list, a: float, b: float) -> list[dict]:
 LEVEL_LINE = re.compile(r"track '([^']+)' .*\(write \"level\": (-?\d+(?:\.\d+)?)\)")
 
 
-def _balance_levels(said: _Said, wrong: list) -> None:
-    """The style's balance lines that name a level are taken as they say (``style_rules``)."""
+def _balance_levels(said: _Said, wrong: list, sections: list) -> None:
+    """The style's balance lines that name a level are taken as they say (``style_rules``). The line on a take under the
+    singer speaks of the sung sections only: a take that also plays in a drop, where the level tool sets it over the drums,
+    takes that level by sections and keeps its own in the drops."""
     wanted = {m[1]: float(m[2]) for m in map(LEVEL_LINE.search, wrong) if m}
+    under = {m[1] for m in map(LEVEL_LINE.search, (w for w in wrong if "under the singer" in w)) if m}
     taken = {}
     for t in said.tracks:
-        if t["name"] in wanted and float(t.get("level", 0)) != wanted[t["name"]]:
+        if t["name"] not in wanted or (now := float(t.get("level", 0))) == wanted[t["name"]]:
+            continue
+        plays = [s for s in sections if style_rules._plays(t, s["from"], s["to"])]
+        spans = [(s["from"], s["to"]) for s in plays if s["kind"] not in ("drop", "build")]
+        if t["name"] in under and spans and any(s["kind"] == "drop" for s in plays) and engineer._section_level(
+                {"tracks": said.tracks}, t["name"], spans, wanted[t["name"]] - now):
+            taken[t["name"]] = wanted[t["name"]]
+        else:
             t["level"] = taken[t["name"]] = wanted[t["name"]]
     if taken:
         said.chose("levels of the balance", "style_rules", ", ".join(f"{n} {v:g}" for n, v in taken.items()), list(taken))
@@ -976,7 +986,7 @@ def draft(material, style: str, form: str | None = None, variant: str | None = N
         wrong = []
     for name in ("hook on an instrument", "instrument answering him", "sung hook again"):
         _refused(said, wrong, name)
-    _balance_levels(said, wrong)
+    _balance_levels(said, wrong, score.get("sections") or [])
     if own:
         LEVEL(said, material, score, own)
     _as_one(said, material, score)
