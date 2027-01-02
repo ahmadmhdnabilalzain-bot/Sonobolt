@@ -416,7 +416,20 @@ class _Song:
             return True
         from . import voice
 
-        return self.on_beat(a, b) and voice.cut_clean(self.material.song, a, b)
+        return self.sung(a, b) and self.on_beat(a, b) and voice.cut_clean(self.material.song, a, b)
+
+    def sung(self, a: float, b: float) -> bool:
+        """Does he surely sing from song bar ``a`` to ``b``? The draft's one rule for a loop of the singer
+        (``hook_part.sung_there``), asked here so that a form picks another bar rather than lose its loop."""
+        song = self.material.song
+        if not (self.heard and "mix" in song.audio):             # read on a loaded song only
+            return True
+        from . import hook_part
+
+        read = _once(song).setdefault("_forms_sung", {})        # it reads the whole voice each time
+        if (a, b) not in read:
+            read[a, b] = hook_part.sung_there(self.material, a, b)
+        return read[a, b]
 
     def piece(self, length: float) -> float | None:
         """The first place whose ``length`` bars are a clean piece, or None."""
@@ -479,7 +492,8 @@ class _Song:
             got = []
             if self.heard and "mix" in self.material.song.audio and hasattr(self.material, "hook_places"):   # a loaded song
                 got = [p for p in _hook_order(self.material) if p["on_beat"] and p["start"] != "through" and p["end"] != "through"
-                       and p["drums"] != "fault" and p["to"] - p["from"] <= 2.02 and self.in_hook(p["from"], p["to"])]
+                       and p["drums"] != "fault" and p["to"] - p["from"] <= 2.02 and self.in_hook(p["from"], p["to"])
+                       and self.sung(p["from"], p["to"])]
             self.__dict__["_ranked"] = got
         return self.__dict__["_ranked"]
 
@@ -507,7 +521,7 @@ class _Song:
         (connected singing leaves no silence before it), ended where nothing is sung or a vowel dies away; None where ``x``
         lies inside a word or no such end comes in its second half."""
         song = self.material.song
-        if not (getattr(song, "folder", None) and 1 <= x and x + n <= self.bars + 1):
+        if not (getattr(song, "folder", None) and 1 <= x and x + n <= self.bars + 1 and self.sung(x, x + n)):
             return None
         from . import voice
 
@@ -530,7 +544,7 @@ class _Song:
         as far as its vowel dies away (``voice.piece_end``); None where it cannot be played."""
         if not fall:
             return n if self.clean_piece(x, x + n) else None
-        if not (1 <= x and x + n <= self.bars + 1 and self.on_beat(x, x + n)):
+        if not (1 <= x and x + n <= self.bars + 1 and self.on_beat(x, x + n) and self.sung(x, x + n)):
             return None
         from . import voice
 

@@ -2,6 +2,7 @@
 from dataclasses import replace
 from types import SimpleNamespace
 
+import numpy as np
 import pytest
 
 from djai.lean.producer import hook_part, instrument_fit, sound_registry, tunes
@@ -266,3 +267,17 @@ def test_the_renderer_plays_the_sung_hook_s_surely_read_notes_beside_a_figure_to
     assert instrument_fit.hook_of(material).notes == [[1, 1, 4, "D4"]]
     monkeypatch.setattr(tunes, "sure_line", lambda tune: None, raising=False)
     assert instrument_fit.hook_of(material) == sung                            # a score that asks for it is still played
+
+
+def test_the_singer_s_levels_are_read_once_for_a_song_however_many_bars_are_asked(monkeypatch):
+    """The forms ask this of hundreds of places: reading the whole voice each time took a minute and more a song."""
+    from djai.lean.producer import voice
+
+    sung = np.ones((voice._s(8.0), 2), np.float32) * 0.1
+    reads: list = []
+    real = voice._blocks
+    monkeypatch.setattr(voice, "_kept", lambda song_, part: (sung, [], np.zeros(0)))
+    monkeypatch.setattr(voice, "quiet_of", lambda song_, part: np.zeros(800, bool))
+    monkeypatch.setattr(voice, "_blocks", lambda x, hop: (reads.append(1), real(x, hop))[1])
+    material = SimpleNamespace(song=SimpleNamespace(audio={}, at=lambda bar: int((bar - 1) * voice._s(1.0))))
+    assert hook_part.sung_there(material, 2, 3) and hook_part.sung_there(material, 5, 6) and len(reads) == 1
