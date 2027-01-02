@@ -64,6 +64,24 @@ def test_where_nothing_strikes_the_step_is_spread_and_the_map_can_be_made_withou
     assert len(places(spread)) == len(places(step))
 
 
+def fake_build(monkeypatch, remake, steady: bool = False):
+    """``remake_mended`` over a made ``remake``: every reading of the audio answers that all is well. ``steady``: a straight line is built too."""
+    monkeypatch.setattr(bar_mend, "remake", remake)
+    monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: [])
+    monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "not proven", "mended_rounds": n})
+    monkeypatch.setattr(bar_mend, "steadied", lambda *a: (np.zeros(2), np.zeros(1),
+                        {"used": False, "steady": steady, "score": 10.0 if steady else 0.0, "bpm": 120.0, "tracked_bpm": 120.0}))
+    monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
+    monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
+    monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)
+    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
+    monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True, first_choices={}))
+    monkeypatch.setattr(bar_mend, "damage", lambda *a: (0, 0))
+    monkeypatch.setattr(bar_mend, "lined", lambda *a: (np.zeros(2), np.zeros(1)))
+    monkeypatch.setattr(bar_mend.line_fit, "heard", lambda *a: None)
+    monkeypatch.setattr(bar_mend.line_fit, "fitted", lambda *a: None)
+
+
 def test_the_same_map_with_its_step_is_the_first_other_candidate(monkeypatch):
     asked = []
 
@@ -74,17 +92,7 @@ def test_the_same_map_with_its_step_is_the_first_other_candidate(monkeypatch):
             report["spread"] = True
         return SimpleNamespace(bpm=120.0, rate=100, beat0=0, bars=1, stems={"drums": np.zeros((100, 2))}, report=report)
 
-    monkeypatch.setattr(bar_mend, "remake", remake)
-    monkeypatch.setattr(bar_mend, "checked", lambda song, track=None: [])
-    monkeypatch.setattr(bar_mend, "summary", lambda v, n: {"off": [], "disputed": [], "not_judged": [], "verdict": "not proven", "mended_rounds": n})
-    monkeypatch.setattr(bar_mend, "steadied", lambda *a: (np.zeros(2), np.zeros(1),
-                        {"used": False, "steady": False, "score": 0.0, "bpm": 120.0, "tracked_bpm": 120.0}))
-    monkeypatch.setattr(bar_mend, "_drift", lambda song: 0.0)
-    monkeypatch.setattr(bar_mend.quantise, "read", lambda *a: SimpleNamespace(p95_ms=0.0, missed_bars=()))
-    monkeypatch.setattr(bar_mend.pulse, "score_at", lambda *a: 2.0)
-    monkeypatch.setattr(bar_mend.half_beat, "read", lambda *a: SimpleNamespace(verdict="on", leans={}))
-    monkeypatch.setattr(bar_mend.beat_one, "read", lambda *a: SimpleNamespace(shift=0, margin=0.3, known=True, first_choices={}))
-    monkeypatch.setattr(bar_mend, "damage", lambda *a: (0, 0))
+    fake_build(monkeypatch, remake)
     others: list = []
     first = bar_mend.remake_mended(None, {"drums": None}, [], [], 100, others=others)
     assert first.report["pulse"]["map"] == "followed" and asked == [True]
@@ -93,3 +101,15 @@ def test_the_same_map_with_its_step_is_the_first_other_candidate(monkeypatch):
     assert asked == [True, False] and step.report["pulse"]["map"] == "followed_step"
     assert step.report["max_speed_change_pct"] == 44.0
     assert any("in one beat" in r for r in step.report["reasons"])
+
+
+def test_a_map_that_lost_is_not_built_twice(monkeypatch):
+    def remake(*args, **kwargs):
+        report = {"source_s": [0.0, 0.5], "reasons": [], "confidence": "high", "max_speed_change_pct": 12.0, "spread": True}
+        return SimpleNamespace(bpm=120.0, rate=100, beat0=0, bars=1, stems={"drums": np.zeros((100, 2))}, report=report)
+
+    fake_build(monkeypatch, remake, steady=True)
+    others: list = []
+    first = bar_mend.remake_mended(None, {"drums": None}, [], [], 100, others=others)
+    assert first.report["pulse"]["map"] == "line"
+    assert [name for name, _ in others] == ["line_step", "followed"]

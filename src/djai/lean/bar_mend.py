@@ -355,7 +355,7 @@ def remake_mended(mix: np.ndarray, stems: dict[str, np.ndarray], beats_s, downbe
 
     if others is not None:
         ranked = sorted(sorted(built, key=ORDER.index), key=counts.__getitem__)
-        others.extend(x for n in ranked if n != name for x in ((n, partial(finish, n)), *step_of(n)))
+        others.extend((n, partial(finish, n)) for n in ranked if n != name)
         found = None if line is None else line_fit.fitted(line_fit.heard(stems, rate), line_grid[0])
         if found is not None:
             bent, cuts = found
