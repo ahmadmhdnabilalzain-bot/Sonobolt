@@ -312,7 +312,7 @@ def test_a_double_in_the_bar_before_music_left_out_is_still_found():
 
 
 # What a real second hit must be to be seen, measured (docs/handover/20270101-kick-check-fit.md): dB under the kick -> the ms after it at which it is caught.
-CAUGHT = {0: (20, 40, 80), -3: (20, 80), -6: (80,), -8: (80,), -10: (80,)}
+CAUGHT = {0: (20, 40, 80), -3: (20, 40, 80), -6: (20, 80), -8: (80,), -10: (80,)}
 
 
 @pytest.mark.parametrize("db", list(CAUGHT))

@@ -24,14 +24,18 @@ Made sound, read as the sheet reads it; dB is the second hit under the kick, ms 
 | under the kick | 10 ms | 20 ms | 40 ms | 80 ms |
 |---|---|---|---|---|
 | 0 dB | missed | caught | caught | caught |
-| -3 dB | missed | caught | **missed** | caught |
-| -6 dB | missed | **missed** | **missed** | caught |
+| -3 dB | missed | caught | caught | caught |
+| -6 dB | missed | caught | **missed** | caught |
 | -8 dB | missed | missed | missed | caught |
 | -10 dB | missed | missed | missed | caught |
 
-The misses at -3 and -6 dB are the limit of the tail rule (0.20 in the low band: -3 dB at 40 ms stands 0.18 over, though 0.71 in the click band),
-the same at the reading before this change; no new detector was built. A second hit within 10 ms reads as one hit at every level. The first form of
-rule 2 also dropped a hit at 20 ms (it counted the kick's own rise as a hit of the record there); mended, and the table holds it.
+**The limit:** a second hit within 10 ms is never seen; at -6 dB one at 40 ms is not seen; at -8 dB and quieter only one from about 80 ms.
+
+**The lower limit of the map's reading (`SECOND_MAPPED` 0.14).** Where a kick is read with the map, what stays under 0.20 in the low end still counts
+down to 0.14, if it begins where the recording has no hit; the click band and everything over 0.20 are judged as before, and the build's own question
+keeps 0.20. Before: -3 dB at 40 ms and -6 dB at 20 ms were missed. On the 12 builds held no line changes (68 still has bar 135 only). The edge is
+touchy: at 0.15 one more kick reads on 68 (bar 103) and at 0.13 another (bar 42), because a lower limit also moves where the excess "begins".
+Two-tempo's false tails on 103 read 0.06 to 0.11 at the map's place, under it.
 
 ## The build's own question is unchanged
 `groove_finish.loses_low_hits` (whether the limiter is held off) and `lay_bars` call the same function without `clock` or `made`, and then it reads as

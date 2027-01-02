@@ -46,6 +46,7 @@ WEAK_DB, GONE_DB = -4.0, -12.0
 SECOND, TAIL_SLACK_S = 0.2, 0.012              # a second hit right after a kick: this share of the kick over what the source has,
 #                                                in the low end and in the stroke. The low end alone also changes when kick and bass are stretched apart
 GHOST, NEAR_S, EDGE_S = 0.15, 0.025, 0.04    # a hit is extra when the source has not even a faint one this near
+SECOND_MAPPED = 0.14               # the low end's limit where a kick is read with a map, which then asks for an onset the source lacks; the click's stays SECOND
 STRONGER_DB = 2.5                  # a hit of the source that ours has this much louder is remarked with its level; it is no second hit
 MOVED_S = 0.030                    # a source's hit this near, which the file has nowhere else, is that hit moved, not a new one: the reach of ``_attack``
 FRAME_S = 0.01
@@ -290,8 +291,8 @@ def compare_kicks(file: np.ndarray, source: np.ndarray, drums: np.ndarray | None
     click_gain = float(np.median([g / max(w, 1e-9) for g, w in strokes])) if rows else 1.0
     extra += [number for (number, _, want, places, hit), (_, stroke) in zip(rows, strokes, strict=True)
               if not np.any((written > hit + 0.015 - TAIL_SLACK_S) & (written < hit + 0.15 + TAIL_SLACK_S))      # ours, written to lie in the tail's window
-              and all(_tail(ours, theirs, p, hit, gain) > SECOND * want and _tail(click_ours, click_theirs, p, hit, click_gain) > SECOND * stroke for p in places)
-              and (clock is None or all(_begins_anew(ours, theirs, p, hit, gain, SECOND * want, faint) for p in places))]
+              and all(_tail(click_ours, click_theirs, p, hit, click_gain) > SECOND * stroke for p in places)
+              and _doubled(ours, theirs, places, hit, gain, want, faint if clock is not None else None)]
     stronger, said = [], set()                                                              # each hit of the source once
     for number, _, want, places, hit in rows if clock is not None else ():
         after = faint[(faint > hit + 0.05) & (faint <= hit + 0.15 + NEAR_S)]                # the source's own hits in the tail's window
@@ -408,6 +409,16 @@ def _over(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: 
 def _tail(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float) -> float:
     """The most a band stands over the source's in the 150 ms after a kick."""
     return float(_over(ours, theirs, place, hit, gain).max())
+
+
+def _doubled(ours: np.ndarray, theirs: np.ndarray, places: tuple, hit: float, gain: float, want: float, theirs_rises: np.ndarray | None) -> bool:
+    """The low end's half of a second hit. With ``theirs_rises`` (the map's reading) it must begin anew, and what stays under ``SECOND`` counts down to
+    ``SECOND_MAPPED``; a kick over ``SECOND`` is judged at ``SECOND``, as before, so the lower limit only adds."""
+    least = min(_tail(ours, theirs, p, hit, gain) for p in places)
+    if theirs_rises is None:
+        return least > SECOND * want
+    limit = (SECOND if least > SECOND * want else SECOND_MAPPED) * want
+    return least > limit and all(_begins_anew(ours, theirs, p, hit, gain, limit, theirs_rises) for p in places)
 
 
 def _begins_anew(ours: np.ndarray, theirs: np.ndarray, place: float, hit: float, gain: float, limit: float, theirs_rises: np.ndarray) -> bool:
