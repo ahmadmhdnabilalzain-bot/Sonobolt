@@ -1274,3 +1274,13 @@ def test_a_refused_duck_leaves_the_one_cut():
     got, faults = _low_end(-10.0, -10.5)
     moves = engineer.propose(SECTIONED, faults, got | {"start_levels": {}, "refused": {("tone", "low room")}})
     assert [m[0] for m in moves] == [("tone", "50 to 100 Hz")]
+
+
+@pytest.mark.parametrize("clear, kept", [(0.5, True), (0.4, False)])
+def test_the_singer_s_s_hold_is_one_step_under_the_same_rule(monkeypatch, clear, kept):
+    monkeypatch.setattr(engineer.voice_chain, "held_s", lambda score, material: ({**score, "held": True}, ["voice: its lift of the top is held"]))
+    monkeypatch.setattr(engineer, "figures", lambda score, got, rendered: {"singer clarity": clear if score.get("held") else 0.5})
+    got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), render_it=_desk)
+    assert got["score"].get("held", False) is kept
+    said = next(n for n in got["notes"] if "lift of the top" in n)
+    assert ("singer clarity 0.10" in said) is not kept

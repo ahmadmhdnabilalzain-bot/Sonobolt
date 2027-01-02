@@ -810,6 +810,23 @@ def laid(song, part: str, a: float, b: float, bpm: float, stretch: float = 1.0, 
     return x, int(round(pre * 4 * 60.0 * RATE / bpm * stretch))
 
 
+def sibilance(singer: np.ndarray, loud: float | None = None) -> float | None:
+    """dB of the s sounds (5 to 9 kHz, where that outweighs the voice's body) over the vowels (300 Hz to 3 kHz); None
+    where there is too little of either. ``loud``: the loud level of a longer signal this is cut from."""
+    level = _blocks(singer.mean(axis=1), _s(0.01))
+    if loud is None:
+        loud = float(np.percentile(level[level > 1e-5], 95)) if (level > 1e-5).any() else 1.0
+    there = level > loud * 10 ** (-30 / 20)
+    if there.sum() < 10:
+        return None
+    high, body = (_blocks(sosfiltfilt(butter(4, band, "bandpass", fs=RATE, output="sos"), singer.mean(axis=1)), _s(0.01))[:len(there)] ** 2
+                  for band in ([5000, 9000], [300, 3000]))
+    hiss, vowel = there & (high > body), there & (body > 4 * high)
+    if hiss.sum() < 3 or vowel.sum() < 10:
+        return None
+    return float(10 * np.log10(np.percentile(high[hiss], 90) / (np.percentile(body[vowel], 50) + 1e-12) + 1e-12))
+
+
 def cut_clean(song, a: float, b: float) -> bool:
     """Can song bars ``a`` to ``b`` of the voice be played alone: quiet from 10 ms before their start to 5 ms after it, so
     that the first consonant comes after it, and quiet for their last 30 ms, so that no word is cut off?"""

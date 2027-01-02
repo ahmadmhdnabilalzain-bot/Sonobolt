@@ -16,7 +16,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import devices_master, devices_presets, passage, recorded, render_loud, standards, style_rules, styles, voice_out
+from . import devices_master, devices_presets, passage, recorded, render_loud, standards, style_rules, styles, voice_chain, voice_out
 from .lead_cures import lead_cures  # noqa: F401  (the agent's loop calls it as engineer.lead_cures)
 from .take_away import take_away  # noqa: F401  (the agent's loop calls it as engineer.take_away)
 from . import score as sc
@@ -1115,6 +1115,16 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
             if step:
                 told.append(f"last: {step} kept round(s) taken back: with the style's balance a floor broke")
             break
+    again, said = voice_chain.held_s(score, material)          # a lift that brings the singer's s up is held: one step
+    if said:
+        new_got, new_faults, new_rendered = look(again)
+        why = cost(new_got, new_faults) or ", ".join(sorted({f["id"] for f in _floors_broken(faults, new_faults)}))
+        if why:
+            told += [f"remark: {line}: not kept, it would have cost {why}" for line in said]
+        else:
+            score, got, faults, rendered = again, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
+            told += [f"last: {line}" for line in said]
     report = "\n".join([f"standards: weight {weights[0]:g} -> {weights[-1]:g} in {len(weights) - 1} kept round(s). Measured, not heard.",
                         *told, f"still off ({len(faults)}):", *map(standards.line, faults), *standards.notes(got)])
     if told:
