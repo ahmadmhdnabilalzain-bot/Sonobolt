@@ -455,3 +455,26 @@ def test_the_plan_counts_what_became_of_its_stretches():
     plan = forms.plan(HELD, cut_material(150, fault=[(17, 19)]))
     assert plan["stretches"]["high-passed at 180 Hz"] >= 1 and plan["stretches"]["as it is"] >= 1
     assert sum(plan["stretches"].values()) >= 10
+
+
+# ---------------------------------------------------------------- the form tool offers no form its own check refuses
+def plainly(plan) -> dict:
+    """The dullest score a producer could write from a plan: one pattern a role, the same in every section that plays it, and
+    the takes as the tool gives them. Whatever is new in a section has to come from the form itself."""
+    roles = sorted({r for s in plan["sections"] for r in s["plays"] if r in ("kick", "snare", "hats", "percussion", "bass", "chords")})
+    tracks = [{"name": role, "sound": role, "play": [{"pattern": "X...X...X...X...", "from": s["from"], "to": s["to"]}
+                                                      for s in plan["sections"] if role in s["plays"]]} for role in roles]
+    for part in ("voice", "melody", "music"):
+        plays = [{k: v for k, v in t.items() if k not in ("part", "highpass")} for s in plan["sections"] for t in s["takes"] if t["part"] == part]
+        tracks.append({"name": part, "part": part, "play": plays})
+    fx = [{"kind": "riser", "from": s["from"], "to": s["to"]} for s in plan["sections"] if s["kind"] == "build"]
+    return {"sections": [{k: s[k] for k in ("name", "kind", "from", "to", "energy")} for s in plan["sections"]], "tracks": tracks, "fx": fx}
+
+
+@pytest.mark.parametrize("played", [True, False])
+def test_no_form_the_tool_offers_has_a_section_doing_an_earlier_one_s_job_with_nothing_new(played):
+    wrong = []
+    for name in forms.names():
+        for length in forms.LENGTHS:
+            wrong += [(name, length, said) for said in forms.faults(plainly(forms.plan(name, song(played=played), length)))]
+    assert not wrong, wrong

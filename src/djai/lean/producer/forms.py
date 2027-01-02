@@ -191,6 +191,10 @@ class _Song:
         loops = sorted((x for x in getattr(material, "loops", []) if x["bars"] == 1),
                        key=lambda x: (x.get("strength", 0) <= 0, not x.get("clean_start"), not x.get("clean_end"), -x.get("strength", 0)))
         self.loop = loops[0]["bar"] if loops else (self.chorus[0][0] if self.chorus else None)
+        # one-bar pieces of the singer, the best first: what a repeated section may answer with
+        self.pieces = list(dict.fromkeys(b for b in [*(x["bar"] for x in loops),
+                                                     *(math.floor(a) + k for a, z in self.chorus for k in range(max(1, int(z - a)))),
+                                                     *(math.floor(a) for a, _ in self.phrases)] if 1 <= b <= self.bars))
         self.breaths: list[float] = []
         self.pauses: list[float] = []           # every place where nothing is heard: where a take may begin or end
         self.cut_anyway: list[str] = []
@@ -522,6 +526,7 @@ def plan(name: str, material, length: str | None = None, bpm: float | None = Non
                     "energy": s.energy, "plays": list(s.plays), "leaves": list(s.leaves), "voice": s.voice, "new": s.new,
                     "build": s.build, "build_kind": s.build_kind, "why": s.why, "takes": mine, "instead": changed})
         at += s.bars
+    _differ(song, out)
     return {"form": name, "length": length or made.length, "bpm": bpm, "bars": at - 1, "seconds": round((at - 1) * 240 / bpm),
             "kept": share, "stretches": dict(tally), "notes": notes, "sections": out}
 
@@ -617,17 +622,60 @@ def _sounds(score: dict, first: float, to: float) -> list[set]:
     return bars
 
 
-def faults(score: dict) -> list[str]:
-    """A section that does an earlier one's job with nothing new: no track of its own, and no more than a quarter of its bars
-    holding anything the earlier one has nowhere (another pattern, other words, a move, an effect)."""
+def _repeats(score: dict) -> list[tuple[dict, dict]]:
+    """``(section, the earlier one)`` where a section does an earlier one's job with nothing new: no track of its own, and no
+    more than a quarter of its bars holding anything the earlier one has nowhere (another pattern, words, move or effect)."""
     out, before = [], []
     for s in score.get("sections") or []:
         bars = _sounds(score, s["from"], s["to"])
         tracks = {x[0] for here in bars for x in here if x[0]}
         for other, pool, theirs in before:
             if other["kind"] == s["kind"] and not tracks - theirs and sum(bool(here - pool) for here in bars) * 4 <= len(bars):
-                out.append(f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
-                           "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one")
+                out.append((s, other))
                 break
         before.append((s, set().union(*bars), tracks))
     return out
+
+
+def faults(score: dict) -> list[str]:
+    """A section that does an earlier one's job with nothing new, in words."""
+    return [f"{s['name']!r} (bars {s['from']:g} to {s['to']:g}) does the job of {other['name']!r} again with nothing new: "
+            "give it something of its own (other words or a chop, another pattern, layer or move) or make the two one"
+            for s, other in _repeats(score)]
+
+
+def _plain(sections: list[dict]) -> dict:
+    """The dullest score a plan can become: one pattern a role wherever it plays, the takes as given, a riser on a build."""
+    drums = ("kick", "snare", "hats", "percussion", "bass", "chords")
+    tracks = [{"name": role, "play": [{"pattern": "X...X...X...X...", "from": s["from"], "to": s["to"]} for s in sections if role in s["plays"]]}
+              for role in drums]
+    tracks += [{"name": part, "play": [t for s in sections for t in s["takes"] if t["part"] == part]}
+               for part in dict.fromkeys(t["part"] for s in sections for t in s["takes"])]
+    return {"sections": sections, "tracks": tracks, "fx": [{"kind": "riser", "from": s["from"], "to": s["to"]}
+                                                          for s in sections if s["kind"] == "build"]}
+
+
+def _differ(song: _Song, sections: list[dict]) -> None:
+    """The tool offers no form its own check refuses: a section that would only repeat an earlier one answers with another bar
+    of the singer, in place of its one-bar chops, or on every second bar where it has no singing."""
+    tried: Counter = Counter()
+    while again := [(s, other) for s, other in _repeats(_plain(sections)) if tried[s["name"]] < len(song.pieces)]:
+        s, other = again[0]
+        theirs = {t["take"][0] for t in other["takes"] if t["part"] == "voice"}
+        fresh = [b for b in song.pieces if b not in theirs]
+        if not fresh or tried[s["name"]] >= len(fresh):
+            tried[s["name"]] = len(song.pieces)
+            continue
+        bar = fresh[tried[s["name"]]]
+        tried[s["name"]] += 1
+        mine = [t for t in s["takes"] if t["part"] == "voice"]
+        if any(t["take"][1] - t["take"][0] > 1 for t in mine):          # a sung run is not torn up for this
+            tried[s["name"]] = len(song.pieces)
+            continue
+        places = sorted(t["at"] for t in mine)
+        if len(places) * 4 <= s["to"] - s["from"]:          # more than a quarter of its bars must be its own
+            places = sorted({*places, *range(s["from"] + 1, s["to"], 2)}) or [s["from"]]
+        s["takes"] = [t for t in s["takes"] if t["part"] != "voice"] + [_take("voice", bar, bar + 1, at) for at in places]
+        s["plays"] = list(dict.fromkeys([*s["plays"], "chops"]))
+        s["new"] = f"{s['new']}; " * bool(s["new"]) + f"its own chop: the singer's bar {bar:g}" if "its own chop" not in s["new"] else (
+            s["new"].rsplit("its own chop", 1)[0] + f"its own chop: the singer's bar {bar:g}")
