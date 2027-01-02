@@ -239,6 +239,9 @@ song (tempo, bars, key, tuning, chords) decides, so the same song gets the same 
 
 Six songs, from their cards alone, no render:
 
+(The amapiano rows are from before that style got a fourth, soft-rim kit and a shaker in every set, asked by its builder;
+`python -m djai.lean.producer.drum_sets FOLDER --style amapiano` gives a song's set as it is now.)
+
 | song | BPM | key | swing ms | over 4 kHz | onsets/beat |
 | --- | --- | --- | --- | --- | --- |
 | 66 | 125 | G minor | -6 | 2.7 % | 3.1 |

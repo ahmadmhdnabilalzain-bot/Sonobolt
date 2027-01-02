@@ -156,6 +156,16 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         sound = own or _sound(said, family, f"sound {family}", scores.USUAL_DRUM[role])
         name = said.add({"name": DRUM_NAMES[role], "sound": sound, "play": [p for plays in mine.values() for p in plays]})
         said.chose(f"{DRUM_NAMES[role]} pattern", "style", ", ".join(sorted({key[2] for key in mine})), [name])
+    shake = _ready(drums["sounds"]["shaker"]) if "shaker" in drums["sounds"] else None
+    rows = []
+    for s in beat if shake else []:         # a style whose shaker is its signature: its own row, on the set's shaker
+        found = [p for p in table.patterns("hats", s["energy"]) if p.sound == "shaker"]
+        if found and {"hats", "percussion"} & set(s["plays"]):
+            rows.append({"pattern": found[drums["groove_seed"] % len(found)].pattern, "from": s["from"], "to": s["to"]})
+    if rows:
+        name = said.add({"name": "shaker", "sound": shake, "role": "hats", "play": rows,
+                         **({"swing": drums["swing"]} if drums["swing"] else {})})
+        said.chose("shaker", "drum_sets", f"{shake} on the style's shaker rows", [name])
     names = []
     for i, s in enumerate(beat, 1):
         if not {"hats", "percussion"} & set(s["plays"]):
@@ -170,7 +180,7 @@ def _beat(said: _Said, table, plan: dict, beat: list, heard: list, kick_sound: s
         names += [said.add(_of_the_set({**t, "name": f"{t['name']} {i}"}, drums)) for t in made]
     if names:
         said.chose("hats and percussion", "drum_groove", f"{len(names)} tracks, section by section", names)
-    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), *names}]
+    return [t for t in said.tracks if t["name"] in {*DRUM_NAMES.values(), "shaker", *names}]
 
 
 def _ready(name: str) -> str | None:

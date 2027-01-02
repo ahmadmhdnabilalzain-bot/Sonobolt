@@ -43,7 +43,7 @@ def test_every_style_offers_three_kits_of_sounds_that_are_there_and_strike_on_ti
     assert len(kits) >= 3 and len({tuple(sorted(k["sounds"].items())) for k in kits}) == len(kits)
     table = yardstick.table()["sounds"]
     for kit in kits:
-        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"}, kit["name"]
+        assert set(kit["sounds"]) == {"clap", "hat", "openhat", "perc"} | ({"shaker"} if style == "amapiano" else set()), kit["name"]
         for piece, name in kit["sounds"].items():
             assert name in R.sounds(), (kit["name"], name)
             assert abs(table[name]["onset_ms"]) <= 5, f"{name} strikes {table[name]['onset_ms']} ms off: it would flam"
@@ -127,3 +127,9 @@ def test_a_clap_the_mix_cannot_hold_is_swapped_for_another_of_the_style(style):
     assert {**again, "sounds": {**again["sounds"], "clap": got["sounds"]["clap"]}} == got          # nothing else changes
     with pytest.raises(ValueError):
         D.choose(style, card(), without=[k["sounds"]["clap"] for k in D.kits(style)])
+
+
+def test_amapiano_has_its_shaker_in_every_set_and_a_soft_rim_to_fall_back_on():
+    kits = D.kits("amapiano")
+    assert len({k["sounds"]["shaker"] for k in kits}) >= 3
+    assert {"snare.rim", "snare.soft"} <= {k["sounds"]["clap"] for k in kits}          # kit.amapiano_clap makes too many peaks

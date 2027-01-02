@@ -248,3 +248,15 @@ def test_every_style_can_be_drafted_with_its_set(style):
     got = drafted(style)
     assert playable(got["score"], song()) == []
     assert any(c["what"] == "drum set" for c in got["choices"]) and any(t["name"].startswith("groove") for t in got["score"]["tracks"])
+
+
+def test_the_amapiano_draft_has_the_styles_shaker_on_the_sets_sound():
+    from djai.lean.producer import drum_sets
+
+    chosen = drum_sets.choose("amapiano", drum_sets.card(song()))
+    got = drafted("amapiano")
+    shaker = track(got["score"], "shaker")
+    rows = {p.pattern for p in styles.style("amapiano").drums if p.sound == "shaker" and not p.fill}
+    assert shaker["sound"] == chosen["sounds"]["shaker"] and {c["pattern"] for c in shaker["play"]} <= rows
+    assert playable(got["score"], song()) == []
+    assert track(drafted("house")["score"], "shaker") is None

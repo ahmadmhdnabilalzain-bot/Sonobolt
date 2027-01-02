@@ -30,7 +30,8 @@ BRIGHT, DULL = 3.0, 1.0             # % of the energy of the song's parts summed
 DENSE, SPARSE = 2.5, 1.6            # onsets of the drum part a beat: from there up, from there down
 SWUNG_MS = 5.0                              # the song's second and fourth sixteenth this late or more is swing
 
-# style -> three kits: the style's own, a crisp one, a warm one; clap, hat, open hat, and the percussion that came with it
+# style -> its kits: the style's own, a crisp one, a warm one (amapiano a soft rim besides, asked by its builder); clap,
+# hat, open hat, and the percussion that came with it. A style whose shaker is its signature has one to a kit (_SHAKERS).
 _KITS = {
     "house": (("909", "kit.house_clap", "kit.house_hat", "kit.house_openhat", "kit.house_perc"),
               ("crisp", "clap.snap", "hat.tight", "hat.open", "perc.clave"),
@@ -40,7 +41,8 @@ _KITS = {
                    ("hands", "clap.afro", "hat.soft", "kit.afro_openhat", "perc.conga_low")),
     "amapiano": (("piano", "kit.amapiano_clap", "kit.amapiano_hat", "kit.amapiano_openhat", "kit.amapiano_perc"),
                  ("snap", "clap.snap", "hat.tight", "hat.open", "perc.woodblock"),
-                 ("rim", "snare.rim", "hat.soft", "kit.amapiano_openhat", "perc.bongo")),
+                 ("rim", "snare.rim", "hat.soft", "kit.amapiano_openhat", "perc.bongo"),
+                 ("soft", "snare.soft", "hat.soft", "hat.open", "perc.bongo")),
     "club": (("club", "kit.club_clap", "kit.club_hat", "kit.club_openhat", "kit.club_perc"),
              ("tight", "clap.tight", "hat.closed", "hat.open", "perc.jingles"),
              ("deep", "clap.club", "hat.soft", "kit.club_openhat", "perc.frame_doum")),
@@ -51,6 +53,9 @@ _KITS = {
                   ("classic", "clap.tight", "hat.tight", "hat.open", "perc.bongo"),
                   ("warm", "clap.snap", "hat.soft", "kit.reggaeton_openhat", "perc.conga_slap")),
 }
+
+
+_SHAKERS = {"amapiano": ("kit.amapiano_shaker", "shaker.bright", "shaker.soft", "shaker.soft")}     # kit for kit
 
 
 @dataclass(frozen=True)
@@ -67,9 +72,12 @@ class Card:
 
 
 def kits(style: str) -> list[dict]:
-    """``[{"name", "sounds": {"clap", "hat", "openhat", "perc"}}]``: the style's own first, then a crisp and a warm one."""
-    return [{"name": name, "sounds": {"clap": clap, "hat": hat, "openhat": openhat, "perc": perc}}
-            for name, clap, hat, openhat, perc in _KITS[style]]
+    """``[{"name", "sounds": {"clap", "hat", "openhat", "perc"[, "shaker"]}}]``: the style's own first, then a crisp and a
+    warm one."""
+    shakers = _SHAKERS.get(style)
+    return [{"name": name, "sounds": {"clap": clap, "hat": hat, "openhat": openhat, "perc": perc,
+                                      **({"shaker": shakers[i]} if shakers else {})}}
+            for i, (name, clap, hat, openhat, perc) in enumerate(_KITS[style])]
 
 
 def swing_most(style: str) -> float:
