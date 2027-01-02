@@ -10,6 +10,7 @@ reverb returns) is not moved; it stays a fault in the report, for the part that 
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -627,6 +628,42 @@ def _floors_broken(before: list, after: list) -> list:
             and abs(f["off"]) > was.get((f["id"], f["where"]), 0.0) + 0.1]
 
 
+_BANDS: dict = {}                       # a stretch's band powers, by what it was read from: kept between the rounds
+PAD_S = 0.5                             # read beside a section, so that the filters have settled inside it
+
+
+def _bands_kept(x: np.ndarray) -> np.ndarray:
+    key = hashlib.blake2b(np.ascontiguousarray(x).tobytes(), digest_size=16).digest()
+    if key not in _BANDS:
+        if len(_BANDS) > 600:
+            _BANDS.clear()
+        _BANDS[key] = voice_out._bands(x)
+    return _BANDS[key]
+
+
+def clear_by_sections(singer: np.ndarray, rest: np.ndarray, spans: list) -> float | None:
+    """``voice_out.clarity`` of the whole, read section by section (``spans`` in frames), so that a step that changed one
+    section's sound costs that section's filtering and no other's."""
+    hop, pad = voice_out.HOP, int(PAD_S * voice_out.RATE) // voice_out.HOP * voice_out.HOP
+    level = voice_out.voice._blocks(singer.mean(axis=1), hop)
+    if not (level > 1e-5).any():
+        return None
+    there = level > float(np.percentile(level[level > 1e-5], 95)) * 10 ** (-30 / 20)
+    cuts = sorted({0, len(singer), *(min(max(v // hop * hop, 0), len(singer)) for span in spans for v in span)})
+    ratios = []
+    for a, b in zip(cuts, cuts[1:]):
+        here = there[a // hop:b // hop]
+        if not here.any():
+            continue
+        from_, to = max(a - pad, 0), min(b + pad, len(singer))
+        v, r = (_bands_kept(x[from_:to])[(a - from_) // hop:][:len(here)] for x in (singer, rest))
+        ratios.append(10 * np.log10((v[here[:len(v)]] + 1e-12) / (r[here[:len(v)]] + 1e-12)))
+    if sum(map(len, ratios)) < 10:
+        return None
+    each = np.clip((np.concatenate(ratios) + voice_out.SPAN_DB) / (2 * voice_out.SPAN_DB), 0, 1)
+    return float(np.median(each @ np.array(voice_out.WEIGHT)))
+
+
 def figures(score: dict, got: dict, rendered) -> dict:
     """The five a step may not buy anything with, each None where it cannot be read: the drops' least attack (the gate's
     reading) and least peak over average, the remix's loudest 8 bars, how clear the singer stands over the rest (``voice_out``'s
@@ -637,10 +674,14 @@ def figures(score: dict, got: dict, rendered) -> dict:
     loud = render_loud.measure(mix, rendered.rate, float(score.get("bpm") or 124.0))[0] if mix is not None else None
     clear = None
     stems = getattr(rendered, "tracks", None) or {}
-    singer = [x for n, x in stems.items() if got["roles"].get(n) == "voice"]
-    rest = [x for n, x in stems.items() if got["roles"].get(n) != "voice"]
-    if singer and rest and rendered.rate == voice_out.RATE:
-        clear = voice_out.clarity(standards.both(sum(map(standards.both, singer))), standards.both(sum(map(standards.both, rest))))
+    sums: dict = {}
+    for n in stems:                                     # summed as they come: a track is placed once and let go
+        side = got["roles"].get(n) == "voice"
+        x = standards.both(stems[n])
+        sums[side] = x if side not in sums else sums[side] + x
+    if len(sums) == 2 and rendered.rate == voice_out.RATE:
+        spans = [(a, b) for _, _, a, b in standards.sections(score, rendered)]
+        clear = clear_by_sections(sums[True], sums[False], spans)
     return {"attack": least(p.get("attack") for p in drops),
             "peak over average": least(p["mix"].get("peak_over_average_db") for p in drops),
             "loudest 8 bars": loud if loud is not None else max((p["lufs"] for p in drops), default=None),

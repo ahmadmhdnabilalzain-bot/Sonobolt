@@ -1398,3 +1398,39 @@ def test_the_singer_still_short_of_the_drums_after_one_lift_gets_a_second(monkey
     monkeypatch.setattr(engineer, "figures", lambda s, got, rendered: {})
     got = engineer.improve(copy.deepcopy(SCORE), _material(harsh_db=12.0), rounds=8, render_it=lambda s, m: _desk(copy.deepcopy(SCORE), m))
     assert got["score"]["marks"] == ["lift", "lift"] and len(calls) == 2, "twice at most"
+
+
+def test_clarity_read_by_sections_agrees_with_the_whole_and_reads_only_what_changed(monkeypatch):
+    rng = np.random.default_rng(5)
+    n = 40 * RATE
+    t = np.arange(n) / RATE
+    singer = np.repeat((np.sin(2 * np.pi * 440 * t) * (np.sin(2 * np.pi * 0.4 * t) > 0) * 0.3 + rng.normal(0, 0.002, n))[:, None], 2, 1).astype(np.float32)
+    rest = np.repeat(rng.normal(0, 0.05, n)[:, None], 2, 1).astype(np.float32)
+    rest[20 * RATE:] *= 4
+    spans = [(0, 10 * RATE), (10 * RATE, 20 * RATE), (20 * RATE, 30 * RATE), (30 * RATE, n)]
+    engineer._BANDS.clear()
+    assert engineer.clear_by_sections(singer, rest, spans) == pytest.approx(engineer.voice_out.clarity(singer, rest), abs=0.005)
+    read: list = []
+    real = engineer.voice_out._bands
+    monkeypatch.setattr(engineer.voice_out, "_bands", lambda x: read.append(len(x)) or real(x))
+    engineer.clear_by_sections(singer, rest, spans)
+    assert read == [], "nothing changed, nothing filtered"
+    changed = rest.copy()
+    changed[32 * RATE:34 * RATE] *= 0.5
+    assert engineer.clear_by_sections(singer, changed, spans) == pytest.approx(engineer.voice_out.clarity(singer, changed), abs=0.005)
+    assert len([r for r in read if r < n]) == 1, "only the last section's rest"
+
+
+def test_a_track_that_did_not_change_is_not_read_again(monkeypatch):
+    score, material = copy.deepcopy(SCORE), _material(harsh_db=12.0)
+    standards._READ.clear()
+    first = standards.measure(score, _desk(score, material))
+    read: list = []
+    real = standards._track_bands
+    monkeypatch.setattr(standards, "_track_bands", lambda x, rate: read.append(1) or real(x, rate))
+    again = standards.measure(score, _desk(score, material))
+    assert read == [] and again["passages"][0]["tracks"] == first["passages"][0]["tracks"]
+    changed = copy.deepcopy(score)
+    next(t for t in changed["tracks"] if t["name"] == "bed")["level"] = -6.0
+    standards.measure(changed, _desk(changed, material))
+    assert 0 < len(read) <= len(first["passages"]), "the changed track, once for each passage it sounds in"

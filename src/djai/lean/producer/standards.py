@@ -6,6 +6,7 @@ Drops are judged for tone, dynamics, loudness and width; sung verses for their l
 The tracks' figures are taken where the renderer gives them, before buses and master. Measured, not heard."""
 from __future__ import annotations
 
+import hashlib
 import json
 import tomllib
 from functools import cache
@@ -168,6 +169,19 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
             "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
+_READ: dict = {}                    # a track's bands in a passage, by what they were read from: kept between the rounds
+
+
+def _bands_of(x: np.ndarray, rate: int) -> dict:
+    """``_track_bands`` of this very audio, read once: a step of the engineer leaves most tracks as they were."""
+    key = (hashlib.blake2b(np.ascontiguousarray(x).tobytes(), digest_size=16).digest(), rate)
+    if key not in _READ:
+        if len(_READ) > 2000:
+            _READ.clear()
+        _READ[key] = _track_bands(x, rate)
+    return dict(_READ[key])
+
+
 def _gates_attack(score: dict, rendered, passages: list) -> None:
     """Each drop's attack as the gate reads it on the finished mix, with the gate's own functions: its kicks, its drop (from the
     score, on the score's tempo) and its rise; a mark the gate refuses is never one the engineer stops at. Where the gate
@@ -246,7 +260,7 @@ def measure(score: dict, rendered) -> dict:
                     buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
             whole[i] += x[a:b]
             if _square(x[a:b]) > 1e-9:
-                p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+                p["tracks"][track] = _bands_of(x[a:b], rendered.rate)
     for p, x in zip(passages, whole):
         if p["kind"] in ("drop", "build") and _square(x) > 1e-9:
             p["tracks_lost_db"] = passage.figures(x, rendered.rate)["mono_thirds_db"]
