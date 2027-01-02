@@ -51,3 +51,26 @@ Found on the way, for the builders:
 - No tune and no sections were read for this song (folder made with `--no-sections`, so nothing was looked up online).
 - The material handover page with the fetch steps is on no branch. Used: `gate.inputs`, then `booth.deck` (about 9 minutes).
 - One render with its checks takes about 7 to 8 minutes here (2 workers, `OMP_NUM_THREADS=2`).
+
+## Whole amapiano remixes of songs 66, 99 and 100 (2 January 2027)
+Written by rules, no model asked: `20270101-producer-style-amapiano-remix.py SONG_FOLDER OUT.json [--cure FILE]`, the drum cure
+made by `20270101-producer-style-amapiano-cure.py SCORE.json CURE.json`. Audio and scores stay outside Git. 112 bars at 117 BPM:
+intro 8, verse 16, chorus 16, build 8, drop 16, verse 16, build 8, drop 16, outro 8; the singer in three 16-bar stretches; log
+drum on the chords' roots E1 to Eb2, kick from `kick_choice`, builds from daw-survey's proposer (`buildups_fit`). **Measured
+only; nobody has heard them.**
+
+**The cure.** The drum bus was the peakiest by far (peak over average in the drops 23.7 to 24.6 dB before buses; log drum 9,
+music 14 to 15): a soft clip 10 dB under each track's own peaks and 3:1 on the drum bus, the log drum up 4 dB. Finished peak
+over average went from 15.2 to 16.1 dB down to 10.3 to 11.5; loudness from -13.2 to -14.5 LUFS up to -9.4 to -10.9. On 99 the
+kick needs a bus of its own with a lighter clip (with the rest it is read at 53 Hz, off the key).
+
+| song | gate lines not "pass", before the cure | after | drop over build, LU (3 asked) | checks' `builds` line after |
+|---|---|---|---|---|
+| 100 | running_bass, build, peaks, loudness | build | 3.5, 2.7 | fault: level falls 4.0 dB before the hole |
+| 99 | build, loudness | build | 3.3, 2.5 | fault: 3.1 dB |
+| 66 | running_bass, build, peaks, loudness | build | 4.6, 2.6 | fault: 7.5 and 5.3 dB |
+
+**The two build rows.** `builds_differ` passes on all three. `build` fails on all three: the proposer's pairs (riff or chord
+pulse, then the quiet kind) pass in its own sketch, but in the whole remix the gate reads no climb ("0 bars, lows at once,
+no gap"), and the second drop stands under 3 LU over its build. Builds shaped by hand on 100 did pass every gate line, but only
+at 16 bars each; they were dropped at the lead's word.
