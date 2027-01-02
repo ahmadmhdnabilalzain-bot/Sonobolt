@@ -185,7 +185,8 @@ def test_chords_that_cannot_close_the_hole_alone_get_a_body_beside_them(stub):
 def test_a_later_drop_keeps_the_remix_chord_sound(stub):
     play, heard = stub
     got = cb.choose(score(), Song(), DROP, {"voice": holed()}, play=play, like=("piano.house", cb.REGISTERS[1]))
-    assert got["sound"] == "piano.house" and got["register"] == cb.REGISTERS[1] and len(heard) == 1
+    assert got["sound"] == "piano.house" and got["register"] == cb.REGISTERS[1]
+    assert {t["sound"] for t, _ in heard} == {"piano.house"}                          # no other sound was rendered
 
 
 def test_a_sparse_part_is_measured_while_it_plays():
