@@ -102,6 +102,8 @@ PLENTY_ATTACKS = 32  # in 16 bars: enough drums that having few of them on the b
 FAINT = 0.3  # of the song's strong (75th percentile) attack: below it, not counted by the self-check
 DRIFT_TRIGGER_S = 0.003  # a 16-bar median this far from the song's centre shows in a DJ program's grid
 CENTRE_TOL_S = 0.004  # drums farther than this from the grid lines: the grid is moved onto them
+TAKE_BACK_S = 0.0025  # a correction carrying a run of bars' struck hits this much farther from the line is wrong there
+TAKE_BACK_HITS = 3  # struck hits a run needs before its own reading counts
 CENTRE_REACH_S = 0.08  # how far from a line the song's constant offset is looked for
 SLIDE_BEATS = 8  # window that tracks a slide: short enough to see it move
 SLIDE_STEP = 0.08  # beats the lag may move between windows 4 beats apart: 2 % of tempo
@@ -992,6 +994,7 @@ def polish(done: dict[str, np.ndarray], rate: int, bpm: float, beat0: int) -> tu
     late = np.array([v for _, v in both]) / 1000
     now = np.arange(len(done["mix"])) / rate
     pos = (now + np.interp(now, centre, late)) * rate
+    pos, info["taken_back_s"] = take_back(pos, done["drums"], rate, beat0 / rate, 60.0 / bpm)
     moved = {n: read_at(x, pos, rate) for n, x in done.items()}
     after = grid_view.measure(moved["drums"], bpm=bpm, beat1_s=beat0 / rate, rate=rate)["drift_ms"]
     own_after = own_drift(moved["drums"], rate, bpm, beat0)
@@ -1183,6 +1186,43 @@ def drift_correction(hits: np.ndarray, out_t: np.ndarray) -> tuple[np.ndarray, d
         largest_move_ms=round(1000 * float(np.abs(corr).max()), 1),
     )
     return np.clip(corr, -DRIFT_REACH_S, DRIFT_REACH_S), info
+
+
+def take_back(pos: np.ndarray, drums: np.ndarray, rate: int, start_s: float, beat_s: float) -> tuple[np.ndarray, list]:
+    """A correction of finished audio, judged where it acts. ``pos``: for each frame of the corrected file, the frame
+    of ``drums`` (the file before it) read for it. Each bar (4 beats from ``start_s``) is read on its own struck hits:
+    how much farther from the song's line they stand after the correction than before. Returns ``pos`` with the
+    correction left out on every run of bars that read worse, eased in and out over a bar, and those runs (seconds of
+    the corrected file). Everything else keeps its value."""
+    hits = struck_times(drums, rate)
+    off = (hits - start_s + beat_s / 2) % beat_s - beat_s / 2
+    wide = np.abs(off) < min(CENTRE_REACH_S, 0.2 * beat_s)
+    if not wide.any():
+        return pos, []
+    around = float(np.median(off[wide]))
+    on = np.abs(off - around) < DRIFT_REACH_S
+    centre = float(np.median(off[on]))
+    hits = hits[on]
+    frames = np.arange(len(pos), dtype=float)
+    line = start_s + centre + np.round((hits - start_s - centre) / beat_s) * beat_s
+    worse = np.abs(np.interp(hits * rate, pos, frames) / rate - line) - np.abs(hits - line)
+    bar = np.round((line - start_s - centre) / beat_s).astype(int) // BEATS
+    runs: list[list[int]] = []  # first bar, last bar, struck hits
+    for b in np.unique(bar):
+        got = worse[bar == b]
+        if np.median(got) <= TAKE_BACK_S:
+            continue
+        if runs and b == runs[-1][1] + 1:
+            runs[-1][1:] = [int(b), runs[-1][2] + len(got)]
+        else:
+            runs.append([int(b), int(b), len(got)])
+    long = BEATS * beat_s
+    spans = [(start_s + a * long, start_s + (b + 1) * long) for a, b, n in runs if n >= TAKE_BACK_HITS]
+    keep = np.ones(len(pos))
+    for a, b in spans:
+        keep = np.minimum(keep, np.clip(np.maximum(a - frames / rate, frames / rate - b) / long, 0.0, 1.0))
+    out = np.where(keep < 1, frames + keep * (pos - frames), pos)
+    return out, [[round(a, 2), round(b, 2)] for a, b in spans]
 
 
 # ------------------------------------------------------------------ rendering
@@ -2123,6 +2163,7 @@ def remake(
     if again["applied"] and not one_line:
         now = np.arange(len(done["mix"])) / rate
         pos = np.interp(now, out_t, out_t + late) * rate
+        pos, again["taken_back_s"] = take_back(pos, done["drums"], rate, float(out_t[0]), out_beat)
         done = {n: read_at(x, pos, rate) for n, x in done.items()}
     drift_info["second_pass"] = again
 
