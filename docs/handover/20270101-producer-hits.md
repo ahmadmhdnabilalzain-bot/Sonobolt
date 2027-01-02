@@ -228,6 +228,25 @@ claps 12 to 19, snares 7 to 15), `clap.house` 19. `hit.clap_solo` did have one (
   Made claps no longer peak at -3 dBFS; snares and every other drum are as before.
 - Nobody has heard any of it.
 
+## A kick at 63 Hz, and future rave's backbeat (2 January 2027)
+
+A kick whose note falls in the 63 Hz third rings 0.6 as long (`kick_choice.SHORT_63`, 0.43 → 0.26 s). Drafted house drops,
+mix against 20 Hz to 20 kHz, before → after (mix estimate, dB; the release range at 63 Hz is -12 to -3.9):
+
+| song | kick | 50 Hz | 63 Hz | 80 Hz | room before the kick | attack |
+| --- | --- | --- | --- | --- | --- | --- |
+| 66 | Bb, 58 Hz | -8.3 → -7.4 | -3.2 → -4.6 | -11.2 → -10.0 | -2.3 → -1.0 | 8.4 → 9.1 |
+| 99 | A, 55 Hz | -3.9 → -5.7 | -7.5 → -6.4 | -11.1 → -10.0 | -2.7 → -1.6 | 7.8 → 8.7 |
+| 100 | Bb, 58 Hz | -7.7 → -6.9 | -2.8 → -3.9 | -12.8 → -11.4 | -3.1 → -1.8 | 9.9 → 10.8 |
+| 41 | A, 55 Hz | -2.7 → -5.0 | -8.4 → -6.1 | -14.2 → -12.3 | -10.1 → -8.3 | 13.1 → 13.9 |
+
+- **The price:** 200 ms after its loudest the kick's body is 29 to 37 dB down (5 dB at 0.43 s, 15 to 17 at 0.34; the one
+  released kick about 1). A short body was one of the named causes of "a bit off". Put to the lead.
+- Turning the kick down does not do the same: -2 dB on the kick moves 63 Hz -3.2 → -3.7 on 66 and -2.8 → -3.1 on 100.
+- **Future rave's drop** (66, drums 500 Hz to 4 kHz against the whole; releases about -22): kick and one snare -24.5, with
+  a clap and a snare at full -19.6, both at -2.5 dB -21.6, which is what is laid.
+- Nobody has heard any of it.
+
 ## Which drums a song gets (2 January 2027)
 
 Two customers must not get the same drums (the lead's rule). `drum_sets.choose(style, drum_sets.card(material))`; the draft
