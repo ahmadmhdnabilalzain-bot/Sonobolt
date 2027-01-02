@@ -187,12 +187,14 @@ Commit `d05727eb` (on train 3 `cafc30dc`: `score.py`, `render.py`, `styles.py`, 
 `"buses": {"music": {"tracks": [<music tracks, no kick, no bass>], "moves": {"highpass": [[A, 20], [B, 900, "slow"], [B, 20, "hold"]]}}}`
 
 **The return on the beat** (`21b5c25c`). The fixed filters run over the whole part, so their state is never restarted; the
-way out to the untouched signal is a 25 ms raised-cosine fade that ends where it ended before (5 ms after the beat).
+way out to the untouched signal is a 25 ms raised-cosine fade that **ends at the beat** (the lead's call: the drop's first
+stroke is whole; until then it ran 5 ms into it). The lows of a held note are gone until 25 ms before the beat and about
+4 dB down over those last 25 ms, which is the price of fading before it; under 35 Hz reads 0.12 of the note.
 Without it a held 55 Hz note came back in under 1 ms: a step 2.9 to 3.9 times the note's own, and a burst under 35 Hz of
-0.1 to 0.4 of the note (the note alone: 0.026). With it: no step, exactly the dry signal from 5 ms after the beat.
+0.1 to 0.4 of the note (the note alone: 0.026). With it: no step, exactly the dry signal from the beat on.
 
 **On a real song** (store song 66, the craft builder's draft, club; music bus = hook, the song under him, chords, bed,
-hook doubling; the line above over bars 63 to 71):
+hook doubling; the line above over bars 63 to 71; **measured with the fade still running 5 ms past the beat**):
 
 | Bar | 63 to 67 | 68 | 69 | 70 | 71 on (drop) |
 | --- | --- | --- | --- | --- | --- |
