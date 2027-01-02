@@ -2561,3 +2561,13 @@ def test_every_take_of_noise_brought_up_is_named():
             x[int(_bar_s(bar) * RATE):int(_bar_s(bar + 4) * RATE)] = _stereo(0.2 * _noise(int(_bar_s(bar + 4) * RATE) - int(_bar_s(bar) * RATE), 8))
     got = checks.check(render(score, edit=lifted, material=noisy), score, noisy, only=("voice_present",))[0]
     assert got.bar == 29 and "bar 37 (song bars 21 to 25)" in got.text, got
+
+
+def test_the_reading_of_old_drums_tells_which_hits_and_third_octaves_for_a_cut():
+    """For ``hits_out``: every hit within 3 dB of refusing or over, with where it is and the third octaves something of it is left in."""
+    loud = _ladder(-6)
+    assert loud["hits"] and {h["s"] for h in loud["hits"]} >= set(loud["at"]), loud
+    bands = {round(float(f), 1) for f in checks.HEARD_BANDS}
+    for h in loud["hits"]:
+        assert h["db"] >= checks.HEARD_REFUSE_DB - 3 and h["hz"] and set(h["hz"]) <= bands, h
+    assert _ladder(-45)["hits"] == []
