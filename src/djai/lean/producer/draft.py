@@ -19,6 +19,7 @@ them. Nothing here was heard, and a draft is not a finished remix.
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import math
 import re
@@ -143,7 +144,7 @@ def _on_the_grid(rows: list, singer: bool) -> list:
 
 
 def _takes(said: _Said, plan: dict) -> tuple[list, list]:
-    """The form's takes as tracks: the singer (chops in a drop), the song's tune where it leads, the song under the singer."""
+    """The form's takes as tracks: the singer (his lines and his chops in a drop), the song's tune where it leads, the song under the singer."""
     rows, hook_takes = {}, []
     for s in plan["sections"]:
         for t in s["takes"]:
@@ -155,7 +156,8 @@ def _takes(said: _Said, plan: dict) -> tuple[list, list]:
             clip = {k: v for k, v in t.items() if k not in ("part", "highpass")}
             cut = t.get("highpass")
             if t["part"] == "voice":
-                key = ("voice chops" if s["kind"] == "drop" else "voice", t["part"], "voice")
+                chop = (t["take"][1] - t["take"][0]) * t.get("stretch", 1) <= 1 + 1e-6
+                key = (("voice chops" if chop else "voice in drops") if s["kind"] == "drop" else "voice", t["part"], "voice")
             elif "lead" in s["plays"]:
                 key = ("hook", t["part"], "lead")
                 hook_takes.append(clip)
@@ -436,7 +438,8 @@ def _clean(said: _Said, material, track: dict) -> bool:
 
 
 def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, seed: int) -> None:
-    """The build proposer's offers: it renders each and passes only what works on this song, the second unlike the first."""
+    """The build proposer's offers: it renders each and passes only what works on this song, the second unlike the first.
+    Every build section is asked for at its own length ("builds"); a section it leaves empty or part empty is named."""
     builds = [s for s in plan["sections"] if s["kind"] == "build"]
     if not builds:
         return
@@ -446,11 +449,14 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
     under = _under(plan)
     first, second = builds[0], builds[1] if len(builds) > 1 else None
     bars = first["to"] - first["from"]
-    bar = lambda s: max(1, min(int(under(s["from"]) or 1), int(material.bars) + 1 - bars))     # the build takes that much of the song
+    bar = lambda s, long=bars: max(1, min(int(under(s["from"]) or 1), int(material.bars) + 1 - long))   # the build takes that much of the song
+    taken = inspect.signature(offers).parameters
+    every = {"builds": [(s["from"], s["to"] - s["from"], bar(s, s["to"] - s["from"]), None) for s in builds]} \
+        if "builds" in taken or any(x.kind == x.VAR_KEYWORD for x in taken.values()) else {}
     try:
         offered, left, _ = offers(material, first["from"], bar(first), second["from"] if second else 0,
                                   bars=bars, style=score["style"], bpm=score["bpm"],
-                                  second_music_bar=bar(second) if second else 0, beat=_joined(beat, {"kick"})[0] or None)
+                                  second_music_bar=bar(second) if second else 0, beat=_joined(beat, {"kick"})[0] or None, **every)
     except Exception as exc:  # noqa: BLE001 - the tool's refusal is its answer
         said.gap("builds", "buildups_fit", exc)
         return
@@ -460,10 +466,21 @@ def _builds(said: _Said, material, plan: dict, score: dict, beat: list, offers, 
         score["fx"] += made.get("fx") or []
         score["chops"].update(made.get("chops") or {})
         said.chose(f"build {i}", "buildups_fit", f"{made['kind']}: {one['said']}", names)
+        if one.get("fault"):
+            said.gap(f"build at bar {made['from']:g}", "buildups_fit", f"none passes here; written is the nearest, with: {one['fault']}")
     if left:
         said.chose("builds left out", "buildups_fit", "; ".join(f"{kind}: {why}" for kind, why in left))
-    if len(offered) < len(builds):
-        said.gap("builds", "buildups_fit", f"{len(offered)} of {len(builds)} build-ups has a kind that passes on this song")
+    for s in builds:
+        long = s["to"] - s["from"]
+        here = [x["build"] for x in offered if s["from"] - 1e-6 <= x["build"]["from"] < s["to"]
+                or abs(x["build"].get("drop_at", -1) - s["to"]) < 1e-6]
+        if not here:
+            said.gap(f"build at bar {s['from']:g}", "buildups_fit", f"no build written: the {long:g} bars before the drop hold none")
+            continue
+        got = here[0].get("drop_at", s["to"]) - here[0]["from"]
+        if got < long - 1e-6:
+            said.gap(f"build at bar {s['from']:g}", "buildups_fit", f"the build is {got:g} bars in a section of {long:g}: "
+                     f"the rest holds none")
 
 
 def _doubling(said: _Said, material, score: dict, table, hook_takes: list, chosen: str | None = None) -> None:

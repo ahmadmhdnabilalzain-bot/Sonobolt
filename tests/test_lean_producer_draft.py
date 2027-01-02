@@ -832,6 +832,74 @@ def test_a_stretched_drop_line_still_begins_on_the_drop_s_first_bar(k):
         assert t["take"][0] == pytest.approx(onset, abs=2e-3)
 
 
+def three_builds():
+    """A plan with builds of 8, 12 and 12 bars, each before its drop."""
+    rows, at = [], 1
+    for kind, long in (("verse", 16), ("build", 8), ("drop", 16), ("build", 12), ("drop", 16), ("build", 12), ("drop", 16)):
+        rows.append({"name": kind, "kind": kind, "from": at, "to": at + long,
+                     "takes": [{"part": "voice", "take": [1, 1 + long], "at": at}] if kind == "verse" else []})
+        at += long
+    return {"sections": rows}
+
+
+def built(at, long):
+    return {"build": {"kind": "snare", "from": at, "drop_at": at + long, "ingredients": ["snare"], "fx": [], "chops": {},
+                      "tracks": [{"name": f"b{at} roll", "sound": "snare.tight", "play": [{"pattern": "x...x...x...x...", "from": at,
+                                                                                           "to": at + long}]}]},
+            "said": "level swing 5 dB", "not_like": []}
+
+
+def build_into(plan, offers):
+    said, score = draft._Said(), {"style": "club", "bpm": 125.0, "fx": [], "chops": {}}
+    draft._builds(said, song(), plan, score, [], offers, 0)
+    return said
+
+
+def test_every_build_section_is_asked_for_at_its_own_length():
+    asked = []
+
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        asked.extend(builds)
+        return [built(at, long) for at, long, _, _ in builds[:2]], [], None           # none for the third
+
+    said = build_into(three_builds(), offers)
+    assert [(at, long) for at, long, _, _ in asked] == [(17, 8), (41, 12), (69, 12)]
+    assert all(1 <= bar <= song().bars + 1 - long for _, long, bar, _ in asked)
+    assert [t["name"] for t in said.tracks] == ["b17 roll", "b41 roll"]
+    assert [(x["what"], "no build written" in x["why"]) for x in said.not_known] == [("build at bar 69", True)]
+
+
+def test_a_build_shorter_than_its_section_and_a_missing_one_are_named():
+    def offers(material, first, music_bar, second=0, bars=8, **more):                 # the proposer of today: two, one length
+        return [built(first, bars), built(second, bars)], [], None
+
+    def old(material, first, music_bar, second=0, bars=8, second_music_bar=0, style="", bpm=0, beat=None):
+        return offers(material, first, music_bar, second, bars)
+
+    said = build_into(three_builds(), old)
+    why = {x["what"]: x["why"] for x in said.not_known}
+    assert set(why) == {"build at bar 41", "build at bar 69"}
+    assert "8 bars in a section of 12" in why["build at bar 41"] and "no build written" in why["build at bar 69"]
+
+
+def test_an_offer_with_a_fault_is_written_and_the_fault_said():
+    def offers(material, first, music_bar, second=0, builds=None, **more):
+        return [{**built(at, long), "fault": "falls 27 dB"} for at, long, _, _ in builds], [], None
+
+    said = build_into(three_builds(), offers)
+    assert len(said.tracks) == 3 and [x["why"].endswith("falls 27 dB") for x in said.not_known] == [True] * 3
+
+
+def test_only_pieces_of_a_bar_or_less_are_called_chops():
+    said = draft._Said()
+    drop = {"name": "drop", "kind": "drop", "from": 17, "to": 25, "plays": [], "takes": [
+        {"part": "voice", "take": [9, 15], "at": 17}, {"part": "voice", "take": [9, 10], "at": 23},
+        {"part": "voice", "take": [9, 9.5], "at": 24}]}
+    draft._takes(said, {"sections": [drop]})
+    got = {t["name"]: [p["at"] for p in t["play"]] for t in said.tracks}
+    assert got == {"voice in drops": [17], "voice chops": [23, 24]}
+
+
 def test_the_style_s_rules_read_a_score_that_holds_a_rhythm_track():
     score = drafted("afro_house")["score"]
     score["tracks"].append({"name": "saidi layer", "rhythm": "saidi", "play": [{"from": 9, "to": 17}]})
