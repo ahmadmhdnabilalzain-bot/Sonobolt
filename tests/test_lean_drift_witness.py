@@ -155,3 +155,90 @@ def test_a_tight_kick_is_still_judged_at_its_own_spread():
     tight = times + rng.normal(0, 0.005, len(times))                       # half of them within 3.4 ms of their middle
     found = drift_witness.weigh(_windows([-4.0, 5.0, 0.0, 0.0]), 4.5, [("kick", tight, strengths), ("drums", *_attacks())], BPM, BEAT1)
     assert not found.passed and "kick moves" in found.why
+
+
+# The recording against our render (the lead's rule): what the render adds is the fault, what the record has is a remark.
+# The map here is one resampling that changes nothing: a beat's second in the recording is its second in the song.
+ONE_RATIO = [BEAT1 + beat * T for beat in range(BARS * 4)]
+
+
+def _shifted(by, first=16, last=32):
+    return lambda bar: by if first <= bar < last else 0.0
+
+
+def _against(made, record):
+    """``song_drift`` of the drums ``made``, told what the recording's kick does."""
+    song = _song(made)
+    song.report["source_s"] = ONE_RATIO
+    return groove_build.song_drift(song, record=np.stack([record, record], 1).astype(np.float32))
+
+
+def test_the_kick_has_its_own_limit_from_what_is_heard():
+    assert drift_witness.KICK_LIMIT_MS == 2.5 / 100 * 60000 / 130 - 2.45        # 11.5 ms heard, less the reading's noise
+    assert groove_build.song_drift(_song(_drums(shift=_shifted(7.0), voice=False))).passed
+    over = groove_build.song_drift(_song(_drums(shift=_shifted(12.0), voice=False)))
+    assert not over.passed and over.limit == drift_witness.KICK_LIMIT_MS
+
+
+def test_a_recording_with_its_own_five_ms_passes_and_is_said():
+    drums = _drums(shift=_shifted(5.0), voice=False)
+    check = _against(drums, drums)
+    assert check.passed and "as in the recording" in check.why
+
+
+def test_the_recordings_own_move_over_the_limit_is_a_remark():
+    drums = _drums(shift=_shifted(13.0), voice=False)
+    check = _against(drums, drums)
+    assert check.judged and check.passed and "kick moves" in check.why and "as in the recording" in check.why
+    assert check.value <= 1.0                                                    # what the render added
+
+
+def test_a_bend_the_render_adds_is_a_fault():
+    check = _against(_drums(shift=late, voice=False), _drums(voice=False))
+    assert check.judged and not check.passed and 11 < check.value < 15 and "added" in check.why
+
+
+def test_a_wrong_tempo_of_ours_is_not_the_recordings():
+    slide = lambda bar: 30.0 * bar / BARS                                        # noqa: E731
+    check = _against(_drums(shift=slide, voice=False), _drums(voice=False))
+    assert check.judged and not check.passed and "added" in check.why
+
+
+def test_hats_that_lead_the_kick_in_the_recording_are_said_with_how_far_and_from_where():
+    drums = _one_kick_a_bar(_shifted(-13.0, 16, BARS))
+    check = _against(drums, drums)
+    assert check.passed and "hats early over a steady kick" in check.why
+    assert "From the stretch at bar 17 on they lead it by 13 ms more than before, as in the recording" in check.why
+
+
+def test_a_kick_the_render_moves_under_steady_hats_is_a_fault():
+    check = _against(_kick_and_hats(late), _kick_and_hats())
+    assert check.judged and not check.passed and "kick moves" in check.why and "added" in check.why
+
+
+def test_the_record_reading_says_what_the_map_adds_in_every_stretch():
+    kicks = _attacks()
+    plain = drift_witness.record_places(kicks, ONE_RATIO, BPM, _windows([0.0] * 4))
+    assert max(plain.added) - min(plain.added) < 0.5
+    bent = [t + (0.013 if 16 * 4 <= k < 32 * 4 else 0.0) for k, t in enumerate(ONE_RATIO)]       # the map reads 13 ms later there
+    found = drift_witness.record_places(kicks, bent, BPM, _windows([0.0] * 4))
+    assert 11 < max(found.added) - min(found.added) < 14
+
+
+def _silent_kick_bars_9_to_24(added):
+    """Kick steady, but silent in bars 9 to 24, where the drum part and its stretch move."""
+    times, strengths = _attacks()
+    there = (times < BEAT1 + 8 * 4 * T - 0.1) | (times >= BEAT1 + 24 * 4 * T - 0.1)
+    drums = _attacks(lambda bar: 12.0 if 8 <= bar < 24 else 0.0)
+    recorded = drift_witness.Recording([0.0, None, 0.0, 0.0], added)
+    return drift_witness.weigh(_windows([0.0, 12.0, 0.0, 0.0]), 4.5, [("kick", times[there], strengths[there]), ("drums", *drums)],
+                               BPM, BEAT1, recorded)
+
+
+def test_where_the_kick_is_silent_and_the_render_adds_nothing_the_kick_still_decides():
+    found = _silent_kick_bars_9_to_24([0.0, 0.0, 0.0, 0.0])
+    assert found.passed and "the render adds nothing" in found.why
+
+
+def test_where_the_kick_is_silent_and_the_render_bends_there_it_does_not():
+    assert _silent_kick_bars_9_to_24([0.0, 12.0, 0.0, 0.0]) is None

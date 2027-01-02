@@ -1166,9 +1166,10 @@ def tag_hints(song_path: Path, warnings: list) -> dict:
     return hints
 
 
-def song_drift(song: Song) -> Check:
+def song_drift(song: Song, record: np.ndarray | None = None) -> Check:
     """``grid_view``'s drift on the remade song's own drums, on the song's timeline and so with its tighter limit for a
-    stem. Silent or sparse drums cannot be timed and are not judged."""
+    stem. Silent or sparse drums cannot be timed and are not judged. ``record``: the recording's own drums, where the
+    song still lies on its time map; the kick's moves the recording has itself are then a remark, not a fault."""
     try:
         view = _module("grid_view")
         if song.report.get("tempo_after"):
@@ -1185,36 +1186,49 @@ def song_drift(song: Song) -> Check:
     read = replace(drift, name="song_drift", why=f"In the song's own drums: {drift.why}", judged=judged)
     if song.report.get("tempo_after") or not measured.get("windows"):
         return read
+    recorded = _recorded_kick(song, record, measured["windows"])
     if judged and drift.passed:
-        return _kick_under(song, read, measured["windows"])
-    return _by_single_attacks(song, read, measured["windows"])
+        return _kick_under(song, read, measured["windows"], recorded)
+    return _by_single_attacks(song, read, measured["windows"], recorded)
 
 
-def _kick_under(song: Song, read: Check, windows: list[dict]) -> Check:
+def _recorded_kick(song: Song, record: np.ndarray | None, windows: list[dict]):
+    """Where the recording's own kick lies in the same stretches; None where it cannot be said (every move then counts)."""
+    if record is None or not song.report.get("source_s"):
+        return None
+    try:
+        witness = _module("drift_witness")
+        return witness.record_places(witness.kick_attacks(record, song.rate), song.report["source_s"], song.bpm, windows)
+    except Exception:  # noqa: BLE001 - the stricter reading stands
+        return None
+
+
+def _kick_under(song: Song, read: Check, windows: list[dict], recorded) -> Check:
     """``drift_witness.of_kick``: drum stretches that pass can hold a kick that does not; the kick is read on its own."""
     try:
-        said = _module("drift_witness").of_kick(windows, read.limit, song.stems, song.rate, song.bpm, song.beat0 / song.rate)
+        said = _module("drift_witness").of_kick(windows, song.stems, song.rate, song.bpm, song.beat0 / song.rate, recorded)
     except Exception as exc:  # noqa: BLE001 - the stretches' own reading stands, and the why says the kick was not read
         return replace(read, why=f"{read.why} (the kick could not be read: {type(exc).__name__})")
     if said is None:
         return read
     if said.passed:
         return replace(read, why=f"{read.why} {said.why}")
-    return replace(read, passed=False, value=said.value, at_s=None, bar=None, why=f"In the song's own kick: {said.why}")
+    return replace(read, passed=False, value=said.value, limit=said.limit, at_s=None, bar=None, why=f"In the song's own kick: {said.why}")
 
 
-def _by_single_attacks(song: Song, read: Check, windows: list[dict]) -> Check:
+def _by_single_attacks(song: Song, read: Check, windows: list[dict], recorded) -> Check:
     """``drift_witness``: where the drum stretches put the song over the limit or cannot read it, what its single attacks say."""
     try:
         witness = _module("drift_witness")
-        second = witness.weigh(windows, read.limit, witness.parts(song.stems, song.rate), song.bpm, song.beat0 / song.rate)
+        second = witness.weigh(windows, read.limit, witness.parts(song.stems, song.rate), song.bpm, song.beat0 / song.rate, recorded)
     except Exception as exc:  # noqa: BLE001 - the stretches' own reading stands, and the why says the second one broke
         return replace(read, why=f"{read.why} (the single attacks could not be read: {type(exc).__name__})")
     if second is None:
         return read
     if second.passed is None:
         return replace(read, why=f"{read.why} And {second.why}")
-    return replace(read, passed=second.passed, value=second.value, judged=True, at_s=None, bar=None, why=f"In the song's own parts: {second.why}")
+    return replace(read, passed=second.passed, value=second.value, limit=second.limit or read.limit, judged=True, at_s=None, bar=None,
+                   why=f"In the song's own parts: {second.why}")
 
 
 def _notes_timing(song: Song, entry_bar: int, trace: list) -> dict | None:
@@ -2453,7 +2467,8 @@ def _build(
     song.report.pop("tracked_downbeats", None)          # a song laid again brings them along; no reader left needs them
     song.report.update(tag_hints(song_path, warnings))
     with _stage(trace, "song_drift") as line:
-        drift = song_drift(replace(song, **laid) if laid else song)
+        # bars laid again by hand are no longer on the time map, so the recording cannot answer for them
+        drift = song_drift(replace(song, **laid)) if laid else song_drift(song, record=stems["drums"])
         line.update(decision="not judged" if not drift.judged else "pass" if drift.passed else "failed", reason=drift.why)
     length_s = len(mix) / SAMPLE_RATE
     del mix, stems  # the remade copies are the only ones needed from here

@@ -38,7 +38,7 @@ These songs do not slide. Their attacks, read by four bars against one straight 
 | 120 | 95.333 BPM, flat | line at 95.3286 (35 ms over the song) |
 | 124 | 86.0 BPM, flat | line already right; passes on this head through `trimmed` |
 | 80 | 104.498 BPM with **one splice** near 2:32, about 25 ms | line at 104.479, and no map can step |
-| 66 | kick flat at 125.0 BPM through the whole song | not the tempo: from about bar 74 the hats and the melody come about 19 ms early over the steady kick |
+| 66 | kick flat at 125.0 BPM through the whole song | not the tempo: from about bar 80 the drum part's high band comes about 19 ms earlier over the steady kick (the melody does not move) |
 | 76 | not readable | not known |
 
 The tempo error comes from `pulse.grid`, which fits the tempo to a fold of the onset curve in steps of 0.01 % at 200 Hz.
@@ -114,7 +114,7 @@ Merged `7a4983dd` (gate A) into the branch, then:
 **In no full build yet**, and the byte gate of 123 and 69 has not run on any of these: the lead builds both once on the
 joined follow-up. On their remade grid stage neither kick is readable, so their `song_drift` lines are unchanged.
 
-**The reading rule** (limits unchanged, map choice unchanged): the kick is read always; a kick that moves over 4.5 ms is
+**The reading rule as it was before the next section** (limits unchanged, map choice unchanged): the kick is read always; a kick that moves over 4.5 ms is
 a fault with its bars. Where the stretches fail and the kick holds in every failing one: no fault, "hats early over a
 steady kick". Where the kick cannot say: a stretch counts only if the drum part's single attacks moved there. Where too few
 stretches can be read: kick, bass, melody, then drum hits, and the line says which. Nothing readable: not judged.
@@ -148,3 +148,25 @@ no step at a section line would flatten it. Left as it reads.
 - A faulted song now builds one map more where `fitted` is offered and is not clean: 15 to 25 minutes. Retries here took
   57 (80), 70 (120) and 114 (105) minutes a song.
 - `fitted` was shown on three real songs, its splice on one. It rests on made-up-song tests otherwise.
+
+## The kick's own limit and the recording as the measure (lead's rule, 2 January)
+
+**The rule, as the check says it:** what the render adds is the fault, what the recording has is a remark.
+
+- The kick is held to **9.1 ms**: 11.5 ms (one displaced beat in an even row, 2.5 % of the interval at 130 BPM, Friberg and
+  Sundberg 1995, doi 10.1121/1.413218; the smallest from 100 to 130 BPM) less 2.45 ms (this reading's noise on click
+  tracks). The other threshold asked for, two kicks still heard as one, I found no study of; the nearest is a kick inside a
+  groove, 13 ms for trained ears (Camara and others, preprint, psyarxiv jsg94). It is the larger, so it does not set the number.
+- Where the kick is over 9.1 ms, it is compared with the recording's own kick in the same stretches (its own tempo, read
+  from its own hits). Only what the render adds counts.
+- Where the kick is silent in a stretch, it still decides if the time map adds nothing anywhere.
+- The stretches and the other parts keep 4.5 ms. Bars laid again by hand, two-tempo songs and songs without a readable kick
+  are read as before.
+
+**Two consequences, for the owner to know.** This is looser than before for the kick: a move of 4.5 to 9.1 ms that was a
+fault is now passed. And a recording whose own kick wanders passes however far it wanders, as long as the render adds
+nothing; there is no ceiling on the recording's own timing.
+
+**66, line map** (the recording itself, sample for sample): kick read in 10 of 15 stretches, 5.0 ms, passes with the remark
+that the hats lead it by 19 ms more from about bar 89. Kick to drum high band (sixteenths) 22 to 36 ms, kick to melody 35
+to 41 ms the whole song.

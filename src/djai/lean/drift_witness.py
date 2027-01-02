@@ -5,16 +5,17 @@ hats of a song, can sit some milliseconds apart from what a DJ mixes on. The lea
 counts. It is read also where the stretches pass: a kick bent under hats that keep the grid fails there (``of_kick``).
 Where that reading is over its limit or has too few stretches:
 
-1. **The kick** (the drums' low end, by its single attacks). Where it can be read and moves more than the limit, that is
-   a fault, whatever else reads flat. Where it keeps its place in every stretch that fails, they are no fault, and the line
-   says that the hats come early over a steady kick, by how much and in which bars.
+1. **The kick** (the drums' low end, by its single attacks). Where it can be read and moves more than ``KICK_LIMIT_MS``
+   **and our render added that move**, it is a fault, whatever else reads flat: what the render adds is the fault, what the
+   recording has is a remark. Where the kick passes in every stretch that fails, they are no fault, and the line says that
+   the hats come early over a steady kick, by how much and in which bars.
 2. **Where the kick cannot say**, a stretch that puts the reading over the limit counts only when the single attacks of the
    drums confirm that it moved. Where the drum part keeps its place within the limit through the song, and within
    ``FLAT_MS`` in that stretch, it is not read, and said so.
 3. **Where too few stretches are left or could be read**, the first of kick, bass, melody and drum hits that reads enough
    of them says how far the song moves, each against its own place. Only where none does the drift stays not known.
 
-No limit is changed. Limits: a part's place in a stretch is the median of its attacks near the place it keeps through the
+The kick has its own limit (``KICK_LIMIT_MS``); the stretches and the other parts keep theirs. Limits: a part's place in a stretch is the median of its attacks near the place it keeps through the
 song; where half of them lie further than ``TIGHT_MS`` from it, or there are under ``MIN_HITS``, the part says nothing of
 that stretch. A part that drags and rushes on purpose reads as a move.
 """
@@ -32,8 +33,15 @@ from .one_tempo import attacks
 FLAT_MS = 2.0              # single attacks this near their own place confirm no move of a stretch
 TIGHT_MS = 8.0
 # The kick overrules the other parts, so it is held tighter. 7 ms is the least at which the kick a map bent on a real song
-# is still read in half its stretches; above it the kick's hits on the songs measured (up to 22 ms) say nothing of 4.5 ms.
+# is still read in half its stretches; above it the kick's hits on the songs measured (up to 22 ms) are too scattered.
 KICK_TIGHT_MS = 7.0
+# How far the kick may move. Taken from what is heard, the smaller of two published thresholds, less this reading's noise:
+# - one displaced beat in an even row: 2.5 % of the beat interval above 240 ms, so 11.5 ms at 130 beats a minute, the
+#   smallest from 100 to 130 (Friberg and Sundberg, J. Acoust. Soc. Am. 98, 1995, doi 10.1121/1.413218);
+# - a kick against other instruments still heard as one with them: 13 ms for trained ears, 20 ms for all (Camara and
+#   others, thresholds of asynchrony in a groove, preprint of 2025, psyarxiv jsg94; not two kicks, not peer reviewed);
+# - this reading's own noise: 2.45 ms, the most it read on click tracks put through the remake.
+KICK_LIMIT_MS = 2.5 / 100 * 60000 / 130 - 2.45         # 11.5 - 2.45 = 9.1 ms
 NO_KICK_DB = -30.0         # a low end this far under the drum part is the other drums' leakage, not a kick
 KICK_FLOOR = 0.2           # an attack under this share of the low end's loud attacks is no kick
 PARTS = ("drums", "bass", "other")
@@ -47,6 +55,7 @@ class Second:
     passed: bool | None          # None: nothing could read it
     value: float | None          # ms
     why: str
+    limit: float | None = None   # ms, where ``value`` is held to another limit than the stretches'
 
 
 def kick_attacks(drums: np.ndarray, rate: int) -> tuple[np.ndarray, np.ndarray]:
@@ -67,27 +76,102 @@ def parts(stems: dict[str, np.ndarray], rate: int) -> list[tuple[str, np.ndarray
     return [("kick", *kick_attacks(stems["drums"], rate)), *((name, *attacks(stems[name], rate)) for name in PARTS if name in stems)]
 
 
-def _kick_moved(windows: list[dict], kick: list[float | None], limit_ms: float) -> Second | None:
-    """The kick's own word: a fault where it moves more than the limit, steady where it does not, None where it cannot be
-    read in enough stretches."""
+@dataclass(frozen=True)
+class Recording:
+    places: list[float | None]   # the recording's own kick in each stretch, ms off its own straight line
+    added: list[float]           # what the time map puts on top of that in each stretch, ms (one constant apart)
+
+
+def _middle_slope(beat: np.ndarray, late: np.ndarray) -> float:
+    """Seconds a beat that ``late`` grows: the middle of the slopes between blocks of ``line_fit.BLOCK_BEATS`` beats."""
+    block = beat // line_fit.BLOCK_BEATS
+    points = [(float(np.median(beat[block == b])), float(np.median(late[block == b]))) for b in np.unique(block)
+              if (block == b).sum() >= line_fit.BLOCK_HITS]
+    low, high = line_fit.NEAR_BEATS
+    slopes = [(y1 - y0) / (x1 - x0) for i, (x0, y0) in enumerate(points) for x1, y1 in points[i + 1:] if low <= x1 - x0 <= high]
+    return float(np.median(slopes)) if slopes else 0.0
+
+
+def record_places(record: tuple[np.ndarray, np.ndarray], source_s, bpm: float, windows: list[dict]) -> Recording | None:
+    """The recording's kick in the same stretches, ms against the recording's **own** straight line, in the song's time.
+    ``record``: its ``kick_attacks``; ``source_s``: the second of the recording at every beat of the song (the time map).
+    The map only says which beat each hit is; the line's tempo is read from the hits themselves, so a tempo we laid wrong
+    is not taken for the recording's. It is the middle slope between four-bar blocks, which a move of some bars or a splice
+    does not tilt."""
+    times, strengths = (np.asarray(v, float) for v in record)
+    src = np.asarray(source_s, float)
+    if len(src) < 2:
+        return None
+    inside = (times >= src[0] - line_fit.NEAR_S) & (times <= src[-1] + line_fit.NEAR_S)
+    times, strengths = times[inside], strengths[inside]
+    if len(times) < MIN_HITS:
+        return None
+    at = np.interp(times, src, np.arange(len(src), dtype=float))        # in beats of the song
+    kept = line_fit._place(at, strengths, 0.0, 1.0)
+    beat = np.round(at - kept)
+    period = float(np.median(np.diff(src)))
+    late = (at - kept - beat) * period
+    for _ in range(line_fit.ROUNDS):
+        near = np.abs(late) < line_fit.NEAR_S
+        if near.sum() < MIN_HITS:
+            return None
+        period += _middle_slope(beat[near], late[near])
+        late = times - period * beat
+        late = late - line_fit._place(late, strengths, 0.0, period)
+    near = np.abs(late) < line_fit.NEAR_S
+    bar, out = beat // BEATS, []
+    for w in windows:
+        values = late[near & (bar >= w["bar"] - 1) & (bar < w["bar"] - 1 + w["bars"])]
+        tight = len(values) >= MIN_HITS and np.median(np.abs(values - np.median(values))) <= KICK_TIGHT_MS / 1000
+        out.append(float(1000 * np.median(values) * (60.0 / bpm) / period) if tight else None)
+    count = np.arange(len(src), dtype=float)
+    onto = 1000 * (period * count - src) * (60.0 / bpm) / period          # the map against the recording's own line
+    added = []
+    for w in windows:
+        here = onto[(count // BEATS >= w["bar"] - 1) & (count // BEATS < w["bar"] - 1 + w["bars"])]
+        added.append(float(np.median(here)) if len(here) else 0.0)
+    return Recording(out, added)
+
+
+def _kick_moved(windows: list[dict], kick: list[float | None], recorded: Recording | None) -> Second | None:
+    """The kick's own word: a fault where our render moves it more than ``KICK_LIMIT_MS``, steady or the recording's own
+    where it does not, None where it cannot be read in enough stretches. ``recorded``: ``record_places``, or None where
+    nothing says what the recording does (then every move counts)."""
     known = [v for v in kick if v is not None]
-    if len(known) < max(math.ceil(COVER_MIN * len(windows)), 1):
+    need = max(math.ceil(COVER_MIN * len(windows)), 1)
+    if len(known) < need:
         return None
     moved_by = max(known) - min(known)
-    if moved_by <= limit_ms:
-        return Second(True, round(moved_by, 2), f"The kick keeps its place within {moved_by:.0f} ms by its single attacks.")
+    over = moved_by > KICK_LIMIT_MS
     middle = float(np.median(known))
-    moved = [i for i, v in enumerate(kick) if v is not None and abs(v - middle) > limit_ms / 2]
-    return Second(False, round(moved_by, 2), f"the kick moves {moved_by:.0f} ms against the grid by its single attacks ({_bars(windows, moved)}).")
+    moved = [i for i, v in enumerate(kick) if v is not None and abs(v - middle) > KICK_LIMIT_MS / 2]
+    added = None
+    if recorded is not None:
+        pairs = {i: v - r for i, (v, r) in enumerate(zip(kick, recorded.places)) if v is not None and r is not None}
+        if len(pairs) >= need and all(i in pairs for i in moved):      # the recording is read where the kick moves
+            added = max(pairs.values()) - min(pairs.values())
+    same = added is not None and added <= FLAT_MS
+    if not over:
+        return Second(True, round(moved_by, 2), f"The kick keeps its place within {moved_by:.0f} ms by its single attacks"
+                      f"{', as in the recording' if same else ''}.", KICK_LIMIT_MS)
+    said = f"kick moves {moved_by:.0f} ms against the grid by its single attacks ({_bars(windows, moved)})"
+    if added is None:
+        return Second(False, round(moved_by, 2), f"the {said}.", KICK_LIMIT_MS)
+    if added <= KICK_LIMIT_MS:
+        return Second(True, round(added, 2), f"The {said}, as in the recording: the render adds {added:.0f} ms. Only what "
+                      f"the render adds is a fault (over {KICK_LIMIT_MS:.0f} ms); what the recording has is a remark.", KICK_LIMIT_MS)
+    return Second(False, round(added, 2), f"the {said}, and the render added {added:.0f} ms of it. What the render adds is a "
+                  f"fault (over {KICK_LIMIT_MS:.0f} ms); what the recording has is a remark.", KICK_LIMIT_MS)
 
 
-def of_kick(windows: list[dict], limit_ms: float, stems: dict[str, np.ndarray], rate: int, bpm: float, beat1_s: float) -> Second | None:
+def of_kick(windows: list[dict], stems: dict[str, np.ndarray], rate: int, bpm: float, beat1_s: float,
+            recorded: Recording | None = None) -> Second | None:
     """The kick read on its own, also where the drum stretches pass: a kick bent under hats that keep the grid is what a
     listener hears."""
     if not windows:
         return None
     return _kick_moved(windows, places(*kick_attacks(stems["drums"], rate), bpm, beat1_s, windows, every=True, tight_ms=KICK_TIGHT_MS),
-                       limit_ms)
+                       recorded)
 
 
 def places(times: np.ndarray, strengths: np.ndarray, bpm: float, beat1_s: float, windows: list[dict],
@@ -125,8 +209,23 @@ def _bars(windows: list[dict], chosen: list[int]) -> str:
     return "bars " + ", ".join(f"{a}-{b}" for a, b in spans)
 
 
+def _lead(windows: list[dict], lead: dict[int, float]) -> str:
+    """How much further the drum stretches lie before the kick from some stretch on: the one cut that leaves both sides
+    nearest their own middle. Only the change is said: the two readings take a hit's time differently, so their difference
+    at one place means little. A stretch is 16 bars, so the bar it names is good to half of that."""
+    order = sorted(lead)
+    if len(order) < 2:
+        return ""
+    sides = [([lead[i] for i in order[:k]], [lead[i] for i in order[k:]]) for k in range(1, len(order))]
+    cut = min(range(len(sides)), key=lambda k: sum(float(np.abs(np.subtract(v, np.median(v))).sum()) for v in sides[k])) + 1
+    before, after = (float(np.median(v)) for v in sides[cut - 1])
+    if after <= before:
+        return ""
+    return f" From the stretch at bar {windows[order[cut]]['bar']} on they lead it by {after - before:.0f} ms more than before, as in the recording."
+
+
 def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarray, np.ndarray]], bpm: float,
-          beat1_s: float) -> Second | None:
+          beat1_s: float, recorded: Recording | None = None) -> Second | None:
     """What the single attacks say of a drift reading that is over ``limit_ms`` or has too few stretches. ``windows``:
     ``grid_view``'s, ``{"bar", "bars", "offset_ms"}``; ``heard``: ``parts``. None: the stretches' own reading stands."""
     total = len(windows)
@@ -153,14 +252,25 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
         apart = [i for i, v in offsets.items() if abs(v - middle) > limit_ms / 2]      # the stretches the kick has to answer for
         kick = seen.get("kick", nowhere)
         known = [v for v in kick if v is not None]
-        said = _kick_moved(windows, kick, limit_ms)
-        if said is not None and not said.passed:                             # where the kick can be read and moves: a fault
+        said = _kick_moved(windows, kick, recorded)
+        if said is not None and not said.passed:                             # the render moved the kick: a fault
             return said
-        if said is not None and all(kick[i] is not None for i in apart):
+        # where the kick is silent, it still decides if the render adds nothing anywhere: what is there is the recording's
+        untouched = recorded is not None and spread(recorded.added) <= KICK_LIMIT_MS
+        silent = [i for i in apart if said is not None and kick[i] is None]
+        if said is not None and (not silent or untouched):
             early, late = min(offsets, key=offsets.__getitem__), max(offsets, key=offsets.__getitem__)
-            return Second(True, round(spread(known), 2), f"hats early over a steady kick, {offsets[late] - offsets[early]:.0f} ms, in "
-                          f"{_bars(windows, [early])} against {_bars(windows, [late])}: the kick keeps its place within "
-                          f"{spread(known):.0f} ms by its single attacks.")
+            why = (f"hats early over a steady kick, {offsets[late] - offsets[early]:.0f} ms, in {_bars(windows, [early])} against "
+                   f"{_bars(windows, [late])}: ")
+            why += (f"the kick keeps its place within {spread(known):.0f} ms by its single attacks"
+                    f"{', as in the recording' if 'as in the recording' in said.why else ''}."
+                    if spread(known) <= KICK_LIMIT_MS else said.why)
+            if silent:
+                why += (f" In {_bars(windows, silent)} no kick can be read, and the render adds nothing there: the map stays within "
+                        f"{spread(recorded.added):.0f} ms of the recording's own line.")
+            if "as in the recording" in said.why:                          # a time map moves the hats as it moves the kick
+                why += _lead(windows, {i: kick[i] - v for i, v in offsets.items() if kick[i] is not None})
+            return Second(True, said.value, why, KICK_LIMIT_MS)
         drums, kept, unread = seen.get("drums", nowhere), dict(offsets), []
         steady = [v for v in drums if v is not None]
         if len(steady) < need or spread(steady) > limit_ms:
@@ -181,11 +291,14 @@ def weigh(windows: list[dict], limit_ms: float, heard: list[tuple[str, np.ndarra
     for name in ORDER:                                   # the kick, then the bass, then the melody; the drums' own hits last
         values = seen.get(name, nowhere)
         known = [v for v in values if v is not None]
-        if len(known) >= need:
+        if name == "kick" and (said := _kick_moved(windows, values, recorded)) is not None:
+            return Second(said.passed, said.value, f"read by the single attacks of the kick, as the drum stretches could not be "
+                          f"({len(offsets)} of {total} read), in {len(known)} of {total} stretches. {said.why}", said.limit)
+        if name != "kick" and len(known) >= need:
             value = spread(known)
             return Second(value <= limit_ms, round(value, 2), f"read by the single attacks of the {NAMES[name]}, as the drum stretches could "
                           f"not be ({len(offsets)} of {total} read): its place moves {value:.0f} ms, in {len(known)} of {total} stretches."
-                          f"{'' if name == 'kick' else why_not_kick}")
+                          f"{why_not_kick}")
     if failing:
         return None
     most = max((sum(v is not None for v in values) for values in seen.values()), default=0)
