@@ -20,6 +20,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cached_property
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -2887,14 +2888,14 @@ def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line],
     """``(lines, faults)`` of one remix: every check and every rule of the gate, what refuses first, then remarks, then what is
     not known, then what passed. ``score``: written out. ``file``: its finished audio, left out: the score's own render. Tempo,
     bar 1, sections and drops are the score's and are not guessed from the sound, which only confirms the drops."""
+    sound = None if file is None else gate.read(file)                              # at the gate's own rate
     if rendered is None:
         from . import render as renderer      # deferred: a check of a remix already rendered needs none
 
-        rendered = renderer.render(score, material)
+        rendered = None if file is None else _as_rendered(score, material, Path(file), sound, renderer)
+        rendered = rendered or renderer.render(score, material)
     rate, lines = int(rendered.rate), []
-    sound = None
     if file is not None:
-        sound = gate.read(file)                                                   # at the gate's own rate
         mine = _as_rate(sound, gate.RATE, rate)
         if _same_audio(mine, rendered.mix, rate):
             rendered = _with_mix(rendered, mine[:len(rendered.mix)] if len(mine) >= len(rendered.mix) else
@@ -2911,6 +2912,32 @@ def report(score: dict, material, file=None, rendered=None) -> tuple[list[Line],
     lines.append(_drops_confirmed(sound, score["bpm"], drops))
     lines.sort(key=lambda x: _ORDER.index(x.state))
     return lines, sum(x.state == FAULT for x in lines)
+
+
+def _as_rendered(score: dict, material, file: Path, sound: np.ndarray, renderer):
+    """The remix in ``file`` without mixing it again: its mix from the file, its report from ``<name>.report.json`` beside it, and
+    the renderer asked for the tracks only. None where there is no report, or where it is not of this score: its tracks read
+    otherwise than the renderer now says."""
+    saved = file.with_name(f"{file.stem}.report.json")
+    if not saved.is_file():
+        return None
+    told = json.loads(saved.read_text(encoding="utf-8"))
+    names = {t["name"] for t in score.get("tracks") or []}
+    if told.get("bpm") != score["bpm"] or list(told.get("bars") or []) != [1, score["bars"] + 1] or set(told.get("tracks") or {}) != names:
+        return None
+    made = renderer.render(score, material, tracks_only=True)
+    for name, now in made.report["tracks"].items():
+        then = told["tracks"][name]
+        if any(isinstance(now.get(k), (int, float)) and k in then and (then[k] is None or abs(now[k] - then[k]) > 0.05) for k in now) \
+                or ("plays" in now and now["plays"] != then.get("plays")):
+            return None
+    rate = int(made.rate)
+    mix = _as_rate(sound, gate.RATE, rate)
+    frames = made.at(score["bars"] + 1) - made.at(1)
+    if abs(len(mix) - frames) > rate:
+        return None
+    mix = mix[:frames] if len(mix) >= frames else np.pad(mix, ((0, frames - len(mix)), (0, 0)))
+    return SimpleNamespace(rate=rate, mix=mix, tracks=made.tracks, at=made.at, report=told, into=None)
 
 
 def _with_mix(rendered, mix: np.ndarray):

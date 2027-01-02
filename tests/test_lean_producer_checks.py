@@ -2016,3 +2016,30 @@ def test_a_section_the_form_leaves_without_bass_is_not_called_thin():
         s["why"] = "no bass here, as the released remix"
     got = lines(score, ("low_runs",))["low_runs"]
     assert got.state != "fault" and "missing" not in got.text, got
+
+
+def test_a_finished_file_with_its_report_beside_it_is_not_mixed_again(tmp_path, monkeypatch):
+    """``play`` leaves ``mix.wav`` and ``mix.report.json``: the check takes mix and report from them and asks the renderer for the
+    tracks only; where the report is of another version of the score (its tracks read otherwise) the remix is rendered."""
+    score = _score()
+    full = render(score)
+    told = {t["name"]: {"role": "x", "loudness": -20.0, "plays": "1-49"} for t in score["tracks"]}
+    sf.write(tmp_path / "mix.wav", full.mix, RATE, subtype="FLOAT")
+    (tmp_path / "mix.report.json").write_text(json.dumps({"bars": [1, BARS + 1], "bpm": BPM, "tracks": {n: {**r, "peak_db": -3} for n, r in told.items()},
+                                                          "master": {}}))
+    asked, loudness_now = [], [-20.0]
+
+    def render_(s, material, **kw):
+        asked.append(kw.get("tracks_only", False))
+        if kw.get("tracks_only"):
+            rows = {n: {**r, "loudness": loudness_now[0]} for n, r in told.items()}
+            return SimpleNamespace(rate=RATE, mix=None, tracks=full.tracks, at=full.at, report={"tracks": rows})
+        return full
+    monkeypatch.setattr(renderer, "render", render_)
+    got, _ = checks.report(score, MATERIAL, tmp_path / "mix.wav")
+    assert asked == [True] and "file" not in [x.name for x in got], asked
+
+    asked.clear()
+    loudness_now[0] = -23.0                                                    # the score has changed since the file was made
+    checks.report(score, MATERIAL, tmp_path / "mix.wav")
+    assert asked == [True, False], asked
