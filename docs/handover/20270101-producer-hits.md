@@ -272,6 +272,15 @@ lead's rule for club, house, Afro house, future rave). "And" is the lead's secon
 - Released figures are from split drum stems of finished masters, ours from rendered drum tracks: not the same thing.
   Nobody has heard it.
 
+**In the mix (song 99, the same draft and kick, only the groove tracks swapped), all four drops, before → after:** pulse of
+the mix 0.33, 0.27, 0.33, 0.33 → 0.72, 0.70, 0.68, 0.73; drums alone 0.50 to 0.52 → 0.77 to 0.81; attack 6.8 to 7.9 →
+6.9 to 7.8; peak over average within 0.2 dB; the lead over the drums above 500 Hz 4.4 to 6.3 → 4.3 to 6.1 dB (3 is the
+floor).
+
+**Afro house after that (f00cea17):** the bar cell speaks every sixteenth and its hats stand 4 dB up. 1/e/and/a on 66, 41,
+99: 1/.79/.95/.36, 1/.76/.95/.88, 1/.89/.66/.65 (released 1/.74/1.00/.74); pulse 0.93, 0.86, 0.86 (the releases 0.65 to
+0.88). The style builder reads his own score, which carries hand drums, on his side.
+
 ## The kick's body (2 January 2027)
 
 The lead read two clean released club kicks (finished files, bars with no bass under the kick), 30 to 150 Hz, dB under the
