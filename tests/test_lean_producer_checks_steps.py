@@ -355,3 +355,19 @@ def test_a_clipped_drum_bus_holds_together_as_a_glued_one():
     score = _score()
     score["buses"] = {"drums": {"tracks": ["kick", "snare", "hats"], "strip": [{"kind": "eq", "highpass": 30}, {"kind": "clip", "ceiling_db": -12}]}}
     ok(one(score, "glue"))
+
+
+def test_every_pad_that_is_lost_and_every_wash_is_named_not_only_the_first(monkeypatch):
+    monkeypatch.setitem(LEVELS, "pad2", LEVELS["chords"])
+    score = _score()
+    score["tracks"].append({**_named(score, "chords"), "name": "pad2", "play": [{**p} for p in _named(score, "chords")["play"]]})
+    got = one(score, "pads", edit=lambda t: t.update(chords=t["chords"] * 0.001, pad2=t["pad2"] * 0.001))
+    assert got.state == "fault" and "'chords'" in got.text and "'pad2'" in got.text, got
+    got = one(score, "pads", edit=lambda t: t.update(chords=t["chords"] * 0.001))             # one lost, the other never changes
+    assert got.state == "fault" and "Others: 'pad2' never changes (bar 9)." in got.text, got
+
+    score = _score()
+    for name in ("chords", "hook"):
+        _named(score, name)["sends"] = {"hall": -6}
+    got = one(score, "throws")
+    assert got.state == "fault" and "'chords'" in got.text and "'hook'" in got.text, got

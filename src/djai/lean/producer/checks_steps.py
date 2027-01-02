@@ -404,7 +404,7 @@ def _pads(r):
     pads = r.tracks(_is_pad)
     if not pads:
         return _line("pads", "unsure", None, "No pad is written (step 32): an evolving pad or texture under the break or the intro gives the drop room to hit.")
-    still, faint = [], []
+    lost, still, faint = [], [], []
     for t in pads:
         x, notes = r.audio(t["name"]), r.notes(t, every=True)
         if x is None or not notes:
@@ -413,8 +413,8 @@ def _pads(r):
         first, last = min(a for a, _ in spans), max(b for _, b in spans)
         how = _over(r, x, [(first, last)])
         if how == "not":
-            return _line("pads", "fault", first, f"The pad {t['name']!r} is written but cannot be heard: raise its level or thin what plays with it. Measured on its "
-                         f"own track: over {LOST_DB:g} dB under the mix in every third octave of its own (our judgement).")
+            lost.append((t, first))
+            continue
         if how == "barely":
             faint.append((t, first))
         if sum(b - a for a, b in spans) < PAD_BARS:
@@ -425,15 +425,24 @@ def _pads(r):
         bright, level = zip(*blocks)
         if max(bright) - min(bright) < MOVES_OCTAVES and max(level) - min(level) < MOVES_DB:
             still.append((t, first))
+    from .checks import _also                      # deferred: ``checks`` takes this module in
+    found = [(u, at, words) for rows, words in ((lost, "cannot be heard"), (faint, "is barely heard"), (still, "never changes")) for u, at in rows]
+
+    def rest(t) -> str:                            # every other pad that is wrong, so that one round can mend all
+        return _also([f"{u['name']!r} {words} (bar {int(at)})" for u, at, words in found if u is not t])
+    if lost:
+        t, first = lost[0]
+        return _line("pads", "fault", first, f"The pad {t['name']!r} is written but cannot be heard: raise its level or thin what plays with it. Measured on its "
+                     f"own track: over {LOST_DB:g} dB under the mix in every third octave of its own (our judgement).{rest(t)}")
     if faint:
         t, first = faint[0]
         return _line("pads", "unsure", first, f"The pad {t['name']!r} is barely heard: raise it a few dB or take out what plays in its range. Measured on its own "
-                     f"track: {HEARD_DB:g} to {LOST_DB:g} dB under the mix in its own third octaves (our judgement).")
+                     f"track: {HEARD_DB:g} to {LOST_DB:g} dB under the mix in its own third octaves (our judgement).{rest(t)}")
     if still:
         t, first = still[0]
         return _line("pads", "unsure", first, f"The pad {t['name']!r} stays the same from start to end: let it evolve, for example a \"lowpass\" move that opens over "
                      f"8 bars or a highpass into the drop. Measured over 4-bar stretches: brightness moves under {MOVES_OCTAVES:g} octaves and level under "
-                     f"{MOVES_DB:g} dB (our judgement).")
+                     f"{MOVES_DB:g} dB (our judgement).{rest(t)}")
     return _line("pads", "ok", None, f"The pads ({_named(pads)}) are heard and change as they go.")
 
 
@@ -548,9 +557,11 @@ def _throws(r):
         thrown += [f["at"] for f in t.get("fx") or [] if str(f.get("kind", "")).startswith(("delay.", "reverb."))
                    and any(b - THROW_BARS <= float(f.get("at", -99)) < b + 0.5 for b in sections)]
     if washed:
+        from .checks import _also                  # deferred: ``checks`` takes this module in
         t, kind, level, first = washed[0]
         return _line("throws", "fault", first, f"A static wash: {t['name']!r} sends {level:g} dB to the {kind} the whole time. Keep the send low and throw it up at the "
-                     f"end of a phrase with a \"moves\" point. Our judgement: over {WASH_DB:g} dB for {WASH_BARS} bars or more.")
+                     f"end of a phrase with a \"moves\" point. Our judgement: over {WASH_DB:g} dB for {WASH_BARS} bars or more."
+                     + _also([f"{u['name']!r} sends {db:g} dB to the {k} (bar {int(at)})" for u, k, db, at in washed[1:]]))
     if not thrown:
         why = "the sends never move toward a new section" if used else "no effect send is used"
         return _line("throws", "unsure", None, f"There is no throw: {why}. Throw the last word before a drop or a break, for example \"moves\": {{\"echo\": [[b-2, -40], "
