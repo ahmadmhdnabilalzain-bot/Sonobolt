@@ -144,9 +144,10 @@ def made_packs(tmp_path, monkeypatch):
     """Every file the kits ask for, as a made recording in a folder of its own."""
     import soundfile as sf
 
-    from djai.lean.producer import packs, sounds_kits
+    from djai.lean.producer import packs, racks, sounds_kits
 
     monkeypatch.setenv(packs.ENV, str(tmp_path))
+    monkeypatch.setattr(racks, "_LAGS", {})     # a rack remembers each layer's strike by name: not one read on a stand-in
     for pack, file in sounds_kits.needed():
         path = packs.packs()[pack].path(file)
         path.parent.mkdir(parents=True, exist_ok=True)

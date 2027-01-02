@@ -168,6 +168,25 @@ def test_a_whole_songs_bass_line_is_not_refused(made_packs):  # noqa: F811
     assert C.choose("A minor", bpm=124, style="club", line=whole, material=Song())["line"]
 
 
+def test_level_moves_late_in_the_song_are_not_refused_and_those_in_the_tried_bars_count(made_packs):  # noqa: F811
+    """The bass line writer holds a level per section: points at bars the short try does not have."""
+    from test_lean_producer_promises import Song
+
+    said = lambda track: C.choose("A minor", bpm=124, style="club", line=track, material=Song())["line"]
+    assert said(line(0))                                                                    # it crowds the kick as it stands
+    assert said({**line(0), "moves": {"level": [[1, -3], [25, -11.8, "hold"], [52, -6, "hold"]]}}) is not None
+    assert said({**line(0), "moves": {"level": [[1, -40], [52, 0, "hold"]]}}) == []          # turned down where it is tried
+    assert said({**line(0), "name": "bass line", "level": -40}) == []                        # a written line keeps its own
+
+
+def test_a_written_bass_line_over_the_kick_is_reported_with_no_advice_it_cannot_take(made_packs):  # noqa: F811
+    """The bass line writer owns its level and ducking: the chooser reads the result and only says what it finds."""
+    from test_lean_producer_promises import Song
+
+    got = C.choose("A minor", bpm=124, style="club", line={**line(0), "name": "bass line", "level": 6}, material=Song())
+    assert len(got["line"]) == 1 and "dB" in got["line"][0] and "duck" not in got["line"][0] and "shorten" not in got["line"][0]
+
+
 def test_the_kick_stays_the_zero_of_the_balance_and_the_bass_is_given_the_level(made_packs):  # noqa: F811
     """A kick turned down to meet the bass puts the clap over the kick (heard on a whole song)."""
     got = C.choose("A minor", bpm=124, style="club")
