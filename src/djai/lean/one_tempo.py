@@ -26,9 +26,7 @@ a passage without drums is interpolated, not measured; which beat is "1" is a vo
 from __future__ import annotations
 
 from collections.abc import Callable
-from concurrent.futures import ThreadPoolExecutor
 
-import os
 import shutil
 import subprocess
 import tempfile
@@ -73,6 +71,10 @@ CLEAR = 0.25  # window weight (correlation squared x fill) above which its lag i
 RESIDUAL_MIN_DB = -60.0  # mix minus stems below this is rounding: not worth a stretch of its own
 VARISPEED_MAX = 0.012  # largest local |speed-1| resampled; 1.2 % is 21 cents, above it keep the pitch
 OVERSAMPLE = 4  # cubic reading of a 4x signal is below -90 dB error
+# where only a place of a song lies over VARISPEED_MAX, only that place is stretched; chosen, not measured:
+STRETCH_GAP_BEATS = 4      # two places needing it this near are one piece
+STRETCH_CONTEXT_S = 3.0    # sound given to the stretcher on either side of what is used, for it to settle
+STRETCH_FADE_S = 0.010     # a stretched piece and the resampled sound are joined over this, in a quiet place
 PHASE_SWITCH_COST = 6.0  # downbeats that must disagree before the bar line is allowed to move
 MIN_SEGMENT_BEATS = 32  # 8 bars on each side of a bar-line shift, or it is not trusted
 REPEAT_BEATS = 16  # window compared for repetition around a bar-line shift
@@ -151,7 +153,6 @@ PAD_MAX_S = 0.1  # a first downbeat this little before the file gets silence in 
 
 # windows and frames worked on at a time: few enough to stay in the processor's cache; the numbers are the same for any
 FLUX_ROWS, READ_FRAMES = 256, 1 << 14
-STRETCH_AT_ONCE = 4  # stems given to Rubber Band side by side
 
 
 # ------------------------------------------------------------------ attacks
@@ -1230,12 +1231,41 @@ def keyframe_stretch(x: np.ndarray, frames: list[tuple[int, int]], rate: int, n_
 
 
 def stretch_each(cuts: dict[str, np.ndarray], frames: list[tuple[int, int]], rate: int, n_out: int) -> dict[str, np.ndarray]:
-    """``keyframe_stretch`` of every cut. Each is a run of its own and knows nothing of the others, so as many go at once as
-    this process may use cores (``STRETCH_AT_ONCE`` at most, for the memory); the samples are the same as one after another."""
-    cores = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
-    with ThreadPoolExecutor(max(1, min(cores, STRETCH_AT_ONCE, len(cuts)))) as pool:
-        made = pool.map(lambda x: keyframe_stretch(x, frames, rate, n_out), cuts.values())
-        return dict(zip(cuts, made))
+    """Every cut through one ``keyframe_stretch``, as channels of one file, so that all get the same timing decisions. In runs of their own they did not:
+    a kick that the separator had split between two cuts came out in two places, doubled or thinned where they were added up again."""
+    if not cuts:
+        return {}
+    made = keyframe_stretch(np.concatenate(list(cuts.values()), axis=1), frames, rate, n_out)
+    ends = np.cumsum([x.shape[1] for x in cuts.values()])
+    return {name: made[:, end - x.shape[1] : end].copy() for (name, x), end in zip(cuts.items(), ends)}
+
+
+def stretched_spans(out_t: np.ndarray, src_t: np.ndarray, n_src: int, rate: int, mix: np.ndarray) -> list[tuple[float, float]]:
+    """``(from, to)`` in output seconds of every piece that has to keep its pitch: where the map is over ``VARISPEED_MAX``, with a beat on either
+    side, each end moved within its beat to where the song is quietest, so that the join lies beside no hit."""
+    speed = np.diff(src_t) / np.diff(out_t)
+    inside = (src_t[1:] > 0) & (src_t[:-1] < n_src / rate)
+    need = np.flatnonzero(inside & (np.abs(speed - 1) > VARISPEED_MAX))
+    if not len(need):
+        return []
+    runs = [[int(need[0]), int(need[0])]]
+    for i in need[1:]:
+        if i - runs[-1][1] - 1 <= STRETCH_GAP_BEATS:
+            runs[-1][1] = int(i)
+        else:
+            runs.append([int(i), int(i)])
+    first, last = np.flatnonzero(inside)[[0, -1]]
+    size = int(0.02 * rate)
+    power = np.concatenate(([0.0], np.cumsum(np.square(mix, dtype=np.float64).sum(axis=1))))
+
+    def quietest(k: int) -> float:                              # within the beat from out_t[k] to out_t[k + 1]
+        ends = np.linspace(out_t[k], out_t[k + 1], 40)
+        at = (np.interp(ends, out_t, src_t) * rate).astype(np.int64)
+        lo, hi = np.clip(at - size // 2, 0, len(mix)), np.clip(at + size // 2, 0, len(mix))
+        return float(ends[int(np.argmin(power[hi] - power[lo]))])
+
+    end = float(np.interp(n_src / rate, src_t, out_t))
+    return [(0.0 if a <= first + 1 else quietest(a - 1), end if b >= last - 1 else quietest(b + 1)) for a, b in runs]
 
 
 def render(
@@ -1247,7 +1277,8 @@ def render(
     apart: tuple[str, ...] = (),
 ) -> tuple[dict[str, np.ndarray], dict]:
     """Every array through the same map: source time ``src_t`` plays at output time ``out_t`` (both from 0 s). ``apart``:
-    other cuts of the same song, each inside the one before it and all inside the mix (instrumental, beat and bass: DJAI-626)."""
+    other cuts of the same song, each inside the one before it and all inside the mix (instrumental, beat and bass: DJAI-626).
+    Where the map is over ``VARISPEED_MAX`` the pitch is kept, there only; all else of the song is resampled."""
     n_src = len(next(iter(arrays.values())))
     n_out = int(round(float(np.interp(n_src / rate, src_t, out_t)) * rate))
     speed = np.diff(src_t) / np.diff(out_t)
@@ -1258,24 +1289,38 @@ def render(
         ratio = float(np.median(speed))
         info.update(method="one_ratio", ratio=round(ratio, 6))
         return {name: one_ratio(x, ratio, rate, n_out) for name, x in arrays.items()}, info
-    if peak > VARISPEED_MAX and shutil.which("rubberband"):
+
+    def resampled() -> dict[str, np.ndarray]:
+        pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
+        return {name: read_at(x, pos, rate) for name, x in arrays.items()}
+
+    if peak <= VARISPEED_MAX or not shutil.which("rubberband"):
+        info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
+        return resampled(), info
+    info["method"] = "rubberband_timemap"
+    # the mix is rebuilt from the stretched cuts, so both agree; one run for all of them, so that they do not drift apart (``stretch_each``)
+    parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
+    cuts = {name: x for name, x in parts.items() if np.any(x)}
+    if apart:
+        cuts |= {f"layer of {name}": arrays[name] if inside is None else arrays[name] - arrays[inside]
+                 for name, inside in zip(("mix", *apart), (*apart, None))}
+    elif stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
+        cuts["left"] = arrays["mix"] - sum(parts.values())
+
+    def stretched(a: float, b: float) -> tuple[int, dict[str, np.ndarray]]:
+        """Every array from output second ``a`` to ``b`` with its pitch kept, and the output frame its sound starts at."""
+        i0 = max(int((np.interp(a, out_t, src_t) - STRETCH_CONTEXT_S) * rate), 0) if a > 0 else 0
+        i1 = min(int((np.interp(b, out_t, src_t) + STRETCH_CONTEXT_S) * rate), n_src)
+        o0 = int(round(float(np.interp(i0 / rate, src_t, out_t)) * rate)) if i0 else 0
+        length = n_out - o0 if i1 == n_src else int(round(float(np.interp(i1 / rate, src_t, out_t)) * rate)) - o0
         # never a pin on the first sample, of either side: Rubber Band then moves the whole piece (22 ms on a real drum stem)
         keys = [
-            (a, b)
-            for a, b, o, s in ((int(round(s * rate)), int(round(o * rate)), o, s) for o, s in zip(out_t, src_t))
-            if 0 < a and 0 < b and s * rate < n_src - 1 and o * rate < n_out - 1
+            (k, m)
+            for k, m in ((int(round(s * rate)) - i0, int(round(o * rate)) - o0) for o, s in zip(out_t, src_t))
+            if 0 < k < i1 - i0 - 1 and 0 < m < length - 1
         ]
-        info["method"] = "rubberband_timemap"
-        # separate runs do not keep each other's phase: the mix is rebuilt from the stretched stems, so both agree
-        parts = {name: x for name, x in arrays.items() if name != "mix" and name not in apart}
-        cuts = {name: x for name, x in parts.items() if np.any(x)}
-        if apart:
-            cuts |= {f"layer of {name}": arrays[name] if inside is None else arrays[name] - arrays[inside]
-                     for name, inside in zip(("mix", *apart), (*apart, None))}
-        elif stem_residual_db(arrays["mix"], parts) > RESIDUAL_MIN_DB:
-            cuts["left"] = arrays["mix"] - sum(parts.values())
-        made = stretch_each(cuts, keys, rate, n_out)
-        done = {name: made[name] if name in made else np.zeros((n_out, 2), np.float32) for name in parts}
+        made = stretch_each({name: x[i0:i1] for name, x in cuts.items()}, keys, rate, length)
+        done = {name: made[name] if name in made else np.zeros((length, 2), np.float32) for name in parts}
         if apart:
             # what each cut holds more than the one inside it (voice, music, beat) is stretched once and the cuts are built
             # up again from that: subtracting one from another still gives the voice or the music alone
@@ -1283,14 +1328,32 @@ def render(
             for name in reversed(("mix", *apart)):
                 layer = made[f"layer of {name}"]
                 done[name] = built = layer if built is None else built + layer
-            return done, info
-        done["mix"] = sum(done.values())
-        if "left" in made:
-            done["mix"] = done["mix"] + made["left"]
-        return done, info
-    pos = np.interp(np.arange(n_out) / rate, out_t, src_t) * rate
-    info["method"] = "varispeed" if peak <= VARISPEED_MAX else "varispeed_no_rubberband"
-    return {name: read_at(x, pos, rate) for name, x in arrays.items()}, info
+        else:
+            done["mix"] = sum(done.values())
+            if "left" in made:
+                done["mix"] = done["mix"] + made["left"]
+        return o0, done
+
+    end = n_out / rate
+    spans = stretched_spans(out_t, src_t, n_src, rate, arrays["mix"])
+    info["stretched_s"] = [[round(a, 2), round(b, 2)] for a, b in spans]
+    if len(spans) == 1 and spans[0][0] <= 0 and spans[0][1] >= end - 1.0:       # the whole song needs it
+        return stretched(0.0, end)[1], info
+    done = resampled()
+    half = int(round(STRETCH_FADE_S * rate / 2))
+    for a, b in spans:
+        o0, made = stretched(a, b)
+        first, last = int(round(a * rate)), min(int(round(b * rate)), n_out)
+        lo, hi = max(first - half, 0), min(last + half, n_out)
+        weight = np.ones(hi - lo, np.float32)
+        if first > 0:
+            weight[: 2 * half] = np.linspace(0.0, 1.0, min(2 * half, hi - lo), dtype=np.float32)
+        if last < n_out:
+            weight[-2 * half :] = np.linspace(1.0, 0.0, min(2 * half, hi - lo), dtype=np.float32)
+        for name, x in done.items():
+            piece = made[name][lo - o0 : hi - o0]
+            x[lo : lo + len(piece)] += weight[: len(piece), None] * (piece - x[lo : lo + len(piece)])
+    return done, info
 
 
 SPLICE_FADE_S = 0.005
