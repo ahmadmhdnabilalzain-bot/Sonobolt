@@ -726,3 +726,53 @@ def test_a_long_stretch_is_cut_at_the_latest_clean_place_that_fits_not_the_lates
     queue = [[10.0, 40.0]]
     got = forms._fill(made, queue, 1, 15)
     assert [t["take"] for t in got] == [[10, 23.5]] and queue[0][1] == 40.0
+
+
+# ---------------------------------------------------------------- the form for this song in this style
+def kind_of_song(idea: str, **more):
+    """A made song that gives one drop idea the most to work with."""
+    material = song(lines=8, bars=140, played=idea == "recorded hook")          # few lines: every form can hold them
+    material.tunes["hook"].where = [5, 25, 45, 65, 85] if idea == "recorded hook" else [5]
+    material.loops = [{"bar": 25, "bars": 1, "strength": 0.9, "state": "sure", "where": [25, 41, 57, 73]}] if idea == "short sung hook" else []
+    length, rate = {"long tune": (7.5, 1.0), "chopped phrase": (1.5, 4.0)}.get(idea, (2.5, 1.5))
+    material.phrases = [(9 + 8 * k, 9 + 8 * k + length) for k in range(12)]
+    material.words = [{"from": a + j * (b - a) / n, "to": a + (j + 0.5) * (b - a) / n, "word": "w"}
+                      for a, b in material.phrases for n in [max(1, int(rate * (b - a) * 240 / 124))] for j in range(n)]
+    material.key, material.cents, material.chords = "A minor", 0, [[1, "Am"]]
+    material.kept = lambda ranges: {"lines": 1.0}                   # every form holds it: the idea alone decides
+    for name, value in more.items():
+        setattr(material, name, value)
+    return material
+
+
+@pytest.mark.parametrize("idea", ["recorded hook", "short sung hook", "long tune", "chopped phrase"])
+def test_the_drop_idea_follows_from_the_song_and_says_why(idea):
+    for style in ("club", "house"):
+        got = styles.form_for(kind_of_song(idea), style)
+        assert got["idea"] == idea and forms.form(got["name"]).drop == idea, (style, got)
+        assert got["why"] and "\n" not in got["why"]
+
+
+def test_songs_that_give_their_ideas_alike_are_told_apart_by_their_own_number():
+    plain = [styles.form_for(kind_of_song("none", key=key, cents=cents), "club") for key in ("A minor", "C minor", "E minor", "G minor")
+             for cents in (0, 7, 14)]
+    assert len({x["idea"] for x in plain}) >= 3, plain
+    assert styles.form_for(kind_of_song("none"), "club") == styles.form_for(kind_of_song("none"), "club")
+
+
+def test_the_form_for_a_song_keeps_its_lines_and_lies_near_the_owner_s_release():
+    got = styles.form_for(song(), "club")
+    plan = forms.plan(got["name"], song(), measure=False)
+    after, _ = first_drop(plan)
+    assert plan["kept"] >= 0.7 and abs(after - 23) <= 21
+
+
+def test_a_style_may_like_one_of_its_own_arrangements_and_it_is_checked(monkeypatch, tmp_path):
+    written = (styles.FOLDER / "club.toml").read_text(encoding="utf-8")
+    (tmp_path / "club.toml").write_text(written.replace('forms = ["verses held back"', 'forms = ["club: two drops", "verses held back"'),
+                                        encoding="utf-8")
+    monkeypatch.setattr(styles, "FOLDER", tmp_path)
+    assert styles.problems("club") == []
+    (tmp_path / "club.toml").write_text(written.replace('forms = ["verses held back"', 'forms = ["club: no such", "verses held back"'),
+                                        encoding="utf-8")
+    assert any("no such" in p for p in styles.problems("club"))

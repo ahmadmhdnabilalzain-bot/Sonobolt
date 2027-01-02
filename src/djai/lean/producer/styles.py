@@ -97,6 +97,8 @@ length is judged at its variant's usual tempo.
 """
 from __future__ import annotations
 
+import json
+import hashlib
 import importlib.util
 import re
 import tomllib
@@ -491,7 +493,9 @@ def _forms(data: dict) -> list[str]:
     liked = data.get("forms", [])
     if not isinstance(liked, list):
         return ["forms: a list of names"]
-    return [f"forms: there is no form {name!r}: {', '.join(forms.names())}" for name in liked if name not in forms.names()]
+    own = {f"{data.get('name')}: {a.get('name')}" for a in data.get("arrangements", []) if isinstance(a, dict)}
+    return [f"forms: there is no form {name!r}: {', '.join(forms.names())}, or one of the style's own as \"style: name\""
+            for name in liked if name not in forms.names() and name not in own]
 
 
 def problems(toml: str | Path | dict) -> list[str]:
@@ -900,28 +904,81 @@ def _off_middle(likes: dict, facts: dict) -> float:
     return sum(abs(facts[key] - sum(likes[key]) / 2) for key in ("sung_share", "energy") if facts[key] is not None and key in likes)
 
 
-def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
-    """The style's own forms (else those of full length, nearest in tempo): the first that keeps the lines of this song
-    without its sung sections growing long."""
+IDEA_TIE = 0.15          # drop ideas the song gives this nearly alike are told apart by its own number (our judgement)
+NEAR_RELEASE = 21        # bars: how far a form's first drop may lie from the owner's release's and still be near it
+
+
+def drop_ideas(material) -> dict[str, tuple[float, str]]:
+    """``{idea: (how much the song gives it, 0 to 1, why)}``, of ``forms.IDEAS``: a recorded instrument hook that returns, a
+    short sung hook, long sung lines, words quick enough to chop. Read from the material; nothing is listened to."""
+    hook = (getattr(material, "tunes", None) or {}).get("hook")
+    played = hook is not None and getattr(hook, "part", "voice") not in ("voice", "lead", "backing")
+    times = len(getattr(hook, "where", None) or []) if played else 0
+    out = {"recorded hook": (min(times / 4, 1.0) if times >= 2 else 0.0, f"its recorded instrument hook returns {times} times")}
+    short = [x for x in getattr(material, "loops", None) or [] if x.get("bars", 9) <= 2 and x.get("state") == "sure"]
+    best = max(short, key=lambda x: x.get("strength", 0) * min(len(x.get("where") or []), 4), default=None)
+    out["short sung hook"] = (best["strength"] * min(len(best.get("where") or []), 4) / 4 if best else 0.0,
+                              f"a short sung hook (bar {best['bar']:g}) returns {len(best.get('where') or [])} times" if best else "")
+    phrases = [(a, b) for a, b in getattr(material, "phrases", None) or [] if b > a]
+    sung = sum(b - a for a, b in phrases)
+    long = sum(b - a for a, b in phrases if b - a >= 4) / sung if sung else 0.0
+    out["long tune"] = (long, f"{long:.0%} of the singing is in phrases of 4 bars or more")
+    words, bpm = len(getattr(material, "words", None) or []), getattr(material, "bpm", 0)
+    rate = words / (sung * 240 / bpm) if sung and bpm else 0.0
+    out["chopped phrase"] = (min(max((rate - 2) / 2, 0.0), 1.0), f"its words come {rate:.1f} a second, quick enough to chop")
+    return out
+
+
+def _number(material) -> int:
+    """A number made from the song itself, as the drum sets have it: the same song, the same number."""
+    told = [round(float(getattr(material, "bpm", 0)), 1), getattr(material, "bars", 0), str(getattr(material, "key", "")),
+            getattr(material, "cents", 0), [c[1] for c in getattr(material, "chords", None) or []]]
+    return int.from_bytes(hashlib.sha256(json.dumps(told, default=str).encode()).digest()[:6], "big")
+
+
+def _liked(s: Style, bpm: float, mood) -> list[str]:
     liked = list(s.forms) or sorted((n for n in forms.names() if forms.form(n).length != "radio"), key=lambda n: abs(forms.form(n).bpm - bpm))
-    if "radio" in mood:
-        liked = sorted(liked, key=lambda n: forms.form(n).length != "radio")
+    return sorted(liked, key=lambda n: forms.form(n).length != "radio") if "radio" in mood else liked
+
+
+def form_for(material, style_, bpm: float | None = None, mood=()) -> dict:
+    """``{"name", "idea", "why"}``: THE form for this song in this style, which the chooser names and the draft takes. It must
+    fit (the lines of the song kept, its sung sections not grown long, the first drop near the owner's release); among those
+    the drop idea follows from the song (``drop_ideas``), ties by the song's own number; of one idea, the form whose first
+    drop lies nearest the release. ``style_``: a name or a ``Style``."""
+    s = style(style_) if isinstance(style_, str) else style_
+    bpm = bpm or s.tempo.usual
+    liked = _liked(s, bpm, mood)
     if getattr(material, "lyrics", None) is None:
-        return liked[0]
+        return {"name": liked[0], "idea": forms.form(liked[0]).drop, "why": "the song's lines are not read: the style's first form"}
     grown, passing = [], []
     for name in liked:
         made = forms.plan(name, material, measure=False)
         longer = made["bars"] - forms.form(name).bars
         if (made["kept"] is None or made["kept"] >= forms.LINES_KEPT) and longer <= 16:
-            intro, after = 0, next(s["from"] for s in made["sections"] if s["kind"] == "drop") - 1
-            for s in made["sections"]:
-                if s["job"] != "mix-in":
-                    break
-                intro += s["to"] - s["from"]
-            passing.append((abs(after - intro - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), len(passing), name))
+            intro, after = 0, next((x["from"] for x in made["sections"] if x["kind"] == "drop"), None)
+            if after is not None:
+                for x in made["sections"]:
+                    if x["job"] != "mix-in":
+                        break
+                    intro += x["to"] - x["from"]
+                passing.append((abs(after - 1 - intro - forms.NEAREST[1]), abs(intro - forms.NEAREST[0]), len(passing), name))
         grown.append(((made["kept"] or 0) < forms.LINES_KEPT, longer, name))
-    # two forms that pass alike: the one whose first drop lies nearest the owner's release
-    return min(passing)[3] if passing else min(grown)[2]
+    if not passing:
+        name = min(grown)[2]
+        return {"name": name, "idea": forms.form(name).drop, "why": "no form holds this song's lines as it stands: the one that grows least"}
+    near = [x for x in passing if x[0] <= NEAR_RELEASE] or passing
+    have = drop_ideas(material)
+    ideas = [i for i in forms.IDEAS if any(forms.form(x[3]).drop == i for x in near)]
+    most = max(have[i][0] for i in ideas)
+    alike = [i for i in ideas if have[i][0] >= most - IDEA_TIE]
+    idea = alike[_number(material) % len(alike)]
+    why = have[idea][1] if have[idea][0] > 0.3 else "the song gives no drop idea more than another: by its own number"
+    return {"name": min(x for x in near if forms.form(x[3]).drop == idea)[3], "idea": idea, "why": f"drop on a {idea}: {why}"}
+
+
+def _form_for(s: Style, material, bpm: float, mood: list[str]) -> str:
+    return form_for(material, s, bpm, mood)["name"]
 
 
 TIE = 0.02          # scores this near the first of their place share it: the rules cannot tell them apart (our judgement)

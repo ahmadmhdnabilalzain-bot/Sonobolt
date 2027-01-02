@@ -27,6 +27,7 @@ JOBS = {"mix-in": "intro", "intro": "intro", "hook": "chorus", "verse": "verse",
         "drop-chops": "drop", "drop-sung": "drop", "drop-hook": "drop", "turn": "drop", "break": "break", "mix-out": "outro", "outro": "outro"}
 VOICES = ("none", "verses", "more", "hook-lines", "hook-bar", "every-second", "chops", "loop")
 LENGTHS = ("radio", "full", "extended")
+IDEAS = ("recorded hook", "short sung hook", "long tune", "chopped phrase")      # what a form's drops are built on
 PLAYS = (*score_rules.ROLES, "chops")
 LINES_KEPT, LONGER_BY, LONGEST_MORE = 0.7, 4, 64     # the share a plan must keep; bars a step, and the most a form grows
 RADIO_S = 210.0                             # a radio cut grows to keep the words no further than this
@@ -68,6 +69,7 @@ class Form:
     source: str
     words: str
     sections: tuple[Section, ...]
+    drop: str = ""             # what its drops are built on, of IDEAS
 
     @property
     def bars(self) -> int:
@@ -90,6 +92,8 @@ def problems(data: dict | None = None) -> list[str]:
         parts = f.get("sections") or []
         if f.get("length") not in LENGTHS:
             out.append(f"{said}: length is one of {', '.join(LENGTHS)}")
+        if f.get("drop") not in IDEAS:
+            out.append(f"{said}: drop says what its drops are built on, one of {', '.join(IDEAS)}")
         if not (f.get("source") and f.get("words") and parts):
             out.append(f"{said}: needs source, words and sections")
         for k, s in enumerate(parts, 1):
@@ -215,9 +219,11 @@ def form(name: str) -> Form:
         for k, s in enumerate(made.sections):
             parts.append(_section(s, k, parts, made.form == "radio"))
         length = "radio" if made.form == "radio" else "extended" if made.extended else "full"
-        return Form(name, length, styles.style(style).tempo.usual, f"the {style} style's own arrangement", made.words, tuple(_lawful(parts)))
+        drop = "long tune" if any(s.job == "drop-sung" for s in parts) else "recorded hook"
+        return Form(name, length, styles.style(style).tempo.usual, f"the {style} style's own arrangement", made.words, tuple(_lawful(parts)),
+                    drop)
     sections = tuple(Section(**{**s, "plays": tuple(s["plays"]), "leaves": tuple(s.get("leaves", []))}) for s in found["sections"])
-    return Form(found["name"], found["length"], found["bpm"], found["source"], found["words"], sections)
+    return Form(found["name"], found["length"], found["bpm"], found["source"], found["words"], sections, found.get("drop", ""))
 
 
 def _short(parts: list[Section]) -> list[Section]:
