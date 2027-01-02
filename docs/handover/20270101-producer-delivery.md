@@ -136,7 +136,7 @@ tracks from the render's cache (later, with render's builder).
 
 * **tune in the drops** (first, before any render): see below.
 * **beat:** the song's own kicks (`booth.kicks`, median error 0.5 ms on material with known times), stretched to the new
-  tempo, lie within 5 ms of the remix's grid; and the rendered singer lies within 5 ms of the score's take.
+  tempo, each piece of the song counted once however often it is looped, lie within 5 ms of the remix's grid; and the rendered singer lies within 5 ms of the score's take.
 * **notes:** the new instrument's line, rendered alone, read by the tune reader's pitch tracker: at least half its notes
   readable and 85 % of those the written note (octaves aside).
 * **notes in key:** at least 85 % of the time of the new pitched notes lies in the song's key, moved as the singer is (a minor
