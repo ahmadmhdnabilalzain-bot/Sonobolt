@@ -218,6 +218,12 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
 - **Speed**: a step's reading on song 66 fell from 58 s to 27 s (clarity by section, each track's bands kept). The whole
   mend of 66 is still 44 min with other runs beside it; the aim of 10 min is not met.
 
+- **Take away** (`producer/take_away.py`): a muted span is a rest (takes split and kept at their place in the song, clips
+  in step, an emptied track removed), never a level move. Run on a written-out draft of 41.
+- **Where a mend's time goes** (66, 2588 s, measured with other work beside it): effect chains 1084 s (the master's six
+  passes a render above all), track synthesis 361, the renderer's mixing about 300, clarity by section 188, standards
+  reading 182, master search 164. Only the reading steps could run side by side with identical results (not tried).
+
 ## Proof runs (2 January 2027; measured, nobody has heard them)
 
 | run | attack | peak/avg | loudest 8 bars | clarity | drop over build | fault weight |
