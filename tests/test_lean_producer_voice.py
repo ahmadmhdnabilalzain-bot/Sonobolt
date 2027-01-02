@@ -399,3 +399,23 @@ def test_a_take_asked_again_is_not_made_again_and_the_callers_changes_stay_their
     voice.take(s, "voice", 2, 4, 122.0)
     voice.take(s, "voice", 1, 3, 122.0)
     assert len(made) == 5
+
+
+def test_a_short_piece_may_end_where_a_vowel_falls_and_gets_a_short_fade_there():
+    s = song(bpm=120, bars=6)
+    at = int(s.at(2.0))
+    y = tone(1.5, 220) * np.exp(-np.arange(int(1.5 * R)) / R / 0.3)[:, None].astype(np.float32)      # a vowel dying away
+    s.audio["vocals"][at:at + len(y)] += y
+    assert not voice.cut_clean(s, 1.875, 2.25)                          # still sounding: not a gap
+    assert voice.cut_clean(s, 1.875, 2.25, fall=True)                   # half a second in, 14 dB down
+    assert not voice.cut_clean(s, 1.875, 2.03, fall=True)               # 60 ms in: not fallen
+    got = np.abs(voice.take(s, "voice", 1.875, 2.25, 120)).max(axis=1)
+    late, before = (float(np.sqrt(np.mean(got[len(got) - int(a * R):len(got) - int(b * R)] ** 2))) for a, b in ((0.030, 0.022), (0.060, 0.052)))
+    assert late > 0.75 * before                                         # the 20 ms fade has not begun 22 ms before the end
+    assert got[-1] < 0.05 * before
+    held = song(bpm=120, bars=6, notes=[(2, 1, 2.0, 262)])
+    assert not voice.cut_clean(held, 1.875, 2.25, fall=True)            # a held note does not fall
+    end = voice.piece_end(s, 1.875, 0.5)                               # the latest place a piece of half a bar can stop
+    assert 2.125 < end <= 2.375 and voice.cut_clean(s, 1.875, end, fall=True)
+    assert voice.piece_end(held, 1.875, 0.5) is None                   # held right through: nowhere
+    assert voice.piece_end(held, 1.875, 2.0) == 3.875                  # a gap at its full length

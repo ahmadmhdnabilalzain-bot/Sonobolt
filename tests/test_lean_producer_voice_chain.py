@@ -89,3 +89,48 @@ def test_the_chains_de_esser_takes_the_s_sounds_down_and_leaves_the_vowels():
 
     assert all(db(with_it, t + 0.03, t + 0.1) < db(without, t + 0.03, t + 0.1) - 3 for t in (1.52, 3.02, 4.52))
     assert all(abs(db(with_it, t, t + 0.6) - db(without, t, t + 0.6)) < 0.3 for t in (0.7, 2.2, 3.7))
+
+
+def test_a_lift_of_the_top_is_held_to_what_the_s_sounds_bear():
+    from scipy.signal import butter, sosfiltfilt
+
+    rate = 44100
+    t = np.arange(rate) / rate
+    vowel = 0.2 * np.sin(2 * np.pi * 220 * t) + 0.1 * np.sin(2 * np.pi * 660 * t)
+    hiss = sosfiltfilt(butter(4, [5500, 8500], "bandpass", fs=rate, output="sos"), np.random.default_rng(0).standard_normal(rate // 4))
+    mono = np.concatenate((vowel, 0.03 * hiss, vowel, 0.03 * hiss, vowel))
+    x = np.stack((mono, mono), 1).astype(np.float32)
+    strip = [{"kind": "eq", "bands": [[4032, 6.0, 0.7], [6400, 9.0, 0.7]]}]
+    was = voice.sibilance(x)
+    assert voice.sibilance(devices.run(devices.chain_of(strip), x)) - was > 5
+    held = voice_chain.hold_s(strip, x)
+    assert [s["kind"] for s in held] == ["eq", "deesser"] and held[0]["bands"][1][1] <= 9.0
+    assert voice.sibilance(devices.run(devices.chain_of(held), x)) - was <= voice_chain.S_MOST_DB + 0.5
+    assert strip == [{"kind": "eq", "bands": [[4032, 6.0, 0.7], [6400, 9.0, 0.7]]}]          # the given one is not touched
+    low = [{"kind": "eq", "bands": [[500, -2.0, 1.0]]}]
+    assert voice_chain.hold_s(low, x) is low
+
+
+
+def test_a_singer_with_no_written_strip_is_held_through_the_chain_the_renderer_gives_it(monkeypatch):
+    from types import SimpleNamespace
+
+    from scipy.signal import butter, sosfiltfilt
+
+    rate = 44100
+    t = np.arange(rate) / rate
+    vowel = 0.9 * np.sin(2 * np.pi * 220 * t) + 0.45 * np.sin(2 * np.pi * 660 * t)      # loud: the compressor turns it down
+    hiss = sosfiltfilt(butter(4, [5500, 8500], "bandpass", fs=rate, output="sos"), np.random.default_rng(0).standard_normal(rate // 4))
+    mono = np.concatenate((vowel, 0.15 * hiss, vowel, 0.15 * hiss, vowel))              # quiet: it leaves the s sounds
+    x = np.stack((mono, mono), 1).astype(np.float32)
+    monkeypatch.setattr(voice, "take", lambda *a, **k: x)
+    material = SimpleNamespace(song=SimpleNamespace(bpm=124.0))
+    score = {"bpm": 124, "style": "house",
+             "tracks": [{"name": "vox", "part": "voice", "play": [{"take": [1, 3], "at": 1}]}]}
+    held, notes = voice_chain.held_s(score, material)
+    strip = held["tracks"][0]["strip"]
+    assert "deesser" in [step["kind"] for step in strip] and notes
+    assert voice.sibilance(devices.run(devices.chain_of(strip), x)) - voice.sibilance(x) <= voice_chain.S_MOST_DB + 0.5
+    assert "strip" not in score["tracks"][0]                                            # the given score is not touched
+    monkeypatch.setattr(voice_chain, "S_MOST_DB", 10.0)                                 # a rise that is borne: no strip written
+    assert voice_chain.held_s(score, material) == (score, [])

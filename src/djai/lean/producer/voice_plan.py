@@ -641,7 +641,7 @@ def fragments(material, plan: dict, style: str = "house", weak: set | None = Non
             at += bars
         if loop := row.get("loop"):
             made = voice_loops.shapes(song, loop, drop=row["to"] if row["kind"] == "build" else row["from"], material=material,
-                                      bars=max((b for b in voice_loops.BUILDS if b <= row["to"] - row["from"]), default=4),
+                                      bars=max((b for b in voice_loops.BUILDS if b <= row["to"] - row["from"]), default=8),
                                       variant=(count[row["kind"]] - 1) % 2)
             shape = "build" if row["kind"] == "build" else row.get("shape", "whole then halved")
             part = made.get(shape) or made.get("whole then halved")
