@@ -1984,3 +1984,32 @@ def test_a_score_he_stands_by_after_being_sent_back_is_not_mended_or_taken_apart
     _stand_in(monkeypatch, engineer=SimpleNamespace(mend=mend, improve=lambda s, m: None, take_away=take_away))
     run(tmp_path, Model(*[hand_in(remix(name="his", faults=[[3, "muddy"]]), content=True)] * 3))
     assert len(full) == 1 and len(calls) == 1
+
+
+# --------------------------------------------------------------------------- what the score alone shows is said before any render
+
+def _reads_scores(monkeypatch, said_of="thin"):
+    """``checks.from_score``: a fault for a score of that name."""
+    real = brief.optional("checks")
+
+    def from_score(s, material):
+        return [Line("builds", "fault", 49, "nothing grows in the build")] if label(s) == said_of else []
+
+    _stand_in(monkeypatch, checks=SimpleNamespace(from_score=from_score, **{k: getattr(real, k) for k in ("check",) if real}))
+
+
+def test_a_fault_the_score_alone_shows_is_said_back_before_anything_is_rendered(tmp_path, monkeypatch):
+    _reads_scores(monkeypatch)
+    model = Model(hand_in(remix(name="thin"), content=True), hand_in(remix(name="full"), content=True))
+    studio = Studio()
+    made = run(tmp_path, model, studio, turns=1)                 # it costs no score and none of the unusable answers
+    assert "BEFORE ANY RENDER" in model.asked[1][1] and "bar 49" in model.asked[1][1] and "4 unusable" in model.asked[1][1]
+    assert [name for name, _ in studio.rendered] == ["full"] and made["done"]
+
+
+def test_he_is_read_back_twice_at_most_and_then_the_score_is_played(tmp_path, monkeypatch):
+    _reads_scores(monkeypatch)
+    studio = Studio()
+    model = Model(*[hand_in(remix(name="thin"), content=True)] * 3)
+    run(tmp_path, model, studio, turns=1)
+    assert len(model.asked) == 3 and ("thin", None) in studio.rendered

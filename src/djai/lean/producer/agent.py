@@ -92,6 +92,7 @@ A score that cannot be played is said back to you in words and costs no score, b
 RULES_SAID = "The style's rules are not kept:\n"
 DRAFT_ROUNDS = 2                                    # ``engineer.mend`` on a draft: at most three renders; the kept score gets all
 NOT_MADE = "We could not make a remix of this song that passes our quality checks, so nothing has been delivered."
+READ_BACKS = 2                                      # scores said back for what they alone show, before any render
 WITHOUT_SURGE = "DJAI_WITHOUT_SURGE"                # "1": run with the older sounds where Surge XT is not installed
 NEED_THE_SINGER = ("sung", "gaps", "answer")        # writing tools that place notes round the singer
 
@@ -611,8 +612,8 @@ def _used(turns: list[dict], *kinds: str) -> int:
 
 
 def _mends(turns: list[dict]) -> int:
-    """Answers that could not be used; what the style's rules sent back has its own allowance."""
-    return sum(t["kind"] in ("refused", "unreadable") and not t.get("rules") for t in turns)
+    """Answers that could not be used; what the style's rules or the score's own reading sent back has its own allowance."""
+    return sum(t["kind"] in ("refused", "unreadable") and not (t.get("rules") or t.get("early")) for t in turns)
 
 
 def _over(turns: list[dict], scores: int) -> str:
@@ -934,6 +935,16 @@ class _Room:
             return None, None, f"His version could not be played, so yours is kept: {got}"
         return got, rendered, ""
 
+    def early(self, s: dict) -> list[dict]:
+        """The faults the score alone shows (``checks.from_score``), before a render or a mend is spent on them."""
+        if not (reader := getattr(brief.optional("checks"), "from_score", None)):
+            return []
+        try:
+            return _faults([_line(x) for x in reader(written_out(s, self.material), self.material)])
+        except Exception as exc:  # noqa: BLE001 - the render and its checks still judge it
+            log.warning("the score could not be read before the render (%s)", type(exc).__name__)
+            return []
+
     def lines_heard(self, s: dict) -> bool:
         """Whether a score keeps enough of the song's lines: a check that needs no render."""
         return not self.order or working_order.kept_enough(written_out(s, self.material), self.material)
@@ -1104,6 +1115,9 @@ class _Room:
                         reference=same.get("reference", ""), engineer=same.get("engineer", ""), same_as=same.get("same_as") or same["no"])
         else:
             refused = self.playable(s, strict=True)[0]
+            if not refused and sum(bool(t.get("early")) for t in turns) < READ_BACKS and (found := self.early(s)):
+                return {**turn, "kind": "refused", "early": True, "score": s,
+                        "said": "BEFORE ANY RENDER, the score alone shows (fix these first):\n" + "\n".join(f"- {_told(x)}" for x in found)}
             fix = self.mend(s, DRAFT_ROUNDS) if not refused and self.lines_heard(s) else {}
             got = rendered = None
             if "score" in fix:                               # the checks are read on the mended file, never the one before
