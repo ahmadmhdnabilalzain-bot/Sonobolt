@@ -7,6 +7,27 @@ Rendered on the join at `c7f551a7` with the devices (`9908fbee`, the widener), s
 commits laid on top. **The score needs the widener**: it will not render on a tree without the devices commit.
 `score.json`: numbers, chord names, sound names and times of takes; no note of the song's melody.
 
+## Latest version (2 January 2027): two different builds, width held to the mono limit
+`score.json` and `checks.json` are now this version: the one below with the two builds made by the build tool
+(daw-survey `f1af25e7`), the width set by the lead's mono rule, and rendered on train 2 (`27082ea9`) with the checks
+builder's gate (`382374ec`). **48 checks ok, 11 unsure, 0 faults, 3 not measured; gate 0 faults, 1 not measured
+(`lead_share`).** No person has heard it.
+
+| Gate row | Build 1 → drop 1 | Build 2 → drop 2 |
+|---|--:|--:|
+| The four bars before, dB under the drop | -6 | -4 |
+| Bars right before the drop without low end | 8 | 2 |
+| Kind | looped singer, thrown words, reverse | tom roll, sub drop, a growing room |
+
+The builds differ by 4.2 dB in the sound picture (2.5 asked). Attack 8.2 and 8.1 dB; peak over average 12.3 dB; loudest
+8 bars **-11.1 LUFS** (the gate passes it; -9 is the aim, and the version below reached -9.8 on the older master).
+Mono: the most a third octave loses is 1.2 dB or less in every section but build 1 (1.8 dB at 8 kHz). Left-right in the
+sung chorus is 0.94: as wide as the mono rule allows (0.80 was a wish). The shaker and hats are narrowed in this score to
+keep the rule; the cure belongs in the kit (`kit.house_shaker`, `kit.house_openhat`, `kit.house_hat` are as wide as they
+are loud at 12.8 kHz). The one build remark left unsure: build 2's lows go in one bar (143).
+
+The tables and figures below are of the version before it (`d5ccc77d`).
+
 ## The plan of the whole song
 Song 99: 124 BPM, D minor; sung almost throughout, with one instrumental break of 14 bars (song bars 76.5 to 90.3) whose
 figure comes back after 6 bars. Remix: 125 BPM, 176 bars (5:38), the singer at his own pitch, the song's order kept.
