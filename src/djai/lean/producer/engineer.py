@@ -35,6 +35,7 @@ ROOM_DB = 1.5                        # peak over average to spare before a bus i
 BUILD_MOST_DB = 1.5                  # the most a build is lowered for the step into its drop
 GIVEN_BACK_MOST_DB = 6.0
 ATTACK_ROOM_DB = 1.0
+HAIR_DB = 0.3                        # a floor missed by no more than this is given back at the master
 LEAD_LOST_DB = 1.0                   # more than this lost against the drums in a pass is given back
 UNCOVER_DB, UNCOVER_THIRDS, COVERS_DB = 3.0, 3, 10.0     # the cut, in the tune's strongest thirds, of what is within 10 dB of it
 SIDE_STEP_DB, SIDE_MOST_DB, SIDE_Q = 6.0, -24.0, 4.32     # a third octave's sides: a step, the most, its width as a bell
@@ -121,8 +122,8 @@ def _master_move(score: dict, faults: list, got: dict) -> tuple | None:
         step = min(quiet + 0.2, (standards.standard("limiting")["high"] - 0.3 - limiting) / 1.5, 1.5) if quiet else 0.0
         if step < 0.3 or got["master"].get("reached") is False:
             return None                  # louder would only be limited harder, or the master is already holding it back
-    new = round(max(min(now + step, -6.0), -14.0), 1)
-    if new == now:
+    new = round(max(min(now + step, standards.standard("loudness")["aim"]), -14.0), 1)       # never asked past the aim
+    if new == now or step > 0 and new < now:
         return None
 
     def change(s):
@@ -705,7 +706,9 @@ def lead_shares(got: dict) -> dict:
         if p["kind"] != "drop" or standards.leader(p, got["roles"]) != "lead":
             continue
         parts = standards.over_lead(p, got["roles"])
-        if parts["drums"] > 0 and parts["lead"] > 0:
+        if p.get("lead_share") is not None:
+            out[p["name"]] = p["lead_share"]
+        elif parts["drums"] > 0 and parts["lead"] > 0:
             out[p["name"]] = float(10 * np.log10(parts["lead"] / parts["drums"]))
     return out
 
@@ -746,6 +749,10 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
 
     score = copy.deepcopy(score)
     cleaned = recorded.clean_takes(score)            # a style's do-not is law, whatever the weights say
+    aim = standards.standard("loudness")["aim"]      # the loudness rule, in one place: no score and no style asks more
+    if (asked := _lufs(score)) > aim:
+        score.setdefault("master", {})["lufs"] = aim
+        cleaned = [*cleaned, f"master lufs {asked:g} -> {aim:g}: the loudness rule asks no more than this, whatever a score or a style says"]
     got, faults, rendered = look(score)
     weights, told = [standards.penalty(faults)], list(cleaned)
     if held := _hold_the_ask(score, got):
@@ -854,6 +861,17 @@ def improve(score: dict, material, *, rounds: int = ROUNDS, render_it=render) ->
         got, faults, rendered = look(score)
         weights.append(standards.penalty(faults))
         told += [f"last: {line}" for line in said]
+    # a hair under the floor of peak over average: a tenth or two less asked of the master gives it back
+    hair = [f for f in faults if f["id"] == "peak_over_average" and -HAIR_DB <= f.get("off", 0.0) < 0]
+    if hair and got["master"].get("lufs") is not None:
+        quieter = copy.deepcopy(score)
+        quieter.setdefault("master", {})["lufs"] = new = round(got["master"]["lufs"] + min(f["off"] for f in hair) - 0.1, 1)
+        new_got, new_faults, new_rendered = look(quieter)
+        if not any(f["id"] == "peak_over_average" for f in new_faults) and not _floors_broken(faults, new_faults):
+            told.append(f"last: master lufs {got['master']['lufs']:g} -> {new:g}: peak over average stood {-min(f['off'] for f in hair):.2f} dB "
+                        "under its floor, given back at the master")
+            score, got, faults, rendered = quieter, new_got, new_faults, new_rendered
+            weights.append(standards.penalty(faults))
     again, said = _give_back(score, had, got)
     if said:                                             # a correction: rendered once more, whatever the rounds
         new_got, new_faults, new_rendered = look(again)

@@ -39,6 +39,20 @@ def part_power(x: np.ndarray, rate: int, over_hz: float = LEAD_OVER_HZ) -> float
     return float(np.mean(np.square(y))) if len(y) else 0.0
 
 
+def lead_share(voice: np.ndarray | None, lead: np.ndarray | None, drums: np.ndarray, rate: int, bar_s: float) -> float | None:
+    """dB of the one who leads against the drums over one stretch, ``part_power`` of each (the lead's rule of 2 January 2027,
+    for this desk and for the checks alike): bar by bar the louder of the singer and the lead, so where the singer sings over
+    a soft lead he carries it, and the lead alone counts where nobody sings. None where the drums or both of them are silent."""
+    bar = max(int(round(bar_s * rate)), 1)
+    leading = under = 0.0
+    for a in range(0, len(drums), bar):
+        if len(drums) - a < bar // 2 and a:             # a stub at the end says nothing on its own
+            break
+        leading += max((part_power(x[a:a + bar], rate) for x in (voice, lead) if x is not None), default=0.0)
+        under += part_power(drums[a:a + bar], rate)
+    return float(10 * np.log10(leading / under)) if leading > 1e-12 and under > 1e-12 else None
+
+
 @cache
 def table() -> dict:
     return tomllib.loads(FILE.read_text(encoding="utf-8"))
@@ -184,6 +198,9 @@ def measure(score: dict, rendered) -> dict:
         passages[i]["bus_peaks"] = _bus_peaks(buses[i], None if into is None else into[a:b])
         passages[i]["drum_peaks"] = _drum_peaks(drums[i], sum(buses[i].values()) if into is None else into[a:b], rendered.rate)
         passages[i]["over_lead"] = {g: part_power(groups[i][g], rendered.rate) if g in groups[i] else 0.0 for g in SIDES}
+        if "drums" in groups[i]:
+            passages[i]["lead_share"] = lead_share(groups[i].get("voice"), groups[i].get("lead"), groups[i]["drums"], rendered.rate,
+                                                   240.0 / float(score.get("bpm") or 124.0))
     masked = set()
     for name, row in rows.items():
         if row["role"] == "voice":
@@ -305,7 +322,9 @@ def judge(score: dict, got: dict) -> list[dict]:
         if who := leader(p, roles):
             parts = over_lead(p, roles)
             if parts["drums"] > 0 and parts[who] > 0:
-                hold("lead_over_drums", where, passage.db(parts[who]) - passage.db(parts["drums"]), leader=who)
+                share = p.get("lead_share")
+                hold("lead_over_drums", where, share if share is not None else passage.db(parts[who]) - passage.db(parts["drums"]),
+                     leader=who)
                 other = max(v for part, v in parts.items() if part != who)
                 if other > 0:
                     hold("leader_loudest", where, passage.db(parts[who]) - passage.db(other), leader=who,
