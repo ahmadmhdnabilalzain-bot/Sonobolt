@@ -758,6 +758,15 @@ def _inside(takes: list[dict], bars: int) -> list[dict]:
     return out
 
 
+def _clean_take(material, part: str, a: float, b: float):
+    """``material.clean_take``, asked once a run for a take: every call of it reads the returns again."""
+    done = run_cache(material).setdefault("clean", {})
+    key = (part, round(a, 3), round(b, 3))
+    if key not in done:
+        done[key] = material.clean_take(part, a, b)
+    return done[key]
+
+
 def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tuple[list[dict], list[str]]:
     """``(the takes of a section as the check will bear them, what was done in words)``. Each stretch of the song's
     instruments is measured for the old drums the way the check reads them (``material.take_drums``); a stretch over the
@@ -790,7 +799,7 @@ def _cleaned(song: _Song, s: Section, takes: list[dict], tally: Counter) -> tupl
                         said.append(f"{where}: the singer's own take holds old drums ({share:.0%}): high-pass their track higher, or "
                                     "take another line")
             else:
-                piece = material.clean_take(part, x, y)
+                piece = _clean_take(material, part, x, y)
                 if not piece:
                     cut = next((hz for hz in CUTS if material.take_drums(part, x, y, hz)["state"] == "ok"), None)
                 if piece:

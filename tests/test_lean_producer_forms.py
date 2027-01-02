@@ -831,6 +831,17 @@ def test_the_same_plan_asked_twice_reads_the_takes_for_old_drums_once(monkeypatc
     assert once and "mine" not in str(forms.plan(HELD, material)) and len(read) == once
 
 
+def test_a_dirty_stretch_taken_twice_is_looked_for_elsewhere_once():
+    """Song 66: one plan asked for the same clean repeat 31 times for 20 stretches, each reading every return again."""
+    asked = []
+    material = drummed(fault=[(33, 41)])
+    real = material.clean_take
+    material.clean_take = lambda part, a, b, highpass=0.0: (asked.append((part, a, b)), real(part, a, b, highpass))[1]
+    for name in forms.names():
+        forms.plan(name, material)
+    assert asked and len(asked) == len(set(asked)), sorted(asked)
+
+
 def looped(ok_at):
     """A looped section's takes (a bar, then stutters) read by a song whose voice holds old drums under ``ok_at`` Hz."""
     def take_drums(part, a, b, highpass=None):
