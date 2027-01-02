@@ -930,3 +930,25 @@ def test_half_a_beat_is_only_ever_accused(tmp_path, verdict, says, state):
 
 def test_an_older_build_has_no_half_beat_line(tmp_path):
     assert "half_beat" not in _named(sheets.of_build(_file(tmp_path)).lines)
+
+
+@pytest.mark.parametrize("found, state, words", [
+    ({"verdict": "slip", "bar": 9, "sixteenths": -2, "told": [1, 2, 4], "untold": []}, "fault", "from bar 9 the sound comes half a beat earlier"),
+    ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2, 4], "untold": []}, "ok", "no slip by a sixteenth, half a beat or a beat"),
+    ({"verdict": "ok", "bar": None, "sixteenths": None, "told": [1, 2], "untold": [4]}, "ok", "by a beat: not known, this drum pattern repeats on the beat"),
+    ({"verdict": "not known", "bar": None, "sixteenths": None, "told": [], "untold": [1, 2, 4]}, "unsure", "not known"),
+])
+def test_a_slip_inside_the_song_is_its_own_line(tmp_path, monkeypatch, found, state, words):
+    monkeypatch.setattr(sheets.slip_profile, "read", lambda mono, rate, lines: {**found, "blocks": 5, "speaking": 5})
+    line = _named(sheets.of_build(_file(tmp_path)).lines)["slip"]
+    assert line.state == state and words in line.says, line
+    assert line.bars == ((9,) if state == "fault" else ())
+
+
+def test_the_slip_line_gets_the_files_bar_lines(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(sheets.slip_profile, "read", lambda mono, rate, lines: seen.append((len(mono) / rate, lines)) or
+                        {"verdict": "not known", "bar": None, "sixteenths": None, "told": [], "untold": [1, 2, 4], "blocks": 0, "speaking": 0})
+    sheets.of_build(_file(tmp_path))
+    [(seconds, lines)] = seen
+    assert list(lines[:3]) == [0.0, 2.0, 4.0] and len(lines) == 17 and lines[-1] <= seconds

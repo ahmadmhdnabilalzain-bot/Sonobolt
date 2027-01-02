@@ -34,7 +34,7 @@ def lines(moved_from=BARS + 1, sixteenths=0):
 
 def test_a_song_on_one_count_all_through_is_ok():
     found = slip_profile.read(song(), RATE, lines())
-    assert (found["verdict"], found["bar"]) == ("ok", None), found
+    assert (found["verdict"], found["bar"], found["told"], found["untold"]) == ("ok", None, [1, 2, 4], []), found
 
 
 @pytest.mark.parametrize("sixteenths", [1, -1, 2, -2, 4])
@@ -54,3 +54,12 @@ def test_other_drums_on_the_same_count_are_no_slip():
 def test_a_song_that_cannot_tell_is_not_known_and_never_ok(kinds):
     found = slip_profile.read(song(kinds=kinds), RATE, lines())
     assert found["verdict"] == "not known", found
+
+
+EVERY_BEAT = ({0: 1.0, 4: 1.0, 8: 1.0, 12: 1.0}, {3: 1.0, 7: 1.0, 11: 1.0, 15: 1.0}, {2: 1.0, 6: 1.0, 10: 1.0, 14: 1.0})
+
+
+@pytest.mark.parametrize("moved", [(BARS + 1, 0), (41, 4)])
+def test_a_pattern_that_repeats_on_the_beat_says_it_cannot_tell_a_beat(moved):
+    found = slip_profile.read(song(kinds=EVERY_BEAT), RATE, lines(*moved))
+    assert (found["verdict"], found["told"], found["untold"]) == ("ok", [1, 2], [4]), found

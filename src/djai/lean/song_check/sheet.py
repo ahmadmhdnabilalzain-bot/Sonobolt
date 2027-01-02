@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, correlate, sosfiltfilt
 
-from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, groove_deck, intro_source, new_phase, pulse, song_repair, tempo_grid
+from .. import audio_io, bar_check, bar_mend, beat_layer, count_place, groove_deck, intro_source, new_phase, pulse, slip_profile, song_repair, tempo_grid
 from ..groove_types import BEATS
 from ..setplan import KEY_SURE_MARGIN
 from ..structure import sung
@@ -99,7 +99,7 @@ class Sheet:
 Track = Callable[[str], tuple]
 # What a line that passes still cannot see: he asked for it, so that three passes are not one mistake counted three times
 BLIND = {"phase_laid": "a word or a note left out or heard twice between two sounds", "count_place": "chords and bass that are pushed off the beat on purpose all through", "lines_on_beat": "a singer who starts late or early on purpose", "one_tempo": "one bar that is off, for it reads many together, and a count half a beat off", "bars_on": "a song shifted as a whole", "grid_offset": "which hit is the 1", "beat_one": "a strong off-beat looks like a shifted beat",
-         "song_beat_one": "half a beat", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
+         "song_beat_one": "half a beat", "slip": "a slip in the first 24 bars, and one that creeps in", "half_beat": "a count half a beat out that only one of the tracker and the chords hears", "first_beat": "whether that hit is the 1", "switch_on_bar": "a 1 that is wrong in intro and song alike", "intro_vocal": "it was read on the separated voice, before the finish",
          "clicks": "a click under a drum hit", "kicks": "the intro, and the tone of a kick", "intro_crop": "it only suspects: an even fade looks the same", "mix_out": "an instrument in the middle of its line",
          "loudness": "how it sounds", "count": "which count the singer and the dancers feel", "tempo_tag": "a bar in the middle that is off", "plain_grid": "a song that lags as a whole", "source_bars": "a skip in a bar that repeats the one before"}
 ON_STEMS = {"song_drift", "intro_vocal", "lyric_before_entry", "instrumental_start"}      # read on the separated parts while building
@@ -814,6 +814,29 @@ def _half_beat(report: dict) -> list[Line]:
     return [Line("every bar", "half_beat", UNSURE if accused else OK, f"{says}: {why}", how)]
 
 
+SLIPS = {1: "a sixteenth", 2: "half a beat", 4: "a beat"}
+
+
+def _slip(mono: np.ndarray, rate: int, grid: tempo_grid.TempoGrid, count: int) -> Line:
+    """Whether the count slips inside the finished file (``slip_profile``): the song against itself, no tracker."""
+    found = slip_profile.read(mono, rate, np.array([grid.time_of(k) for k in range(count + 1)]))
+    how = f"{ON_FILE}: the rises on the sixteenths of each {slip_profile.BLOCK} bars, in three bands, against the earlier bars; no tracker"
+
+    def named(sizes: list) -> str:
+        words = [SLIPS[s] for s in sizes]
+        return " or ".join([", ".join(words[:-1]), words[-1]] if len(words) > 1 else words)
+    if found["verdict"] == "slip":
+        late = found["sixteenths"]
+        return Line("every bar", "slip", FAULT, f"the count slips: from bar {found['bar']} the sound comes {SLIPS[abs(late)]} {'later' if late > 0 else 'earlier'} against the grid than before",
+                    how, float(late), 0, (found["bar"],))
+    if found["verdict"] != "ok":
+        return Line("every bar", "slip", UNSURE, "a slip inside the song: not known, its drum pattern or its length cannot tell one", how)
+    says, untold = f"no slip by {named(found['told'])}", found["untold"]
+    if untold:
+        says += f"; by {named(untold)}: not known, this drum pattern {'repeats on the beat' if untold == [4] else 'cannot tell it'}"
+    return Line("every bar", "slip", OK, says, how)
+
+
 def _one_run(line: Line, segments: list) -> Line:
     """A cut note is looked for where a loop repeats. An intro played in one run has no such place, whatever the sound at its fifth bar is like."""
     if line.name != "intro_crop" or line.state != UNSURE or len(song_repair.runs(segments or [])) != 1:
@@ -905,7 +928,7 @@ def of_build(report: dict, *, song: str | None = None, track: Track | None = Non
     off = (deck.info.get("exit") or {}).get("voice_off_s") if deck is not None else None
     leaves = grid.time_of(int(deck.exit_bar)) if deck is not None and deck.exit_bar is not None else None
     lines = [*_elsewhere(report, str(path), until), *_tempos(grid, None if deck is None else deck.exit_bar), *source,
-             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
+             _count(str(path), bpm, pattern.read(_no_voice(audio, deck)[:None if until is None else int(until * rate)], rate, grid.time_of(INTRO_BARS), bpm), until), _place_of_count(report), *bars, _one_of_the_song(report), *_half_beat(report), _slip(audio.mean(axis=1), rate, grid, count), intro, *_made_from(report), *_laid(report), *_phased(report), *_timed_by_notes(report), *(_in_file_bars(_one_run(_checked(c), (report.get("groove") or {}).get("segments")), int(report["entry_bar"])) for c in report.get("checks", [])), *_words(report, count), *_points(report, deck), _key(deck)]
     lines = _voice_against_words(lines, report, deck, audio.mean(axis=1))
     if deck is not None and (heard := _voice_starts(deck)) is not None:
         lines.append(heard)

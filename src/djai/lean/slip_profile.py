@@ -9,7 +9,8 @@ Rule, written before any real song was read:
 * From some block on, two neighbouring speaking blocks that fit all earlier ones better at the same shift than at 0, by
   ``MARGIN``, in ``BANDS_NEEDED`` bands that can tell it, are a slip. The bar is then looked for around the block's start.
 * "ok" only where at least ``SPEAKING`` of the blocks after the first speak and none of them leans to another shift.
-  Anything else is "not known".
+  It holds for the shifts the song's own pattern can tell (in ``SPEAKING`` of those blocks, ``BANDS_NEEDED`` bands);
+  the others are not known, and where it can tell none the whole answer is "not known".
 
 ``TELL``, ``MARGIN`` and ``FAINT`` are fixed on made files. Limits: a pattern that repeats on every beat cannot tell a slip by a
 beat; a slip before the second block has no earlier song to be compared with; the bar is found to about a bar.
@@ -89,8 +90,9 @@ def _bar_of(bars: np.ndarray, start: int, earlier: np.ndarray, shift: int, votes
 
 
 def read(mono: np.ndarray, rate: int, lines: np.ndarray) -> dict:
-    """``{"verdict": "slip" | "ok" | "not known", "bar", "sixteenths", "blocks", "speaking"}``; ``bar`` from 1, ``sixteenths``
-    positive where the sound from there on comes later against the grid than before."""
+    """``{"verdict": "slip" | "ok" | "not known", "bar", "sixteenths", "told", "untold", "blocks", "speaking"}``; ``bar``
+    from 1, ``sixteenths`` positive where the sound from there on comes later against the grid than before; ``told`` and
+    ``untold``: the sizes of shift (in sixteenths) the song's pattern can and cannot tell."""
     bars = profiles(mono, rate, np.asarray(lines, float))
     weight = bars.sum(axis=(1, 2))
     loud = weight > QUIET * (np.median(weight[weight > 0]) if (weight > 0).any() else 0.0)
@@ -100,7 +102,11 @@ def read(mono: np.ndarray, rate: int, lines: np.ndarray) -> dict:
         if loud[here].sum() >= 4:
             blocks.append((start, bars[here][loud[here]].mean(axis=0)))
     speaks = [(start, p) for start, p in blocks if np.any([_tells(p, s) for s in SHIFTS], axis=0).sum() >= BANDS_NEEDED]
-    out = {"verdict": "not known", "bar": None, "sixteenths": None, "blocks": len(blocks), "speaking": len(speaks)}
+    rest = [p for _, p in blocks[1:]]
+    told = [s for s in sorted({abs(s) for s in SHIFTS})
+            if rest and sum(_tells(p, s).sum() >= BANDS_NEEDED for p in rest) >= SPEAKING * len(rest)]
+    out = {"verdict": "not known", "bar": None, "sixteenths": None, "told": told,
+           "untold": sorted({abs(s) for s in SHIFTS} - set(told)), "blocks": len(blocks), "speaking": len(speaks)}
     leaning = False
     for k in range(1, len(speaks)):
         earlier = np.mean([p for _, p in speaks[:k]], axis=0)
@@ -110,6 +116,6 @@ def read(mono: np.ndarray, rate: int, lines: np.ndarray) -> dict:
             return {**out, "verdict": "slip", "bar": _bar_of(bars, speaks[k][0], earlier, shift, votes) + 1,
                     "sixteenths": int(shift)}
     after = [start for start, _ in blocks[1:]]
-    if len(speaks) >= 3 and after and sum(start in after for start, _ in speaks) >= SPEAKING * len(after) and not leaning:
+    if told and len(speaks) >= 3 and sum(start in after for start, _ in speaks) >= SPEAKING * len(after) and not leaning:
         out["verdict"] = "ok"
     return out
