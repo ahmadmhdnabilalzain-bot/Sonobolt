@@ -375,6 +375,8 @@ def command(monkeypatch, tmp_path):
     monkeypatch.setattr(agent, "_spawn", agent._work)                            # the stand-ins live in this process
     monkeypatch.setattr(cli.shutil, "which", lambda name: f"/usr/bin/{name}")
     song_files(tmp_path / "07")
+    real = cli.brief.optional   # the ears' check before a run reads this machine and real song files: it has tests of its own
+    monkeypatch.setattr(cli.brief, "optional", lambda name: None if name == "ready" else real(name))
     return cli
 
 
@@ -2046,7 +2048,7 @@ def test_the_heavy_stages_run_apart_and_give_the_same_run(tmp_path, monkeypatch)
     delivered = _delivers(monkeypatch)
     made = {where: agent.make("remix it", tmp_path / "07", tmp_path / where, _answers(), order=False, apart=apart)
             for where, apart in (("together", False), ("apart", True))}
-    assert set(stages) == {"play", "mend", "delivery"} and len(delivered) == 2
+    assert set(stages) == {"vet", "play", "mend", "delivery"} and len(delivered) == 2
     for name in ("best_score.json", "turns/01/turn.json", "final/turn.json"):
         assert (tmp_path / "together" / name).read_text() == (tmp_path / "apart" / name).read_text(), name
     assert made["apart"]["done"] == made["together"]["done"] and (tmp_path / "apart" / "remix.flac").is_file()
@@ -2252,3 +2254,98 @@ def test_a_run_killed_after_the_ears_answered_does_not_send_the_song_to_be_heard
         run(tmp_path, model, hear=ears)
     run(tmp_path, model, hear=ears)
     assert sorted(heard) == ["know", "meet"]
+
+
+def _ready(monkeypatch, gone=()):
+    ran = []
+    ready = SimpleNamespace(parser=lambda sub: sub.add_parser("ready").add_argument("folder"), run=lambda args: ran.append(args.folder) or 1,
+                            stops=lambda args: list(gone))
+    _stand_in(monkeypatch, ready=ready)
+    return ran
+
+
+def test_the_ready_check_of_the_ears_is_a_command_and_the_gate_of_make(command, tmp_path, capsys, monkeypatch):
+    ran = _ready(monkeypatch, ["no grid: build the folder again"])
+    assert command.main(["ready", "07"]) == 1 and ran == ["07"]
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 2
+    assert "producer: missing: no grid: build the folder again" in capsys.readouterr().err
+
+
+def test_a_long_version_that_failed_is_said_for_the_person_who_hands_over(command, tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("DJAI_PRODUCER_MODEL", "the-pinned-one")
+    monkeypatch.setattr(agent, "make", lambda *a, **k: {"done": True, "stopped": "signed", "turns": [], "usd": 0.0, "best": 1,
+                                                          "delivery": {"ok": True, "folder": "d", "extended": "failed: no room"}})
+    assert command.main(["make", str(tmp_path / "07"), "--out", str(tmp_path / "out")]) == 0
+    assert "The long version could not be made: no room The remix is delivered and complete" in capsys.readouterr().out
+
+
+def test_a_rehearsal_asks_only_the_rows_checks_names_for_one_and_a_full_play_asks_all(tmp_path, monkeypatch):
+    from djai.lean.producer import checks
+
+    monkeypatch.setattr(checks, "REHEARSAL_ROWS", ("hook", "tone"), raising=False)
+    studio, asked = Studio(), []
+    checked = studio.check
+
+    def check(rendered, s, material, only=None):
+        asked.append((label(s), only))
+        return checked(rendered, s, material)
+
+    studio.check = check
+    wish = json.dumps({"rehearse": {"from": 1, "to": 3, "base": remix(name="base"), "ways": {"plain": {}}}})
+    run(tmp_path, Model(wish, hand_in(remix(name="final"), content=True)), studio=studio)
+    assert ("base", ("hook", "tone")) in asked
+    assert ("final", None) in asked
+
+
+def _inside(monkeypatch):
+    """``_apart`` that also says, while a stage runs, that it is not the parent's own process."""
+    stages, inside = _apart(monkeypatch), []
+    spawn = agent._spawn
+
+    def marked(request):
+        inside.append(request["stage"])
+        try:
+            return spawn(request)
+        finally:
+            inside.pop()
+
+    monkeypatch.setattr(agent, "_spawn", marked)
+    return stages, inside
+
+
+def test_a_run_apart_keeps_the_heavy_reading_of_a_score_out_of_the_parent_and_does_it_once(tmp_path, monkeypatch):
+    from djai.lean.producer import checks, style_rules
+
+    stages, inside = _inside(monkeypatch)
+    written, ruled, early = [], [], []
+
+    def written_out(s, material):
+        written.append(bool(inside))
+        return {k: v for k, v in s.items() if k != "bass_line"}
+
+    _stand_in(monkeypatch, bass_line=SimpleNamespace(written_out=written_out, tool=lambda m, **span: "marks"))
+    monkeypatch.setattr(style_rules, "faults", lambda s, m, **k: ruled.append(bool(inside)) or [])
+    monkeypatch.setattr(style_rules, "bass_line", lambda m: None)
+    monkeypatch.setattr(checks, "from_score", lambda s, m: early.append(bool(inside)) or [], raising=False)
+    score = {**remix(name="his"), "bass_line": True, "style": "house"}
+    model = Model(hand_in(score, content=True), hand_in(score, content=True))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert written == [True] and ruled and all(ruled) and early and all(early)
+    assert stages.index("vet") < stages.index("play")
+
+
+def test_a_run_apart_uses_his_tools_in_a_process_of_their_own(tmp_path, monkeypatch):
+    stages, inside = _inside(monkeypatch)
+    used, real = [], agent.look
+    monkeypatch.setattr(agent, "look", lambda material, wishes: used.append(bool(inside)) or real(material, wishes))
+    model = Model(json.dumps({"tools": [{"tool": "tune", "args": {"name": "hook"}}]}), hand_in(remix(name="his"), content=True),
+                  hand_in(remix(name="his"), content=True))
+    agent.make("remix it", tmp_path / "07", tmp_path / "out", model, order=False, apart=True)
+    assert used == [True] and "TOOL tune" in model.asked[1][1] and "tools" in stages
+
+
+def test_a_person_is_asked_to_listen_only_where_there_is_something_to_deliver(tmp_path, keys):
+    faulty = hand_in(remix_sung(name="bad", faults=[(9, "muddy")]), content=True, steps=all_steps())
+    made, _, _ = ordered(tmp_path, planned(), faulty, faulty, faulty)
+    assert not made["done"] and [n for n, _ in made["ask"]] == [1, 4]
+    assert "before you use it" in working_order.QUESTIONS[50][0] and "does not wait" in working_order.QUESTIONS[50][1]
