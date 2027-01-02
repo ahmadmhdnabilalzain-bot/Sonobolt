@@ -170,3 +170,11 @@ def test_the_draft_takes_the_first_form_that_holds_the_singing(monkeypatch):
     assert {draft.choose_form(None, 112, n)["form"] for n in range(5)} == {"sung long, short drops"}   # the long one is too long
     kept["sung long, short drops"] = 0.2
     assert draft.choose_form(None, 112, 0)["form"] == "long mix"                                       # none holds: the most kept
+
+
+def test_the_clap_lies_under_the_snare_in_the_file_and_in_the_draft():
+    from djai.lean.producer import reggaeton_draft as draft
+
+    rows = [p for p in STYLE.drums if p.sound == "kit.reggaeton_clap"]
+    assert len(rows) == 2 and all("4.5 dB under the snare" in p.want for p in rows)   # a row has no level of its own yet
+    assert draft.CLAP_DB == -4.5
