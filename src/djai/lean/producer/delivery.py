@@ -2,10 +2,12 @@
 
     python -m djai.lean.producer.delivery RUN_FOLDER [SONG_FOLDER]
 
-``make(run, song_folder)`` writes ``RUN_FOLDER/delivery/``, plain files first: the remix; the singer over the new beat (8 to 16
-bars of the chorus); the melody before and after, each alone; the melody as MIDI and the new parts as MIDI; key and tempo
-before and after as measured on both files; voice, drums, bass and melody before and after at the same place of the song; then
-the listening page with the same in two columns and a picture of the melody.
+``make(run, song_folder)`` writes ``RUN_FOLDER/delivery/``, plain files first: the remix; the singer over the new beat (8 bars
+of a verse and 8 of the chorus where the form allows); the melody before and after, each alone, and as MIDI, with the new
+parts as MIDI; key and tempo before and after as measured on both files; voice, drums, bass and melody before and after at the
+same place of the song; the radio edit, the instrumental, the a cappella; and the page the owner opens, with the instrumental
+on a second one (``owner_page``). That is handed over (``ready``); the extended mix, a whole render of its own, follows, and
+the page says whether it is being made, ready or failed.
 
 Nothing is written there unless four checks hold, and ``delivery_refused.json`` says which did not:
 
@@ -64,7 +66,6 @@ INSTRUMENT_WORDS = (                               # what a sound of those famil
     ("mallet", "a marimba"), ("reed.oboe", "an oboe"), ("reed.sax", "a saxophone"), ("reed.chanter", "a bagpipe chanter"),
     ("wind.bamboo", "a bamboo flute"), ("wind", "a flute"), ("zither.qanun", "a qanun"), ("zither", "a zither"))
 MELODY_BARS = 8
-BESIDE_GB = 8                                    # memory free, under which nothing is rendered beside the rest
 LENGTH_S = 0.25                                  # how far a version's length may be from what its bars say
 NOTES_IN_KEY, TUNING_CENTS = 0.85, 25            # share of the new notes' time inside the singer's key; how far their tuning may be
 MELODY = ("hook", "sung", "riff", "verse")          # which of the played tunes counts as "the melody"
@@ -91,16 +92,7 @@ def handed_on(run: Path) -> dict | None:
     return None
 
 
-def _one_thread() -> None:
-    try:
-        import torch
-
-        torch.set_num_threads(1)
-    except ImportError:
-        pass
-
-
-def _beside(mix_to: str, score: dict, material, told) -> None:
+def _apart(mix_to: str, score: dict, material, told) -> None:
     """In a process of its own group: render the extended mix, keep its samples in ``mix_to``, say how it went."""
     from . import render, render_versions
 
@@ -108,67 +100,47 @@ def _beside(mix_to: str, score: dict, material, told) -> None:
     try:
         np.save(mix_to, render.render(render_versions.extended(score), material).mix)
         told.send(None)
-    except BaseException as exc:  # noqa: BLE001 - whatever it was, the caller renders the mix itself
-        told.send(repr(exc))
+    except BaseException as exc:  # noqa: BLE001 - whatever it was, it is said to the delivery, which stands
+        told.send(f"{type(exc).__name__}: {exc}")
 
 
-class Beside:
-    """The extended mix, rendered in a second process while the delivery does the rest: it is a whole render of its own, and
-    gives the same samples there."""
+def longer_mix(score: dict, material) -> np.ndarray:
+    """The samples of the extended mix, a whole render of its own, made in a process of its own where there is ``fork``: should
+    that process die (no memory), the delivery that stands is not lost with it. ``RuntimeError`` says what went wrong."""
+    if "fork" not in multiprocessing.get_all_start_methods():
+        from . import render, render_versions
 
-    def __init__(self, score: dict, material):
-        self._score, self._material = score, material
-        fork = multiprocessing.get_context("fork")
-        self._folder = Path(tempfile.mkdtemp(prefix="djai-beside-"))
-        self._heard, told = fork.Pipe(duplex=False)
-        self._process = fork.Process(target=_beside, args=(str(self._folder / "mix.npy"), score, material, told))
-        self._process.start()
+        return render.render(render_versions.extended(score), material).mix
+    fork = multiprocessing.get_context("fork")
+    with tempfile.TemporaryDirectory(prefix="djai-extended-") as folder:
+        heard, told = fork.Pipe(duplex=False)
+        process = fork.Process(target=_apart, args=(str(Path(folder) / "mix.npy"), score, material, told))
+        process.start()
         told.close()
-
-    def alive(self) -> bool:
-        return self._process.is_alive()
-
-    def mix(self) -> np.ndarray:
-        """The samples; rendered here after all where the second process gave none."""
+        answered = False
         try:
-            said = self._heard.recv()
-        except EOFError:                                     # it died without a word
-            said = "no answer"
-        self._process.join()
-        try:
-            if said is None:
-                return np.load(self._folder / "mix.npy")
-            logging.getLogger(__name__).warning("the extended mix was not made beside (%s): rendered here", said)
-            from . import render, render_versions
-
-            return render.render(render_versions.extended(self._score), self._material).mix
-        finally:
-            shutil.rmtree(self._folder, ignore_errors=True)
-
-    def cancel(self) -> None:
-        if self._process.is_alive():
             try:
-                os.killpg(self._process.pid, signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):    # it had not made its group yet
-                self._process.kill()
-            self._process.join()
-        shutil.rmtree(self._folder, ignore_errors=True)
+                said = heard.recv()
+            except EOFError:                                 # it died without a word
+                said = "the process that rendered it died"
+            answered = True
+            if said is not None:
+                raise RuntimeError(said)
+            return np.load(Path(folder) / "mix.npy")
+        finally:
+            if not answered:                                 # interrupted while it renders: stop it and what it made
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    process.kill()
+            process.join()
 
 
-def beside(score: dict, material) -> Beside | None:
-    """``Beside`` where the machine can bear two renders at once (``fork``, ``BESIDE_GB`` free), else None."""
-    try:
-        free = next(int(x.split()[1]) for x in Path("/proc/meminfo").read_text().splitlines() if x.startswith("MemAvailable:"))
-    except (OSError, StopIteration):
-        return None
-    return Beside(score, material) if free >= BESIDE_GB * 1024 * 1024 and "fork" in multiprocessing.get_all_start_methods() else None
-
-
-def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarray | None = None, longer_mix=None) -> dict:
-    """The whole mix and its versions, from the renderer: ``{"full", "extended", "extra_bars", "radio": (a, b), "instrumental",
+def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarray | None = None) -> dict:
+    """The whole mix and the versions made with it, from the renderer: ``{"full", "radio": (a, b), "instrumental",
     "a_cappella"}``; the last two are None where no track is the singer's. ``report``, ``mix``: the finished remix of this very
-    score (``handed_on``), which is then not rendered a second time. ``longer_mix``: gives the extended mix's samples when it
-    was rendered beside."""
+    score (``handed_on``), which is then not rendered a second time. The extended mix is not among them: it follows the
+    delivery (``_follow``)."""
     from . import render, render_parts, render_versions
 
     if report is None:
@@ -176,14 +148,10 @@ def versions(score: dict, material, *, report: dict | None = None, mix: np.ndarr
     else:
         clock = render_parts.Clock(float(score["bpm"]), material.rate)
         full = SimpleNamespace(rate=material.rate, mix=mix, report=report, at=lambda bar: clock.frame(bar))
-    longer = render_versions.extended(score)
-    out = {"full": full, "extra_bars": longer["bars"] - score["bars"], "radio": render_versions.radio(score),
-           "instrumental": None, "a_cappella": None}
+    out = {"full": full, "radio": render_versions.radio(score), "instrumental": None, "a_cappella": None}
     if render_versions.voices(score):
         out["instrumental"] = render_versions.stem(score, material, "instrumental", full)
         out["a_cappella"] = render_versions.stem(score, material, "voice", full)
-    # last: beside, it is waited for while nothing else is left to do
-    out["extended"] = SimpleNamespace(rate=material.rate, mix=longer_mix()) if longer_mix else render.render(longer, material)
     return out
 
 
@@ -246,7 +214,7 @@ class Studio:
         self.tune_rows, self.sounds, self.pitch_track = render_parts.tune_rows, sound_registry.sounds, tunes.pitch_track
         self.transposition = render_parts.transposition
         self.tempo = measured_tempo
-        self.versions, self.beside = versions, beside
+        self.versions, self.longer = versions, longer_mix
 
 
 class Refused(Exception):
@@ -587,22 +555,11 @@ def fifth_off(found: dict, claimed: str | None, signature) -> bool:
     return a is not None and b is not None and (a - b) % 12 in (5, 7) and signature(runner.get("key") if isinstance(runner, dict) else runner) == b
 
 
-def notes_in_key(score: dict, material, studio, move: float) -> tuple[float, int] | None:
-    """``(share, notes)``: of the time the new pitched notes sound, how much lies in the song's key moved by ``move`` semitones
-    as the singer is (a minor key takes its raised seventh too); None where the song's key is not read."""
-    sig = studio.signature(material.key)
-    if sig is None:
-        return None
-    scale = {(sig + move + step) % 12 for step in (0, 2, 4, 5, 7, 9, 11, *([8] if "min" in material.key.lower() else []))}
-    clock, inside, total, count = studio.clock(float(score["bpm"]), material.rate), 0.0, 0.0, 0
-    for track in score["tracks"]:
-        sound = studio.sounds().get(track.get("sound"))
-        if sound is None or sound.kind == "drum":
-            continue
-        for n in studio.notes_of(track, sound, score, material, clock, tuned=False):
-            total, count = total + n.length, count + 1
-            inside += n.length * (abs(n.pitch - round(n.pitch)) < 0.25 and round(n.pitch) % 12 in scale)
-    return (inside / total if total else 1.0), count
+def notes_in_key(score: dict, material, studio, move: float) -> dict | None:
+    """``checks.key_reading``: one reading, so that the score check refuses before a render what the delivery refuses after."""
+    from . import checks
+
+    return checks.key_reading(score, material, studio, move)
 
 
 def clicks(x: np.ndarray, rate: int) -> float | None:
@@ -696,8 +653,8 @@ def _versions(got: dict, bar_s: float, remix: np.ndarray) -> tuple[dict[str, np.
     edge = min(int(FADE_S * rate), len(radio) // 2)
     radio[:edge] *= np.linspace(0, 1, edge, dtype=np.float32)[:, None]
     radio[len(radio) - edge:] *= np.linspace(1, 0, edge, dtype=np.float32)[:, None]
-    out = {"7_extended": got["extended"].mix, "7_radio": radio}
-    wanted = {"7_extended": whole_s + got["extra_bars"] * bar_s, "7_radio": (b - a) * bar_s}
+    out = {"7_radio": radio}
+    wanted = {"7_radio": (b - a) * bar_s}
     for key, stem in (("instrumental", "7_instrumental"), ("a_cappella", "7_a_cappella")):
         if got[key] is not None:
             out[stem], wanted[stem] = got[key].mix, whole_s
@@ -849,27 +806,48 @@ def _song_folder(run: Path, given) -> Path:
     return Path(folder)
 
 
-def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Studio | None = None, number: int | None = None) -> dict:
-    """``{"ok", "folder", "why", "checks"}``; see the module. ``checks``: ``{"name", "ok", "text"}``. ``number``: the owner's
-    own number of the song, for the page's heading."""
-    started: list = []                                       # the render beside, stopped whatever way this ends
-    threads = None
-    try:
-        import torch
+def _follow(folder: Path, score: dict, material, studio, whole_s: float, bar_s: float, number: int | None, key_tempo: str,
+            served: bool) -> str:
+    """The extended mix, after the page has gone out: "ready", or "failed: why". Whatever happens here the delivery stands.
+    ``served``: the page is rewritten to say which of the two it was; a page that is a file is left as it was handed over."""
+    from . import render_versions
 
-        threads = torch.get_num_threads()
-    except ImportError:
-        torch = None
+    rate, said = material.rate, "failed: stopped before it was made"
     try:
-        return _make(run, song_folder, studio, number, started)
+        mix = studio.longer(score, material)
+        wanted = whole_s + (render_versions.extended(score)["bars"] - score["bars"]) * bar_s
+        if abs(len(mix) / rate - wanted) > LENGTH_S:
+            said = f"failed: it is {len(mix) / rate:.1f} s long, {wanted:.1f} s expected"
+        elif _db(mix) < -55:
+            said = "failed: it is silent"
+        elif (at := clicks(mix, rate)) is not None:
+            said = f"failed: a click at {at:.2f} s"
+        else:
+            _mp3(mix, rate, folder / "7_extended.new.mp3")
+            (folder / "7_extended.new.mp3").replace(folder / "7_extended.mp3")
+            owner_page.make_extended(folder / owner_page.long_name(number), number=number, sound=mix, rate=rate)
+            with (folder / "5_key_and_tempo.txt").open("a", encoding="utf-8") as listed:
+                listed.write(f"7_extended.mp3  {_clock(len(mix) / rate)}  {key_tempo}\n")
+            said = "ready"
+    except Exception as exc:  # noqa: BLE001 - no memory, a render that fails: the remix stays delivered
+        logging.getLogger(__name__).warning("the extended mix failed", exc_info=True)
+        said = f"failed: {exc}"
     finally:
-        for other in started:
-            other.cancel()
-        if threads:
-            torch.set_num_threads(threads)
+        if served:
+            owner_page.set_extended(folder / "page.html", "ready" if said == "ready" else "failed", number)
+        record = json.loads((folder / "delivery.json").read_text(encoding="utf-8"))
+        (folder / "delivery.json").write_text(json.dumps(record | {"extended": said}, indent=1), encoding="utf-8")
+    return said
 
 
-def _make(run, song_folder, studio, number, started: list) -> dict:
+def make(run: str | Path, song_folder: str | Path | None = None, *, studio: Studio | None = None, number: int | None = None,
+         ready=None, served: bool = False) -> dict:
+    """``{"ok", "folder", "why", "checks", "extended"}``; see the module. ``checks``: ``{"name", "ok", "text"}``. ``number``: the
+    owner's own number of the song, for the page's heading. ``ready``: called with the folder as soon as it holds the page,
+    the remix, the instrumental, the melody and the key, to be handed over; the extended mix is made after that, and
+    ``"extended"`` says how it went: "ready" or "failed: why" (the delivery stands either way). ``served``: the app serves the
+    page from the folder, so it has the extended mix's button and is rewritten; else it is a file, which says only what stays
+    true and is never changed."""
     import soundfile as sf
 
     run = Path(run)
@@ -898,10 +876,6 @@ def _make(run, song_folder, studio, number, started: list) -> dict:
         return stop([str(exc)])
 
     rate, bpm = material.rate, float(score["bpm"])
-    other = studio.beside(score, material) if studio.beside else None
-    if other is not None:
-        started.append(other)
-        _one_thread()                                        # the tempo reader would fight the render for every core
     handed = handed_on(run) if sf.info(run / "remix.flac").samplerate == rate else None
     whole = _Whole(studio, score, material, handed)
     recorded = "take" in play                                # the melody is the song's own recording, not a new instrument
@@ -974,9 +948,10 @@ def _make(run, song_folder, studio, number, started: list) -> dict:
     maqam = getattr(material, "maqam", None)
     written_key = None if maqam else notes_in_key(score, material, studio, moves[0] if moves else 0)
     if written_key:
-        share, count = written_key
-        check("notes in key", share >= NOTES_IN_KEY, f"{share:.0%} of the time of the {count} new notes lies in the song's key" + (
-            f" moved {moves[0]:+g} with the singer" if moves and moves[0] else "") + f" (at least {NOTES_IN_KEY:.0%})")
+        out_of_key = "; ".join(f"bars {a}-{b} ({', '.join(who)})" for a, b, who in written_key["bad"][:6])
+        check("notes in key", written_key["ok"], f"{written_key['share']:.0%} of the time of the {written_key['count']} new notes lies in the song's key" + (
+            f" moved {moves[0]:+g} with the singer" if moves and moves[0] else "") + f" (at least {NOTES_IN_KEY:.0%}, and in every few bars)" + (
+            f"; out of key: {out_of_key}" if out_of_key else ""))
     if any("take" in p for t in score.get("tracks") or [] for p in t.get("play") or []):
         off_by = float(score.get("cents", 0)) - float(getattr(material, "cents", 0))
         check("tuning", abs(off_by) <= TUNING_CENTS, f"the new notes are tuned {off_by:+.0f} cents from where the song is (at most {TUNING_CENTS})")
@@ -1018,8 +993,6 @@ def _make(run, song_folder, studio, number, started: list) -> dict:
           "the MIDI files read back: " + ", ".join(f"{n} {back[n][1]} notes at {back[n][0]:.1f} BPM (written {struck[n][1]} at {struck[n][0]:.1f})" for n in midis))
     have = {"report": handed, "mix": np.asarray(remix, np.float32)} if handed else {
         "report": whole.rendered.report, "mix": whole.rendered.mix}    # this score's whole mix: not made twice
-    if other is not None:
-        have["longer_mix"] = other.mix
     made_of = studio.versions(score, material, **have)
     versions_, wanted = _versions(made_of, bar_s, np.asarray(remix, np.float32))
     wrong = [f"{n} is {len(x) / rate:.1f} s long, {wanted[n]:.1f} s expected" for n, x in versions_.items() if abs(len(x) / rate - wanted[n]) > LENGTH_S]
@@ -1130,17 +1103,20 @@ def _make(run, song_folder, studio, number, started: list) -> dict:
                                  "remix": (keys["remix"]["key_claimed"], bpm, bool(keys["remix"].get("unsure")))},
                            melody=_plain_melody(recorded, tune, new_track, "singer" in midi_links, drop_melody(score)),
                            places=places(score), singer_words=singer_words, sides=_sides(recorded, part, new_track, along),
-                           words_kept=kept, measured=measured)
+                           words_kept=kept, measured=measured, served=served)
     if instrumental is not None:
         page["instrumental"] = owner_page.make_instrumental(work / "page_instrumental.html", number=number, sound=instrumental, rate=rate)
     (work / "delivery.json").write_text(json.dumps({"song": str(material.song.no), "melody": name, "chorus": window, "keys": keys, "checks": checks, "page": page,
                                             "singer_bars": pieces, "melody_bars": [m_first, m_last], "words_kept": kept,
-                                            "render_handed_on": handed is not None}, indent=1),
+                                            "render_handed_on": handed is not None, "extended": "being made"}, indent=1),
                                         encoding="utf-8")
     shutil.rmtree(folder, ignore_errors=True)
     work.replace(folder)
     refused.unlink(missing_ok=True)
-    return {"ok": True, "folder": folder, "why": [], "checks": checks, "bar_s": bar_s}
+    if ready:
+        ready(folder)
+    extended = _follow(folder, score, material, studio, len(remix) / remix_rate, bar_s, number, after_is, served)
+    return {"ok": True, "folder": folder, "why": [], "checks": checks, "extended": extended, "bar_s": bar_s}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1148,11 +1124,13 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("run", help="a finished run of the producer")
     ap.add_argument("song", nargs="?", help="the song's booth folder, when the run does not say")
     ap.add_argument("--number", type=int, help="the owner's number of the song, for the page's heading")
+    ap.add_argument("--served", action="store_true", help="the app serves the page: it gets the extended mix's button")
     args = ap.parse_args(argv)
-    got = make(args.run, args.song, number=args.number)
+    handed = lambda folder: print(f"page ready to hand over: {folder / 'page.html'}", flush=True)    # noqa: E731
+    got = make(args.run, args.song, number=args.number, ready=handed, served=args.served)
     for c in got["checks"]:
         print(f"{'ok    ' if c['ok'] else 'FAILED'} {c['name']}: {c['text']}")
-    print(f"written: {got['folder']}" if got["ok"] else "nothing written: " + "; ".join(got["why"]))
+    print(f"written: {got['folder']} (extended mix {got['extended']})" if got["ok"] else "nothing written: " + "; ".join(got["why"]))
     return 0 if got["ok"] else 1
 
 

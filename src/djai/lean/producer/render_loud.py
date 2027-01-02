@@ -12,7 +12,7 @@ judgement, started from measures of one human remix; the figures of many release
 
 The gain into the limiter stops, and the mix stays under the asked loudness, before the limiter takes more than
 ``MOST_LIMITING_DB``, before a drop falls under ``DROP_PEAK_OVER_AVERAGE_DB`` (or 1 dB under what it had) or under
-``LEAST_ATTACK_DB`` of attack (or 0.5 dB under what it had), and before a quiet section loses more than
+``LEAST_ATTACK_DB`` of attack (or under what it had, where that is less), and before a quiet section loses more than
 ``MOST_FLATTENED_DB`` of peak over average. What a drop's attack loses is reported, and warned of over
 ``MOST_ATTACK_LOST_DB``. The clipper's depth is the score's or the style's and is never changed here; what it takes by itself is
 said, not made up for.
@@ -29,7 +29,7 @@ import numpy as np
 from ..mastering import HOP_S, hop_energy, integrated_lufs
 from . import limits
 from .devices_base import spread
-from .devices_master import attack_db, kicks_of
+from .devices_master import attack_db, forget, kicks_of
 from .render_parts import Clock
 
 SECTION_DB = {"drop": 0.0, "chorus": -2.0, "pre": -2.5, "build": -2.5, "verse": -2.5, "bridge": -3.0, "intro": -4.0, "outro": -4.0,
@@ -105,7 +105,7 @@ def _attack(x: np.ndarray, clock: Clock, section: dict) -> float | None:
 
 def _least_attack(had: float) -> float:
     """The floor for a drop that went into the master with ``had`` dB of attack."""
-    return LEAST_ATTACK_DB if had >= LEAST_ATTACK_DB else had - 0.5
+    return min(LEAST_ATTACK_DB, had)            # what came in under the floor loses nothing more
 
 
 class _Before:
@@ -169,7 +169,7 @@ def _off(at: float, asked: float) -> float:
     return asked - at
 
 
-def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
+def _master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
            clip_db: float) -> tuple[np.ndarray, dict, list, np.ndarray]:
     """``(the mastered mix, its report, warnings, the mix as it went into the master)``. ``run(x, **settings)`` gives
     ``(mastered, the chain's report)``; ``asked``: LUFS of the loudest 8 bars; ``written``: dB the score's level moves write
@@ -296,6 +296,16 @@ def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Cal
     report = {**told, "lufs": round(float(got), 2), "asked_lufs": asked, "whole_lufs": told.get("lufs"), "reached": bool(reached),
               "held_back": held_back, "sections": rows, "rounds": round_, "said": said}
     return out, report, warnings, y
+
+
+def master(mix: np.ndarray, clock: Clock, sections: list, asked: float, run: Callable, written: list, hits: list,
+           clip_db: float) -> tuple[np.ndarray, dict, list, np.ndarray]:
+    """``(the mastered mix, its report, warnings, the mix as it went into the master)``: see ``_master``. What the master
+    keeps between the loop's rounds is let go when the loop ends, so that it is not held while the next render mixes."""
+    try:
+        return _master(mix, clock, sections, asked, run, written, hits, clip_db)
+    finally:
+        forget()
 
 
 def at_levels(mix: np.ndarray, clock: Clock, sections: list, whole: dict, run: Callable) -> tuple[np.ndarray, dict, list, np.ndarray]:

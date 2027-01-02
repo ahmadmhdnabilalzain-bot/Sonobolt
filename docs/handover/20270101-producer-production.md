@@ -178,6 +178,24 @@ loses 0.1 dB, not 2.1). An effect item has no width setting; that is the rendere
 - Song 100 after the master hold: thirds 0.1 -> 0.0, attack 5.5 -> 5.05, loudest -10.0 -> -9.8, stopped at the attack floor;
   mono losses of 3 dB at 635 Hz and 1270 Hz stay (every round with them broke the floor). Song 21: nothing kept, every
   bundle that cured its tone cost the attack.
+- **Lead cures** (`producer/lead_cures.py`, `engineer.lead_cures`): for a `lead_share` fault, up to three scores in order:
+  `lead_level` again with only what adds (the singer +2 dB where the singer leads), another instrument on the tune, two bars
+  of the singer looped where the singer is silent. None takes anything away. The caller renders and keeps the first with no
+  fault. Unit-tested and one dry run on 100; not yet run inside the agent's loop.
+- **Bass-out bar** only before a drop that does not carry on from another drop: in a two-section drop it cut the low end in
+  the middle and made a 7 dB bar jump on 66.
+- **One drop** (`gate.drop_runs`, used by `drops_of`, the desk and the engineer): neighbouring drop sections are one drop;
+  a build, a break, a pause or empty bars make two. No bass-out bar at a seam, no "weaker" line for a sung drop, a later
+  drop read by its loudest 8 bars and raised over all its sections.
+- **Five figures** (the lead's rule): attack 0.5 dB, peak over average 0.5 dB, loudest 8 bars 0.3 dB, singer clarity 0.03,
+  drop over build 0.3 dB. Read against where the loop started; a step that costs more is taken back and the note says
+  what; a batch that costs is halved. The one exception: curing a broken hit, limiter or true-peak floor may cost loudness.
+- **Low end**: the bass gives way under each kick (`dynamic_eq`, 4 dB under 110 Hz) before anything is cut; then one part,
+  3 dB at most in all. A third octave is cut on the one part that holds most of it.
+- **Mono in one third**: one track is narrowed in that third, in the failing section alone (its plays there go to a twin
+  track), the singer first where he holds 60 % of that third's side. Where a play runs over the section's border nothing is
+  cut and the track is narrowed all through, and the note says so. Unit-tested, not yet run on a song.
+- **Singer's s hold** (voice's `voice_chain.held_s`) is one step of the loop under the five figures.
 - **Not done**: narrowing a return or a bus for a mono loss (no stems of returns, no width on effect items).
 - **Recorded kits: measured in craft's run, not here** (their recordings are in repositories this session may not read).
 

@@ -250,7 +250,8 @@ def loud_figures(x: np.ndarray) -> dict | None:
     got = [f for a in loud if (f := passage.figures(x[a:a + size], RATE))]
     if not got:
         return None
-    out = {k: float(np.median([f[k] for f in got])) for k in got[0] if not isinstance(got[0][k], list)}      # not the per-third lists
+    read = {k: [f[k] for f in got if f[k] is not None] for k in got[0] if not isinstance(got[0][k], list)}     # not the per-third lists
+    out = {k: float(np.median(v)) if v else None for k, v in read.items()}                                   # None: read in no window
     thirds = np.median([f["thirds_db"] for f in got], axis=0)
     ranges = np.array(standards.releases()["thirds_db"])
     over = np.maximum(thirds - ranges[:, 2], 0) + np.maximum(ranges[:, 0] - thirds, 0)
@@ -272,7 +273,8 @@ def _held(name: str, mix: dict | None) -> Rule:
     allowed = f"{low:g} to {high:g}" if low is not None and high is not None else f"at least {low:g}" if high is None else f"at most {high:g}"
     if mix is None:
         return Rule(name, "-", allowed, MISSING, "the file is too short or silent")
-    value = mix[key]
+    if (value := mix[key]) is None:
+        return Rule(name, "-", allowed, MISSING, "not known: the figure could not be read in any loud window")
     bad = (low is not None and value < low - 1e-9) or (high is not None and value > high + 1e-9)
     note = ABOUT[name] + (f" ({mix['bands_out']} bands out)" if name == "third_octaves" else "")
     return Rule(name, f"{value:.4f}" if name == "clipping" else f"{value:.2f}", allowed, FAULT if bad else PASS, note)
@@ -572,13 +574,28 @@ def said(rules: list[Rule], found: dict, name: str) -> str:
     return "\n".join(out + [f"  false alarm: {FALSE_ALARM}"] + [f"  limit: {x}" for x in LIMITS])
 
 
+def drop_runs(score: dict) -> list[list[dict]]:
+    """The sections of each whole drop: neighbouring "drop" sections (a chop drop and the sung drop after it) are one drop; a
+    build, a break or a pause between them makes two."""
+    runs: list = []
+    last: dict = {}
+    for s in score.get("sections") or []:
+        if s["kind"] == "drop":
+            if last.get("kind") == "drop" and s.get("from") == last.get("to"):         # bars left empty between them are a pause
+                runs[-1].append(s)
+            else:
+                runs.append([s])
+        last = s
+    return runs
+
+
 def drops_of(score: dict) -> list[float]:
     """Seconds of the drops a score holds: the first section of each run of "drop", and where a build leads to some runs, only
     those (a turn or a sung drop goes on a drop; it is not a new one)."""
     sections = score["sections"]
-    runs = [i for i, s in enumerate(sections) if s["kind"] == "drop" and (i == 0 or sections[i - 1]["kind"] != "drop")]
-    built = [i for i in runs if i and sections[i - 1]["kind"] == "build"]
-    return [round((sections[i]["from"] - 1) * 240 / score["bpm"], 2) for i in built or runs]
+    runs = [run[0] for run in drop_runs(score)]
+    built = [s for s in runs if (i := sections.index(s)) and sections[i - 1]["kind"] == "build"]
+    return [round((s["from"] - 1) * 240 / score["bpm"], 2) for s in built or runs]
 
 
 def main(argv: list[str] | None = None) -> int:

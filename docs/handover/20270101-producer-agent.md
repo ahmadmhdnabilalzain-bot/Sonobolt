@@ -231,7 +231,25 @@ material, the style rules, and the looking tools (the draft and the build propos
 checks each of `engineer.lead_cures(score, material, fault lines) -> [{"what", "score"}]` in the owner's order (the lead lifted
 once more on the gate's reading, another instrument on the hook, the looped singer) and keeps the first with no fault
 (`result["cured"]`). **Not yet written** (asked of production). A tone fault sent back names the parts that fill its third
-octaves in the drop, measured from the played tracks.
+octaves in the drop, measured from the played tracks; too little between 300 and 1000 Hz is also said to be a missing chord
+part (the lead, 2 January).
+
+## Three songs through the whole loop, 2 January 2027 (stand-in thinking, real studio, nothing paid)
+The lead's test: 100 (afro house), 99 (house), 66 (house). All three refused to deliver, with a customer sentence and every
+fault named; none was delivered with a fault. The drafts were the craft builder's, with small hand fixes where the style rules
+refused them. Song 66, newest branches, stages apart: 52 min; peak per process 7.9 GB (render with checks; all else under
+4.7); faults left low_runs, tone, singer_clear, old_drums. Song 99: about 49 min, 9.3 GB, faults lead_share and tone (the old
+single process died at 13.9 GB). Song 100: 49 min, faults tone, builds, old_drums. The read of the score before any render
+caught old drums on 99 and 66. The times are a rehearsal-heavy stand-in's, not a promise for a paid run.
+
+**The full mend's first round (2 January):** every full play also writes `first.json` (`engineer.measured`, production
+`24a7d7d7`); the full mend gets it as `first=` and does not render the kept score again when it is the same score (with a
+tune under the drums, or a lufs cap, it renders). Not measured on a real song yet.
+
+**Killed and started again (2 January):** every paid answer, thinking or listening, is on disk before its cost is booked; the
+cost account is written whole, never appended half; a finished render-and-check (`NAME.done.json` beside its audio) and a
+finished mend (`out/done/`) are kept under the hash of what went in and not done again. Not protected: a call killed while the
+model is still answering is paid by the provider and asked again; a stage killed midway is done again (time, no money).
 
 ## Choices made
 - Stateless, one question a call, like the DJ: the client door allows no more.

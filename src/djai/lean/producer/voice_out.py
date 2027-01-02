@@ -52,7 +52,7 @@ from scipy.signal import butter, sosfiltfilt
 
 from . import devices, render_versions, voice
 from .render import render
-from .voice import hard_edges, through_singing
+from .voice import hard_edges, sibilance, through_singing
 
 RATE = voice.RATE
 BANDS = (250, 500, 1000, 2000, 4000, 8000)
@@ -103,20 +103,6 @@ def clarity(singer: np.ndarray, rest: np.ndarray, loud: float | None = None) -> 
     over = 10 * np.log10((v[there] + 1e-12) / (r[there] + 1e-12))
     each = np.clip((over + SPAN_DB) / (2 * SPAN_DB), 0, 1)
     return float(np.median(each @ np.array(WEIGHT)))
-
-
-def sibilance(singer: np.ndarray, loud: float | None = None) -> float | None:
-    """dB of the s sounds (5 to 9 kHz, where that outweighs the voice's body) over the vowels (300 Hz to 3 kHz)."""
-    there = _sounding(singer, loud)
-    mono = singer.mean(axis=1)
-    if there.sum() < 10:
-        return None
-    high, body = (voice._blocks(sosfiltfilt(butter(4, band, "bandpass", fs=RATE, output="sos"), mono), HOP)[:len(there)] ** 2
-                  for band in ([5000, 9000], [300, 3000]))
-    hiss, vowel = there & (high > body), there & (body > 4 * high)
-    if hiss.sum() < 3 or vowel.sum() < 10:
-        return None
-    return float(10 * np.log10(np.percentile(high[hiss], 90) / (np.percentile(body[vowel], 50) + 1e-12) + 1e-12))
 
 
 def lines_of(singer: np.ndarray, bpm: float = 125.0) -> list[tuple[int, int]]:

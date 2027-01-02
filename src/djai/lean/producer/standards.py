@@ -6,6 +6,7 @@ Drops are judged for tone, dynamics, loudness and width; sung verses for their l
 The tracks' figures are taken where the renderer gives them, before buses and master. Measured, not heard."""
 from __future__ import annotations
 
+import hashlib
 import json
 import tomllib
 from functools import cache
@@ -14,7 +15,7 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt
 
-from . import devices, devices_space, passage, sound_registry
+from . import devices, devices_space, passage, render_loud, sound_registry
 from .render_mix import BUSES, loudness
 
 FILE = Path(__file__).with_name("standards.toml")
@@ -89,10 +90,15 @@ def standard(name: str, style: str | None = None) -> dict:
     return row
 
 
-def third_range() -> tuple[list[float], list[float]]:
-    """Per third octave of ``passage.CENTRES``: the lowest and highest level the releases allow."""
-    slack = table()["tone"]["tolerance_db"]
-    return ([row[0] - slack for row in releases()["thirds_db"]], [row[2] + slack for row in releases()["thirds_db"]])
+def third_range(style: str | None = None) -> tuple[list[float], list[float]]:
+    """Per third octave of ``passage.CENTRES``: the lowest and highest level the releases allow. A dance ``style`` may hold
+    more at 50 and 63 Hz, as released remixes do (``standards.toml``, [tone])."""
+    tone = table()["tone"]
+    slack = tone["tolerance_db"]
+    low, high = [row[0] - slack for row in releases()["thirds_db"]], [row[2] + slack for row in releases()["thirds_db"]]
+    if style in tone["dance_styles"]:
+        high[:len(tone["dance_high_db"])] = tone["dance_high_db"]
+    return low, high
 
 
 # ------------------------------------------------------------------------------------------------ measuring a render
@@ -168,6 +174,58 @@ def _track_bands(x: np.ndarray, rate: int) -> dict:
             "side thirds": [passage.band(hz, side, c * 2 ** (-1 / 6), c * 2 ** (1 / 6)) for c in passage.CENTRES]}
 
 
+_READ: dict = {}                    # a track's bands in a passage, by what they were read from: kept between the rounds
+
+
+def _bands_of(x: np.ndarray, rate: int) -> dict:
+    """``_track_bands`` of this very audio, read once: a step of the engineer leaves most tracks as they were."""
+    key = (hashlib.blake2b(np.ascontiguousarray(x).tobytes(), digest_size=16).digest(), rate)
+    if key not in _READ:
+        if len(_READ) > 2000:
+            _READ.clear()
+        _READ[key] = _track_bands(x, rate)
+    return dict(_READ[key])
+
+
+def between_kicks(mix: np.ndarray, rate: int, bpm: float, bars: int = 8) -> float | None:
+    """How much of a mix sustains between the blows: dB of the level from a quarter to nine tenths of a beat after each kick
+    against the first quarter, the middle of the kicks of the loudest ``bars`` bars. The kicks are found in the mix itself
+    (under 150 Hz), so that our render and a released record are read alike. None without four kicks."""
+    x = both(mix).astype(np.float32)
+    bar, beat = int(240.0 / bpm * rate), 60.0 / bpm
+    power = [float(np.mean(np.square(x[a:a + bar], dtype=np.float64))) for a in range(0, max(len(x) - bar + 1, 1), bar)]
+    first = max(range(max(len(power) - bars + 1, 1)), key=lambda i: sum(power[i:i + bars]))
+    x = x[first * bar:(first + bars) * bar]
+    low = sosfilt(butter(4, 150.0, "lowpass", fs=rate, output="sos"), x, axis=0).astype(np.float32)
+    at = [int(ms * rate / 1000) for ms in passage.hits(low, rate)]
+    quarter, most = int(0.25 * beat * rate), int(0.9 * beat * rate)
+    read = []
+    for start, following in zip(at, [*at[1:], len(x)]):
+        end = min(start + most, following, len(x))
+        if end - start >= 2 * quarter:
+            on = _square(x[start:start + quarter])
+            read.append(10 * np.log10((_square(x[start + quarter:end]) + 1e-12) / max(on, 1e-12)))
+    return round(float(np.median(read)), 2) if len(read) >= 4 else None
+
+
+def _between_drops(score: dict, rendered, passages: list) -> float | None:
+    """``between_kicks`` of every 8-bar block of the drops (a tail of 4 bars or more is a block): each drop's middle one on
+    its passage, and the middle of them all."""
+    bpm = float(score.get("bpm") or 124.0)
+    bar = int(240.0 / bpm * rendered.rate)
+    every: list = []
+    for p in passages:
+        if p["kind"] != "drop":
+            continue
+        a, b = p["frames"]
+        read = [v for s in range(a, b, 8 * bar) if min(b - s, 8 * bar) >= 4 * bar
+                and (v := between_kicks(rendered.mix[s:min(s + 8 * bar, b)], rendered.rate, bpm)) is not None]
+        if read:
+            p["between_kicks_db"] = round(float(np.median(read)), 2)
+            every += read
+    return round(float(np.median(every)), 2) if every else None
+
+
 def _gates_attack(score: dict, rendered, passages: list) -> None:
     """Each drop's attack as the gate reads it on the finished mix, with the gate's own functions: its kicks, its drop (from the
     score, on the score's tempo) and its rise; a mark the gate refuses is never one the engineer stops at. Where the gate
@@ -189,6 +247,25 @@ def _gates_attack(score: dict, rendered, passages: list) -> None:
             read = gate.hit_rise(song.mono, list(song.kicks), seconds(a, b))
         if read is not None:
             p["attack"] = read
+
+
+def _whole_drops(score: dict, rendered, passages: list) -> None:
+    """Which whole drop (``gate.drop_runs``) each drop section belongs to, as ``run``: its first section's name; and on that
+    first one ``run_lufs``, the loudest 8 bars of the whole drop."""
+    from . import gate                  # read here: ``gate`` itself reads this module
+
+    found = {p["name"]: p for p in passages if p["kind"] == "drop"}
+    for run in gate.drop_runs(score):
+        names = [s.get("name") or s["kind"] for s in run]
+        here = [found[n] for n in names if n in found]
+        if not here:
+            continue
+        for p in here:
+            p["run"] = here[0]["name"]
+        whole = rendered.mix[here[0]["frames"][0]:here[-1]["frames"][1]]
+        bar = 240.0 / float(score.get("bpm") or 124.0)
+        loudest = render_loud.measure(whole, rendered.rate, 240.0 / bar)[0]
+        here[0]["run_lufs"] = loudest if loudest is not None else here[0]["lufs"]
 
 
 def measure(score: dict, rendered) -> dict:
@@ -227,7 +304,7 @@ def measure(score: dict, rendered) -> dict:
                     buses[i].setdefault(bus, np.zeros((b - a, 2), np.float32))[:] += x[a:b]
             whole[i] += x[a:b]
             if _square(x[a:b]) > 1e-9:
-                p["tracks"][track] = _track_bands(x[a:b], rendered.rate)
+                p["tracks"][track] = _bands_of(x[a:b], rendered.rate)
     for p, x in zip(passages, whole):
         if p["kind"] in ("drop", "build") and _square(x) > 1e-9:
             p["tracks_lost_db"] = passage.figures(x, rendered.rate)["mono_thirds_db"]
@@ -254,13 +331,14 @@ def measure(score: dict, rendered) -> dict:
                 masked.update(range(int(a), int(b or a) + 1))
     peaks = {name: row["peak_db"] for name, row in rows.items() if row.get("peak_db") is not None}
     bar = 240.0 / float(score.get("bpm") or 124.0)
-    for drop in passages:                               # the bar before every drop, whatever the section there is called
+    _whole_drops(score, rendered, passages)
+    for drop in passages:                               # the bar before every whole drop, whatever the section there is called
         start, n = drop["frames"][0], int(bar * rendered.rate)
-        if drop["kind"] == "drop" and start >= n:
+        if drop["kind"] == "drop" and start >= n and drop.get("run", drop["name"]) == drop["name"]:
             drop["bass_out_db"] = (_low_db(rendered.mix[slice(*drop["frames"])], rendered.rate)
                                    - _low_db(rendered.mix[start - n:start], rendered.rate))
-    return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks,
-            "masked_bars": len(masked)}
+    return {"passages": passages, "master": rendered.report.get("master") or {}, "roles": roles, "peaks": peaks, "style": score.get("style"),
+            "masked_bars": len(masked), "between_kicks_db": _between_drops(score, rendered, passages)}
 
 
 SIDES = {"lead": ("lead",), "voice": ("voice",), "drums": GROUPS["drums"], "bass": ("bass",), "rest": ("chords", "texture", "song", "fx")}
@@ -305,8 +383,8 @@ def _fault(row: dict, where: str, value: float, **more) -> dict | None:
             "trouble": row.get("low_trouble" if off < 0 else "high_trouble"), "sure": row["sure"], **more}
 
 
-def _tone(p: dict) -> list[dict]:
-    low, high = third_range()
+def _tone(p: dict, style: str | None = None) -> list[dict]:
+    low, high = third_range(style)
     sure = table()["tone"]["sure"]
     out = []
     for region, (a, b) in REGIONS.items():
@@ -350,7 +428,7 @@ def judge(score: dict, got: dict) -> list[dict]:
     verses = [p for p in got["passages"] if p["kind"] == "verse" and any(roles[n] == "voice" for n in p["tracks"])]
     for p in drops:
         mix, where = p["mix"], p["name"]
-        out += _tone(p)
+        out += _tone(p, style)
         hold("slope", where, mix["slope_db_oct"])
         for name, key in (("low_mid", "low_mid_db"), ("sub", "sub_db"), ("peak_over_average", "peak_over_average_db"),
                           ("low_side", "low_side_db"), ("correlation", "correlation"), ("mono_loss", "mono_loss_db")):
@@ -360,6 +438,7 @@ def judge(score: dict, got: dict) -> list[dict]:
         if drums > 0 and bass > 0:
             hold("kick_over_bass", where, passage.db(drums) - passage.db(bass))
         hold("attack", where, p.get("attack"))
+        hold("between_kicks", where, p.get("between_kicks_db"))
         spiky = standard("one_track_peaks")
         for name, d in (p.get("drum_peaks") or {}).items():
             if d["level_db"] <= spiky["quiet_db"]:
@@ -389,11 +468,12 @@ def judge(score: dict, got: dict) -> list[dict]:
             hold("drop_over_build", drop["name"], drop["lufs"] - build["lufs"])
     for p in drops:
         hold("bass_out", p["name"], p.get("bass_out_db"))
-    for p in drops[1:]:
-        hold("later_drop", p["name"], p["lufs"] - drops[0]["lufs"])
+    whole = [p for p in drops if p.get("run", p["name"]) == p["name"]]         # a sung drop is no later drop
+    for p in whole[1:]:
+        hold("later_drop", p["name"], p.get("run_lufs", p["lufs"]) - whole[0].get("run_lufs", whole[0]["lufs"]))
     # loudness is an aim: under it with nothing else wrong is still worth another dB, as far as the floors let it
     aim = standard("loudness", style).get("aim")
-    if aim is not None and drops:
+    if aim is not None and drops and style not in standard("loudness").get("no_aim_remark", ()):
         top = max(drops, key=lambda p: p["lufs"])
         if standard("loudness", style)["low"] <= top["lufs"] < aim - REMARK_SLACK:
             off = top["lufs"] - aim
@@ -447,6 +527,9 @@ def notes(got: dict) -> list[str]:
     """What is allowed and still worth saying."""
     limiting, over = got["master"].get("max_limiting_db"), standard("limiting")["note_over"]
     held = [f"what holds the loudness: {got['master']['said']}"] if got["master"].get("reached") is False and got["master"].get("said") else []
+    if (between := got.get("between_kicks_db")) is not None:
+        held.append(f"between the kicks the drops stand {between:+.1f} dB against on them (the middle of their 8-bar blocks): "
+                    "the less sustains there, the sooner the ceiling is reached")
     if limiting is not None and over < limiting <= standard("limiting")["high"]:
         return [*held, f"the limiter takes {limiting:g} dB, over {over:g}: attacks begin to suffer"]
     return held
